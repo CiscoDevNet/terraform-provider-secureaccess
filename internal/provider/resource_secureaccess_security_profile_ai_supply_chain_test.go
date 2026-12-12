@@ -43,7 +43,7 @@ func testAccSecureAccessSecurityProfileImportCheck(want map[string]string) resou
 }
 
 // Manual test of AI Supply Chain Blocking, only for an environment that stores it: the Web UI of the int environment does not offer it and its API
-// accepts the options and ignores them, so the provider reports an error there. Set the environment variable SECUREACCESS_TEST_AI_SUPPLY_CHAIN to run it.
+// accepts the options and ignores them, so the test fails there. Set the environment variable SECUREACCESS_TEST_AI_SUPPLY_CHAIN to run it.
 // The three options are the bits of one string that is written in a request of its own, an option that is left out keeps its bit: the import steps
 // read every option and show it.
 func TestAccSecureAccessSecurityProfile_AiSupplyChainSequential(t *testing.T) {

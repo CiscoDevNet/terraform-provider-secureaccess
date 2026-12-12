@@ -29,7 +29,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -137,23 +136,20 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Optional:            true,
 			},
 			"ai_supply_chain_prohibited_suppliers": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers). If the API accepts the value but does not store it, the provider reports an error.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers).").String,
 				Optional:            true,
 			},
 			"ai_supply_chain_code_execution": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution). If the API accepts the value but does not store it, the provider reports an error.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution).").String,
 				Optional:            true,
 			},
 			"ai_supply_chain_copyleft_license": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License). If the API accepts the value but does not store it, the provider reports an error.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License).").String,
 				Optional:            true,
 			},
 			"ai_semantic_inspection": schema.BoolAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).").String,
-				Computed:            true,
-				PlanModifiers: []planmodifier.Bool{
-					boolplanmodifier.UseStateForUnknown(),
-				},
+				Optional:            true,
 			},
 		},
 	}
@@ -204,15 +200,15 @@ func (r *SecurityProfileResource) getSecurityProfile(ctx context.Context, id str
 
 // runSecurityProfileSteps sends the PUTs of a plan one after the other and stops at the first error. It returns the number of steps that
 // were sent without an error and, with an error, the step that failed. A step that is marked ExpectRejected may answer 403: the API has
-// applied the body although it rejects the list id 0, so the 403 is not an error, the result is checked by the caller. No other error
-// proves that nothing was changed either.
+// applied the body although it rejects the list id 0, so the 403 is not an error. A 403 that did not apply the body shows in the next plan, as every
+// other difference between the state and the API does. No other error proves that nothing was changed either.
 func (r *SecurityProfileResource) runSecurityProfileSteps(ctx context.Context, id string, steps []securityProfileStep, reqMods ...func(*secureaccess.Req)) (int, *securityProfileStep, error) {
 	for i, step := range steps {
 		tflog.Debug(ctx, fmt.Sprintf("%s: PUT %d of %d: %s", id, i+1, len(steps), step.Body))
 		res, err := r.client.Put(ctx, SecurityProfile{}.getPath()+"/"+url.QueryEscape(id), step.Body, reqMods...)
 		if err != nil {
 			if step.ExpectRejected && strings.Contains(err.Error(), "StatusCode 403") {
-				tflog.Debug(ctx, fmt.Sprintf("%s: PUT %d of %d was answered with 403 as expected, the result is checked with a GET", id, i+1, len(steps)))
+				tflog.Debug(ctx, fmt.Sprintf("%s: PUT %d of %d was answered with 403 as expected", id, i+1, len(steps)))
 				continue
 			}
 			return i, &steps[i], fmt.Errorf("Failed to configure object (PUT %d of %d, %s), got error: %s, %s", i+1, len(steps), step.Body, err, res.String())
@@ -229,31 +225,16 @@ func (step securityProfileStep) carriesListId() bool {
 }
 
 // setOptionsFromGet reads the Security Profile and puts what the API stores for the options that data manages into data (Single Sign-On,
-// Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics, File Type Blocking and AI Supply Chain Blocking). An option that is not set stays
-// null. data keeps the values of the plan for everything else, so that a name that the API normalizes does not make the result differ from the
-// plan. It returns what the API stores.
-func (r *SecurityProfileResource) setOptionsFromGet(ctx context.Context, data *SecurityProfile, reqMods ...func(*secureaccess.Req)) (securityProfileState, error) {
+// Decryption, the Do Not Decrypt list, SafeSearch, File Inspection, Malware Analytics, File Type Blocking, AI Supply Chain Blocking and AI
+// Semantic Inspection). An option that is not set stays null. data keeps the values of the plan for everything else, so that a name that the API
+// normalizes does not make the result differ from the plan. It is used after a failure, so that the state has what the API stores.
+func (r *SecurityProfileResource) setOptionsFromGet(ctx context.Context, data *SecurityProfile, reqMods ...func(*secureaccess.Req)) error {
 	res, st, err := r.getSecurityProfile(ctx, data.Id.ValueString(), reqMods...)
 	if err != nil {
-		return st, fmt.Errorf("Failed to retrieve object (GET), got error: %s, %s", err, res.String())
+		return fmt.Errorf("Failed to retrieve object (GET), got error: %s, %s", err, res.String())
 	}
 	data.setManagedSettings(st.options())
-	// AI Semantic Inspection is read only and can change in the Web UI at any time: a value that the plan already has stays, or the result of the
-	// apply would differ from the plan. The next refresh reads the current one.
-	if data.AiSemanticInspection.IsUnknown() || data.AiSemanticInspection.IsNull() {
-		data.AiSemanticInspection = types.BoolValue(res.Get("policySetting.mcpSemanticInspection").Bool())
-	}
-	return st, nil
-}
-
-// securityProfileMismatchError is the error for options that the API did not apply. A Security Profile that was just created is tainted by the
-// error, one that was updated keeps the values of the API in the state, so the next plan shows the difference.
-func securityProfileMismatchError(mismatches []string, created bool) string {
-	text := "The API did not apply every option, it returned a different value after the write: " + strings.Join(mismatches, "; ") + ". "
-	if created {
-		return text + "The Security Profile was created and is tainted, so the next apply replaces it."
-	}
-	return text + "The state has the values of the API, so the next plan shows the difference."
+	return nil
 }
 
 // restoreSecurityProfileOptions puts the given options of a Security Profile back after a request that the API has partly applied. It returns
@@ -312,7 +293,7 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 	// plan does not depend on the defaults that were assumed. A failure from here on leaves the Security Profile in the state, tainted.
 	fail := func(msg string) {
 		resp.Diagnostics.AddError("Client Error", msg)
-		if _, err := r.setOptionsFromGet(ctx, &plan, reqMods...); err != nil {
+		if err := r.setOptionsFromGet(ctx, &plan, reqMods...); err != nil {
 			tflog.Debug(ctx, fmt.Sprintf("%s: the options could not be read after the failure: %s", plan.Id.ValueString(), err))
 		}
 		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -330,17 +311,6 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 	if done, _, err := r.runSecurityProfileSteps(ctx, plan.Id.ValueString(), steps, reqMods...); err != nil {
 		fail(fmt.Sprintf("%s. The Security Profile was created and %d of %d requests for its options were applied, it is tainted and will be replaced.", err, done, len(steps)))
 		return
-	}
-
-	// Read the result, whether or not there was anything to write
-	st, err := r.setOptionsFromGet(ctx, &plan, reqMods...)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", err.Error())
-		resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
-		return
-	}
-	if mismatches := securityProfileStateMismatches(want, st, managed); len(mismatches) > 0 {
-		resp.Diagnostics.AddError("Client Error", securityProfileMismatchError(mismatches, true))
 	}
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Create finished successfully", plan.Id.ValueString()))
@@ -416,7 +386,6 @@ func (r *SecurityProfileResource) Update(ctx context.Context, req resource.Updat
 
 	want, managed, _ := plan.settings()
 	id := plan.Id.ValueString()
-	wrote := false
 
 	// The options are planned from what the API stores now, not from the state: the profile can have changed since the refresh, and the
 	// Web UI options hide combinations that the API holds. The plan is made before anything is written, so a combination of options that cannot
@@ -445,12 +414,10 @@ func (r *SecurityProfileResource) Update(ctx context.Context, req resource.Updat
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (PUT), got error: %s, %s", err, res.String()))
 			return
 		}
-		wrote = true
 	}
 
 	if optionsChanged {
 		done, failed, err := r.runSecurityProfileSteps(ctx, id, steps, reqMods...)
-		wrote = wrote || done > 0 || len(steps) > 0
 		if err != nil {
 			msg := fmt.Sprintf("%s. %d of %d requests for the options were applied, apply again to do the rest.", err, done, len(steps))
 			// A request with a list id that is not a Do Not Decrypt list is answered with 403 after the API has switched Decryption on, so the
@@ -460,21 +427,10 @@ func (r *SecurityProfileResource) Update(ctx context.Context, req resource.Updat
 			}
 			resp.Diagnostics.AddError("Client Error", msg)
 			// A failed request does not prove that nothing changed: keep what the API stores in the state
-			if _, getErr := r.setOptionsFromGet(ctx, &plan, reqMods...); getErr == nil {
+			if getErr := r.setOptionsFromGet(ctx, &plan, reqMods...); getErr == nil {
 				resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 			}
 			return
-		}
-	}
-
-	if wrote {
-		st, err := r.setOptionsFromGet(ctx, &plan, reqMods...)
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", err.Error())
-			return
-		}
-		if mismatches := securityProfileStateMismatches(want, st, managed); len(mismatches) > 0 {
-			resp.Diagnostics.AddError("Client Error", securityProfileMismatchError(mismatches, false))
 		}
 	}
 

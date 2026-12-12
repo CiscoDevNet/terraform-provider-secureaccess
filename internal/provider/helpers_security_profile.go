@@ -66,11 +66,12 @@ func securityProfileTypeOf(bundleTypeId int64) string {
 
 const (
 	// The keys of the PUT bodies that the planner builds.
-	securityProfileKeyList      = "settingGroupBypassInspectionGroupId"
-	securityProfileKeyBlockPage = "swgDisplayBlockPage"
-	securityProfileKeySaml      = "saml"
-	securityProfileKeySafe      = "safeSearch"
-	securityProfileKeyAiSupply  = "aiSupplyChainCategories"
+	securityProfileKeyList       = "settingGroupBypassInspectionGroupId"
+	securityProfileKeyBlockPage  = "swgDisplayBlockPage"
+	securityProfileKeySaml       = "saml"
+	securityProfileKeySafe       = "safeSearch"
+	securityProfileKeyAiSemantic = "mcpSemanticInspection"
+	securityProfileKeyAiSupply   = "aiSupplyChainCategories"
 
 	securityProfileKeyFileEngines   = "fileEngines"
 	securityProfileKeySandbox       = "tgSandbox"
@@ -85,10 +86,11 @@ const securityProfileOptionalFields = `["policySetting","fileInspectionSetting"]
 
 // securityProfileSettings are the options of the Web UI.
 type securityProfileSettings struct {
-	SingleSignOn       bool   // `saml` of the policy setting, the API wants the number 0 or 1
-	Decryption         string // one of the securityProfileDecryption values
-	DoNotDecryptListId *int64 // `settingGroupBypassInspectionGroupId` of the profile, nil is the list None. Only exists with Enable Decryption
-	SafeSearch         bool   // `safeSearch` of the policy setting
+	SingleSignOn         bool   // `saml` of the policy setting, the API wants the number 0 or 1
+	Decryption           string // one of the securityProfileDecryption values
+	DoNotDecryptListId   *int64 // `settingGroupBypassInspectionGroupId` of the profile, nil is the list None. Only exists with Enable Decryption
+	SafeSearch           bool   // `safeSearch` of the policy setting
+	AiSemanticInspection bool   // `mcpSemanticInspection` of the policy setting
 
 	FileInspection     bool    // `fileEngines` of the file inspection setting
 	MalwareAnalytics   bool    // `tgSandbox` of the file inspection setting, needs File Inspection
@@ -117,13 +119,14 @@ func (s securityProfileSettings) aiSupplyChain() uint8 {
 // securityProfileManaged says which options the configuration manages. An option that is not set is not managed: nothing is written for it and
 // the value that the API stores stays. The Do Not Decrypt list is managed if it is set, and with Enable Decryption, where no list is the list None.
 type securityProfileManaged struct {
-	SingleSignOn       bool
-	Decryption         bool
-	List               bool
-	SafeSearch         bool
-	FileInspection     bool
-	MalwareAnalytics   bool
-	BlockedFileTypeIds bool
+	SingleSignOn         bool
+	Decryption           bool
+	List                 bool
+	SafeSearch           bool
+	AiSemanticInspection bool
+	FileInspection       bool
+	MalwareAnalytics     bool
+	BlockedFileTypeIds   bool
 
 	AiSupplyChainProhibitedSuppliers bool
 	AiSupplyChainCodeExecution       bool
@@ -137,7 +140,7 @@ func (m securityProfileManaged) aiSupplyChain() bool {
 
 // allSecurityProfileOptions manages every option.
 var allSecurityProfileOptions = securityProfileManaged{
-	SingleSignOn: true, Decryption: true, List: true, SafeSearch: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: true,
+	SingleSignOn: true, Decryption: true, List: true, SafeSearch: true, AiSemanticInspection: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: true,
 	AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true,
 }
 
@@ -158,6 +161,9 @@ func (m securityProfileManaged) fill(want, stored securityProfileSettings) secur
 	}
 	if !m.SafeSearch {
 		want.SafeSearch = stored.SafeSearch
+	}
+	if !m.AiSemanticInspection {
+		want.AiSemanticInspection = stored.AiSemanticInspection
 	}
 	if !m.FileInspection {
 		want.FileInspection = stored.FileInspection
@@ -184,11 +190,12 @@ func (m securityProfileManaged) fill(want, stored securityProfileSettings) secur
 // the API stores it as `intelligentProxyHttps` and `swgDisplayBlockPage`, and a profile can hold combinations that no radio button produces
 // (Single Sign-On without Decryption, a list with Decryption off), so what has to be written is planned from these fields.
 type securityProfileState struct {
-	Saml       bool   // `saml`
-	Https      bool   // `intelligentProxyHttps`, read only
-	BlockPage  bool   // `swgDisplayBlockPage`
-	List       *int64 // `settingGroupBypassInspectionGroupId`, in every mode
-	SafeSearch bool   // `safeSearch`
+	Saml                 bool   // `saml`
+	Https                bool   // `intelligentProxyHttps`, read only
+	BlockPage            bool   // `swgDisplayBlockPage`
+	List                 *int64 // `settingGroupBypassInspectionGroupId`, in every mode
+	SafeSearch           bool   // `safeSearch`
+	AiSemanticInspection bool   // `mcpSemanticInspection`, a missing key reads as off
 
 	FileEngines     bool    // `fileEngines`
 	TgSandbox       bool    // `tgSandbox`
@@ -232,9 +239,9 @@ func securityProfileStateFromBody(res gjson.Result) (st securityProfileState, ok
 	st.Https = policy.Get("intelligentProxyHttps").Bool()
 	st.BlockPage = policy.Get("swgDisplayBlockPage").Bool()
 	st.SafeSearch = policy.Get("safeSearch").Bool()
+	st.AiSemanticInspection = policy.Get(securityProfileKeyAiSemantic).Bool()
 	// The mask is not one of the keys that the read needs: a policy setting without it, or with `null`, is read as `0` (it is not known whether
-	// the API ever leaves it out, a value that the API does not store is found by the check after a write), and a value that is not a string is
-	// kept in a form that cannot be read
+	// the API ever leaves it out), and a value that is not a string is kept in a form that cannot be read
 	if mask := policy.Get(securityProfileKeyAiSupply); mask.Exists() && mask.Type != gjson.Null {
 		if mask.Type == gjson.String {
 			st.AiSupplyChain = mask.String()
@@ -270,14 +277,15 @@ func securityProfileStateFromBody(res gjson.Result) (st securityProfileState, ok
 // with Decryption off.
 func (st securityProfileState) options() securityProfileSettings {
 	s := securityProfileSettings{
-		SingleSignOn: st.Saml,
-		Decryption:   securityProfileDecryptionMode(st.Https, st.BlockPage),
-		SafeSearch:   st.SafeSearch,
+		SingleSignOn:         st.Saml,
+		Decryption:           securityProfileDecryptionMode(st.Https, st.BlockPage),
+		SafeSearch:           st.SafeSearch,
+		AiSemanticInspection: st.AiSemanticInspection,
 
 		FileInspection:   st.FileEngines,
 		MalwareAnalytics: st.TgSandbox,
 	}
-	// A mask that cannot be read shows as off here, the planner and the check after a write do not accept it for an option that is managed
+	// A mask that cannot be read shows as off here, the planner does not accept it for an option that is managed
 	first, _ := aiSupplyChainFirstDigit(st.AiSupplyChain)
 	s.AiSupplyChainProhibitedSuppliers = first&aiSupplyChainProhibitedSuppliers != 0
 	s.AiSupplyChainCodeExecution = first&aiSupplyChainCodeExecution != 0
@@ -406,7 +414,7 @@ func securityProfileManagedProblems(s securityProfileSettings, m securityProfile
 type securityProfileStep struct {
 	Body string
 	// ExpectRejected marks the request that switches Decryption on without a Do Not Decrypt list: the API answers 403 `not_authorized` for the
-	// list id 0 but has applied the rest of the body. The 403 is accepted and the result is checked with a GET.
+	// list id 0 but has applied the rest of the body. The 403 is accepted, a body that was not applied shows in the next plan.
 	ExpectRejected bool
 }
 
@@ -426,8 +434,10 @@ type securityProfileStepKeys struct {
 //     request that switches Decryption on, or after it if Decryption is on already, and `saml` 0 goes in a request of its own before the
 //     requests that switch Decryption off.
 //   - SafeSearch is independent. It goes with the first request if that has one key of the proven pairs (a list id or `saml`), otherwise in a request of its own.
+//   - AI Semantic Inspection is independent. It goes with the SafeSearch request if there is one with no other key (the two together were proven on int),
+//     otherwise in a request of its own. It is not sent with a list id, with `saml` 1 or with the file inspection keys, which were not tried.
 //   - AI Supply Chain Blocking is one string, `aiSupplyChainCategories`, and goes in one request of its own, before the file inspection request:
-//     only the string alone was proven (on production, int answers 200 and ignores it, which the check after the write reports).
+//     only the string alone was proven (on production, int answers 200 and ignores it, so a value of true stays a difference in the next plan).
 //   - File Inspection, Malware Analytics and File Type Blocking go in one request of their own, last. That request was proven by the acceptance test on int
 //     ({fileEngines, tgSandbox: false, fileTypeControlStatus, fileTypeBlockedForDownload} in one PUT).
 //
@@ -464,6 +474,21 @@ func planSecurityProfileSettings(cur securityProfileState, want securityProfileS
 			steps[0].keys[securityProfileKeySafe] = want.SafeSearch
 		default:
 			steps = append(steps, securityProfileStepKeys{keys: map[string]any{securityProfileKeySafe: want.SafeSearch}})
+		}
+	}
+
+	// AI Semantic Inspection: with the request that only has SafeSearch, otherwise in a request of its own
+	if managed.AiSemanticInspection && cur.AiSemanticInspection != want.AiSemanticInspection {
+		shared := false
+		for i := range steps {
+			if onlyKey(steps[i], securityProfileKeySafe) {
+				steps[i].keys[securityProfileKeyAiSemantic] = want.AiSemanticInspection
+				shared = true
+				break
+			}
+		}
+		if !shared {
+			steps = append(steps, securityProfileStepKeys{keys: map[string]any{securityProfileKeyAiSemantic: want.AiSemanticInspection}})
 		}
 	}
 
@@ -585,7 +610,7 @@ func securityProfileDecryptionSteps(cur securityProfileState, want securityProfi
 
 // sameSettings is true if two sets of options are the same, a list id counts by its value.
 func sameSettings(a, b securityProfileSettings) bool {
-	return a.SingleSignOn == b.SingleSignOn && a.Decryption == b.Decryption && a.SafeSearch == b.SafeSearch && sameListId(a.DoNotDecryptListId, b.DoNotDecryptListId) &&
+	return a.SingleSignOn == b.SingleSignOn && a.Decryption == b.Decryption && a.SafeSearch == b.SafeSearch && a.AiSemanticInspection == b.AiSemanticInspection && sameListId(a.DoNotDecryptListId, b.DoNotDecryptListId) &&
 		a.FileInspection == b.FileInspection && a.MalwareAnalytics == b.MalwareAnalytics && slices.Equal(normalizeFileTypeIds(a.BlockedFileTypeIds), normalizeFileTypeIds(b.BlockedFileTypeIds)) &&
 		a.aiSupplyChain() == b.aiSupplyChain()
 }
@@ -597,75 +622,10 @@ func sameListId(a, b *int64) bool {
 	return *a == *b
 }
 
-// securityProfileStateMismatches lists what the API stores differently from the wanted options after the PUTs, one text per difference.
-// Enable Decryption is read from `intelligentProxyHttps`, so a profile with Single Sign-On alone does not read as enabled.
-func securityProfileStateMismatches(want securityProfileSettings, got securityProfileState, managed securityProfileManaged) []string {
-	var mismatches []string
-	gotOptions := got.options()
-	if managed.SingleSignOn && want.SingleSignOn != gotOptions.SingleSignOn {
-		mismatches = append(mismatches, fmt.Sprintf("single_sign_on is %t, the API has %t", want.SingleSignOn, gotOptions.SingleSignOn))
-	}
-	if managed.Decryption && want.Decryption != gotOptions.Decryption {
-		mismatches = append(mismatches, fmt.Sprintf("decryption is %q, the API has %q (intelligentProxyHttps %t)", want.Decryption, gotOptions.Decryption, got.Https))
-	}
-	if managed.List {
-		// The list is only read with Enable Decryption, which is the stored mode if Decryption is not managed
-		mode := want.Decryption
-		if !managed.Decryption {
-			mode = gotOptions.Decryption
-		}
-		if mode == securityProfileDecryptionEnabled && !sameListId(want.DoNotDecryptListId, gotOptions.DoNotDecryptListId) {
-			mismatches = append(mismatches, fmt.Sprintf("do_not_decrypt_list_id is %s, the API has %s", describeListId(want.DoNotDecryptListId), describeListId(gotOptions.DoNotDecryptListId)))
-		}
-	}
-	if managed.SafeSearch && want.SafeSearch != gotOptions.SafeSearch {
-		mismatches = append(mismatches, fmt.Sprintf("safe_search is %t, the API has %t", want.SafeSearch, gotOptions.SafeSearch))
-	}
-	if managed.FileInspection && want.FileInspection != gotOptions.FileInspection {
-		mismatches = append(mismatches, fmt.Sprintf("file_inspection is %t, the API has %t", want.FileInspection, gotOptions.FileInspection))
-	}
-	if managed.MalwareAnalytics && want.MalwareAnalytics != gotOptions.MalwareAnalytics {
-		mismatches = append(mismatches, fmt.Sprintf("malware_analytics is %t, the API has %t", want.MalwareAnalytics, gotOptions.MalwareAnalytics))
-	}
-	if managed.BlockedFileTypeIds && !slices.Equal(normalizeFileTypeIds(want.BlockedFileTypeIds), gotOptions.BlockedFileTypeIds) {
-		mismatches = append(mismatches, fmt.Sprintf("blocked_file_type_ids is %v, the API has %v", normalizeFileTypeIds(want.BlockedFileTypeIds), gotOptions.BlockedFileTypeIds))
-	}
-	// A mask that cannot be read reads as all three off: it is a difference only if an option is wanted on, and then it is one text, not one for
-	// every option
-	if _, ok := aiSupplyChainFirstDigit(got.AiSupplyChain); !ok {
-		// only the managed options count: the others are false here
-		if managed.fill(want, securityProfileSettings{}).aiSupplyChain() != 0 {
-			mismatches = append(mismatches, fmt.Sprintf("the AI Supply Chain Blocking options are not readable, the API has %s", describeAiSupplyChainMask(got.AiSupplyChain)))
-		}
-	} else {
-		for _, o := range []struct {
-			managed    bool
-			name       string
-			want, have bool
-		}{
-			{managed.AiSupplyChainProhibitedSuppliers, "ai_supply_chain_prohibited_suppliers", want.AiSupplyChainProhibitedSuppliers, gotOptions.AiSupplyChainProhibitedSuppliers},
-			{managed.AiSupplyChainCodeExecution, "ai_supply_chain_code_execution", want.AiSupplyChainCodeExecution, gotOptions.AiSupplyChainCodeExecution},
-			{managed.AiSupplyChainCopyleftLicense, "ai_supply_chain_copyleft_license", want.AiSupplyChainCopyleftLicense, gotOptions.AiSupplyChainCopyleftLicense},
-		} {
-			if o.managed && o.want != o.have {
-				mismatches = append(mismatches, fmt.Sprintf("%s is %t, the API has %t", o.name, o.want, o.have))
-			}
-		}
-	}
-	return mismatches
-}
-
 // describeAiSupplyChainMask returns a stored mask for a message: a string is quoted, a value that is not a string is shown as it was kept.
 func describeAiSupplyChainMask(mask string) string {
 	if strings.HasPrefix(mask, aiSupplyChainNotAString) {
 		return mask
 	}
 	return strconv.Quote(mask)
-}
-
-func describeListId(id *int64) string {
-	if id == nil {
-		return "not set"
-	}
-	return fmt.Sprintf("%d", *id)
 }

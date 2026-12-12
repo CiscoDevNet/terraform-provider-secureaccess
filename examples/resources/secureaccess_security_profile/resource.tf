@@ -11,4 +11,5 @@ resource "secureaccess_security_profile" "example" {
   file_inspection          = true
   malware_analytics        = true
   blocked_file_type_ids    = [16]
+  ai_semantic_inspection   = true
 }

@@ -74,11 +74,11 @@ func int64Set(ids ...int64) types.Set {
 func TestSecurityProfileSettings(t *testing.T) {
 	known := func() SecurityProfile {
 		return SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(701), SafeSearch: types.BoolValue(true),
-			FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(18, 16, 22),
+			AiSemanticInspection: types.BoolValue(true), FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(18, 16, 22),
 			AiSupplyChainProhibitedSuppliers: types.BoolValue(true), AiSupplyChainCodeExecution: types.BoolValue(false), AiSupplyChainCopyleftLicense: types.BoolValue(true)}
 	}
 	s, m, ok := known().settings()
-	want := securityProfileSettings{SingleSignOn: true, Decryption: "enabled", DoNotDecryptListId: idp(701), SafeSearch: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18, 22},
+	want := securityProfileSettings{SingleSignOn: true, Decryption: "enabled", DoNotDecryptListId: idp(701), SafeSearch: true, AiSemanticInspection: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18, 22},
 		AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCopyleftLicense: true}
 	if !ok || !sameSettings(s, want) || m != allSecurityProfileOptions {
 		t.Errorf("settings() = %+v, %+v, %t, want %+v and every option managed", s, m, ok, want)
@@ -454,7 +454,7 @@ func TestSecurityProfileSameOptions(t *testing.T) {
 func TestSecurityProfileReadPartialAndFull(t *testing.T) {
 	ctx := context.Background()
 	res := gjson.Parse(`{"bundleTypeId":2,"settingGroupBypassInspectionGroupId":701,` +
-		`"policySetting":{"saml":1,"intelligentProxyHttps":true,"swgDisplayBlockPage":0,"safeSearch":true,"aiSupplyChainCategories":"A00000000000000000000000000000000000000000000000000000"},` +
+		`"policySetting":{"saml":1,"intelligentProxyHttps":true,"swgDisplayBlockPage":0,"safeSearch":true,"mcpSemanticInspection":true,"aiSupplyChainCategories":"A00000000000000000000000000000000000000000000000000000"},` +
 		`"fileInspectionSetting":{"fileEngines":true,"tgSandbox":true,"fileTypeControlStatus":true,"fileTypeBlockedForDownload":[16,18],"fileTypeBlockedForUpload":[]}}`)
 	nulls := func() SecurityProfile {
 		return SecurityProfile{SingleSignOn: types.BoolNull(), Decryption: types.StringNull(), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolNull(),
@@ -495,7 +495,7 @@ func TestSecurityProfileReadPartialAndFull(t *testing.T) {
 	var imported SecurityProfile
 	imported.fromBody(ctx, res)
 	full := SecurityProfile{SingleSignOn: types.BoolValue(true), Decryption: types.StringValue("enabled"), DoNotDecryptListId: types.Int64Value(701), SafeSearch: types.BoolValue(true),
-		FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(16, 18),
+		AiSemanticInspection: types.BoolValue(true), FileInspection: types.BoolValue(true), MalwareAnalytics: types.BoolValue(true), BlockedFileTypeIds: int64Set(16, 18),
 		AiSupplyChainProhibitedSuppliers: types.BoolValue(true), AiSupplyChainCodeExecution: types.BoolValue(false), AiSupplyChainCopyleftLicense: types.BoolValue(true)}
 	if !imported.sameOptions(full) {
 		t.Errorf("full read: options = %+v, want every option read", imported)

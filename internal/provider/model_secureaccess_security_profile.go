@@ -114,11 +114,6 @@ func (data *SecurityProfile) fromBody(ctx context.Context, res gjson.Result) {
 	} else {
 		data.NotificationPageId = types.Int64Null()
 	}
-	if value := res.Get("policySetting.mcpSemanticInspection"); value.Exists() {
-		data.AiSemanticInspection = types.BoolValue(value.Bool())
-	} else {
-		data.AiSemanticInspection = types.BoolNull()
-	}
 	data.adjustRead(ctx, res, nil)
 }
 
@@ -152,11 +147,6 @@ func (data *SecurityProfile) fromBodyPartial(ctx context.Context, res gjson.Resu
 	} else {
 		data.NotificationPageId = types.Int64Null()
 	}
-	if value := res.Get("policySetting.mcpSemanticInspection"); value.Exists() && !data.AiSemanticInspection.IsNull() {
-		data.AiSemanticInspection = types.BoolValue(value.Bool())
-	} else {
-		data.AiSemanticInspection = types.BoolNull()
-	}
 	data.adjustRead(ctx, res, &prior)
 }
 
@@ -167,13 +157,6 @@ func (data *SecurityProfile) fromBodyPartial(ctx context.Context, res gjson.Resu
 // fromBodyUnknowns updates the Unknown Computed tfstate values from a JSON.
 // Known values are not changed (usual for Computed attributes with UseStateForUnknown or with Default).
 func (data *SecurityProfile) fromBodyUnknowns(ctx context.Context, res gjson.Result) {
-	if data.AiSemanticInspection.IsUnknown() {
-		if value := res.Get("policySetting.mcpSemanticInspection"); value.Exists() {
-			data.AiSemanticInspection = types.BoolValue(value.Bool())
-		} else {
-			data.AiSemanticInspection = types.BoolNull()
-		}
-	}
 }
 
 // End of section. //template:end fromBodyUnknowns
@@ -222,18 +205,19 @@ func (data *SecurityProfile) adjustRead(ctx context.Context, res gjson.Result, p
 // settings returns the options of the model and which of them it manages: an option that is null is not managed, nothing is written for it.
 // ok is false if one of them is unknown (the plan of a value that is only known after another resource was applied).
 func (data SecurityProfile) settings() (s securityProfileSettings, m securityProfileManaged, ok bool) {
-	if data.SingleSignOn.IsUnknown() || data.Decryption.IsUnknown() || data.DoNotDecryptListId.IsUnknown() || data.SafeSearch.IsUnknown() ||
+	if data.SingleSignOn.IsUnknown() || data.Decryption.IsUnknown() || data.DoNotDecryptListId.IsUnknown() || data.SafeSearch.IsUnknown() || data.AiSemanticInspection.IsUnknown() ||
 		data.FileInspection.IsUnknown() || data.MalwareAnalytics.IsUnknown() || data.BlockedFileTypeIds.IsUnknown() ||
 		data.AiSupplyChainProhibitedSuppliers.IsUnknown() || data.AiSupplyChainCodeExecution.IsUnknown() || data.AiSupplyChainCopyleftLicense.IsUnknown() {
 		return securityProfileSettings{}, securityProfileManaged{}, false
 	}
 	m = securityProfileManaged{
-		SingleSignOn:       !data.SingleSignOn.IsNull(),
-		Decryption:         !data.Decryption.IsNull(),
-		SafeSearch:         !data.SafeSearch.IsNull(),
-		FileInspection:     !data.FileInspection.IsNull(),
-		MalwareAnalytics:   !data.MalwareAnalytics.IsNull(),
-		BlockedFileTypeIds: !data.BlockedFileTypeIds.IsNull(),
+		SingleSignOn:         !data.SingleSignOn.IsNull(),
+		Decryption:           !data.Decryption.IsNull(),
+		SafeSearch:           !data.SafeSearch.IsNull(),
+		AiSemanticInspection: !data.AiSemanticInspection.IsNull(),
+		FileInspection:       !data.FileInspection.IsNull(),
+		MalwareAnalytics:     !data.MalwareAnalytics.IsNull(),
+		BlockedFileTypeIds:   !data.BlockedFileTypeIds.IsNull(),
 
 		AiSupplyChainProhibitedSuppliers: !data.AiSupplyChainProhibitedSuppliers.IsNull(),
 		AiSupplyChainCodeExecution:       !data.AiSupplyChainCodeExecution.IsNull(),
@@ -242,11 +226,12 @@ func (data SecurityProfile) settings() (s securityProfileSettings, m securityPro
 	// The list is managed if it is set, and with Enable Decryption, where no list is the list None
 	m.List = !data.DoNotDecryptListId.IsNull() || (m.Decryption && data.Decryption.ValueString() == securityProfileDecryptionEnabled)
 	s = securityProfileSettings{
-		SingleSignOn:     data.SingleSignOn.ValueBool(),
-		Decryption:       data.Decryption.ValueString(),
-		SafeSearch:       data.SafeSearch.ValueBool(),
-		FileInspection:   data.FileInspection.ValueBool(),
-		MalwareAnalytics: data.MalwareAnalytics.ValueBool(),
+		SingleSignOn:         data.SingleSignOn.ValueBool(),
+		Decryption:           data.Decryption.ValueString(),
+		SafeSearch:           data.SafeSearch.ValueBool(),
+		AiSemanticInspection: data.AiSemanticInspection.ValueBool(),
+		FileInspection:       data.FileInspection.ValueBool(),
+		MalwareAnalytics:     data.MalwareAnalytics.ValueBool(),
 
 		AiSupplyChainProhibitedSuppliers: data.AiSupplyChainProhibitedSuppliers.ValueBool(),
 		AiSupplyChainCodeExecution:       data.AiSupplyChainCodeExecution.ValueBool(),
@@ -270,7 +255,7 @@ func (data SecurityProfile) settings() (s securityProfileSettings, m securityPro
 // sameOptions is true if the options of both models are the same. An option that is null in one and set in the other is a difference.
 func (data SecurityProfile) sameOptions(other SecurityProfile) bool {
 	return data.SingleSignOn.Equal(other.SingleSignOn) && data.Decryption.Equal(other.Decryption) && data.DoNotDecryptListId.Equal(other.DoNotDecryptListId) &&
-		data.SafeSearch.Equal(other.SafeSearch) && data.FileInspection.Equal(other.FileInspection) && data.MalwareAnalytics.Equal(other.MalwareAnalytics) &&
+		data.SafeSearch.Equal(other.SafeSearch) && data.AiSemanticInspection.Equal(other.AiSemanticInspection) && data.FileInspection.Equal(other.FileInspection) && data.MalwareAnalytics.Equal(other.MalwareAnalytics) &&
 		data.BlockedFileTypeIds.Equal(other.BlockedFileTypeIds) && data.AiSupplyChainProhibitedSuppliers.Equal(other.AiSupplyChainProhibitedSuppliers) &&
 		data.AiSupplyChainCodeExecution.Equal(other.AiSupplyChainCodeExecution) && data.AiSupplyChainCopyleftLicense.Equal(other.AiSupplyChainCopyleftLicense)
 }
@@ -313,6 +298,7 @@ func (data *SecurityProfile) setSettings(s securityProfileSettings) {
 		data.DoNotDecryptListId = types.Int64Value(*s.DoNotDecryptListId)
 	}
 	data.SafeSearch = types.BoolValue(s.SafeSearch)
+	data.AiSemanticInspection = types.BoolValue(s.AiSemanticInspection)
 	data.FileInspection = types.BoolValue(s.FileInspection)
 	data.MalwareAnalytics = types.BoolValue(s.MalwareAnalytics)
 	data.AiSupplyChainProhibitedSuppliers = types.BoolValue(s.AiSupplyChainProhibitedSuppliers)
@@ -351,6 +337,9 @@ func (data *SecurityProfile) setManagedSettings(s securityProfileSettings) {
 	}
 	if !data.SafeSearch.IsNull() {
 		data.SafeSearch = types.BoolValue(s.SafeSearch)
+	}
+	if !data.AiSemanticInspection.IsNull() {
+		data.AiSemanticInspection = types.BoolValue(s.AiSemanticInspection)
 	}
 	if !data.FileInspection.IsNull() {
 		data.FileInspection = types.BoolValue(s.FileInspection)

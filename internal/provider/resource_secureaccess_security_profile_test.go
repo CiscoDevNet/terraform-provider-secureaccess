@@ -34,6 +34,7 @@ func TestAccSecureAccessSecurityProfile(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_security_profile.test", "name", "my_security_profile"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_security_profile.test", "safe_search", "true"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_security_profile.test", "file_inspection", "true"))
+	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_security_profile.test", "ai_semantic_inspection", "true"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
@@ -105,6 +106,7 @@ func testAccSecureAccessSecurityProfileConfig_all() string {
 	config += `	safe_search = true` + "\n"
 	config += `	file_inspection = true` + "\n"
 	config += `	blocked_file_type_ids = [16, 18]` + "\n"
+	config += `	ai_semantic_inspection = true` + "\n"
 	config += `}` + "\n"
 	return config
 }
@@ -136,6 +138,9 @@ type testAccSecureAccessSecurityProfileOptions struct {
 	aiProhibitedSuppliers string
 	aiCodeExecution       string
 	aiCopyleftLicense     string
+
+	// AI Semantic Inspection: "true" or "false", an empty field leaves the option out of the configuration (it is not managed and not in the state)
+	aiSemanticInspection string
 }
 
 // attribute is the line of the configuration for an option, or nothing if the option is left out.
@@ -186,6 +191,7 @@ func (o testAccSecureAccessSecurityProfileOptions) config(prerequisites string) 
 		{"ai_supply_chain_prohibited_suppliers", o.aiProhibitedSuppliers},
 		{"ai_supply_chain_code_execution", o.aiCodeExecution},
 		{"ai_supply_chain_copyleft_license", o.aiCopyleftLicense},
+		{"ai_semantic_inspection", o.aiSemanticInspection},
 	} {
 		if ai.value != "" {
 			config += `  ` + ai.name + ` = ` + ai.value + "\n"
@@ -214,6 +220,7 @@ func (o testAccSecureAccessSecurityProfileOptions) checks(extra ...resource.Test
 		{"ai_supply_chain_prohibited_suppliers", o.aiProhibitedSuppliers},
 		{"ai_supply_chain_code_execution", o.aiCodeExecution},
 		{"ai_supply_chain_copyleft_license", o.aiCopyleftLicense},
+		{"ai_semantic_inspection", o.aiSemanticInspection},
 	} {
 		if ai.value == "" {
 			checks = append(checks, resource.TestCheckNoResourceAttr(name, ai.name))
@@ -310,6 +317,31 @@ variable "do_not_decrypt_list_id" { type = number } // tests will set $TF_VAR_do
 			// step 6: Enable Decryption with the list, from End-User Notification Only
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", safeSearch: "true", list: list, listId: listId}),
 			// step 7: Disable Decryption, the list is gone
+			step(testAccSecureAccessSecurityProfileOptions{}),
+		},
+	})
+}
+
+// Manual test of AI Semantic Inspection (`mcpSemanticInspection`): it is written alone, in the request of SafeSearch, and left alone when it is not
+// set. The API accepted it on the int environment on 2026-12-12 (a new profile has it off), it was not tried on production.
+func TestAccSecureAccessSecurityProfile_AiSemanticInspectionSequential(t *testing.T) {
+	step := func(o testAccSecureAccessSecurityProfileOptions) resource.TestStep {
+		return resource.TestStep{Config: o.config(""), Check: o.checks()}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			// step 1: a new profile with the option on, it goes in a request of its own after the create
+			step(testAccSecureAccessSecurityProfileOptions{aiSemanticInspection: "true"}),
+			// step 2: off
+			step(testAccSecureAccessSecurityProfileOptions{aiSemanticInspection: "false"}),
+			// step 3: on together with SafeSearch, which share one request
+			step(testAccSecureAccessSecurityProfileOptions{aiSemanticInspection: "true", safeSearch: "true"}),
+			// step 4: both off in one request
+			step(testAccSecureAccessSecurityProfileOptions{aiSemanticInspection: "false"}),
+			// step 5: on, then the option is left out of the configuration: it is not managed any more, it is not in the state and the API keeps its value
+			step(testAccSecureAccessSecurityProfileOptions{aiSemanticInspection: "true"}),
 			step(testAccSecureAccessSecurityProfileOptions{}),
 		},
 	})

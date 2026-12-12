@@ -28,6 +28,7 @@ resource "secureaccess_security_profile" "example" {
   file_inspection          = true
   malware_analytics        = true
   blocked_file_type_ids    = [16]
+  ai_semantic_inspection   = true
 }
 ```
 
@@ -44,9 +45,10 @@ resource "secureaccess_security_profile" "example" {
 
 ### Optional
 
-- `ai_supply_chain_code_execution` (Boolean) Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution). If the API accepts the value but does not store it, the provider reports an error.
-- `ai_supply_chain_copyleft_license` (Boolean) Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License). If the API accepts the value but does not store it, the provider reports an error.
-- `ai_supply_chain_prohibited_suppliers` (Boolean) Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers). If the API accepts the value but does not store it, the provider reports an error.
+- `ai_semantic_inspection` (Boolean) Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).
+- `ai_supply_chain_code_execution` (Boolean) Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution).
+- `ai_supply_chain_copyleft_license` (Boolean) Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License).
+- `ai_supply_chain_prohibited_suppliers` (Boolean) Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers).
 - `blocked_file_type_ids` (Set of Number) IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).
 - `content_category_list_id` (Number) ID of the Content Category List of the Security Profile. Can be looked up with the `secureaccess_content_category_list` data source. If it is not set, a new Security Profile gets the system-provided Content Category List and an existing one keeps its list.
 - `decryption` (String) Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.
@@ -59,7 +61,6 @@ resource "secureaccess_security_profile" "example" {
 
 ### Read-Only
 
-- `ai_semantic_inspection` (Boolean) Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).
 - `id` (String) Id of the object
 
 ## Import

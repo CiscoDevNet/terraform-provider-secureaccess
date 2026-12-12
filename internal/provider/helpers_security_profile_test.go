@@ -702,91 +702,6 @@ func TestPlanSecurityProfileSettingsUnmanaged(t *testing.T) {
 	}
 }
 
-func TestSecurityProfileStateMismatches(t *testing.T) {
-	enabledNone := securityProfileSettings{Decryption: securityProfileDecryptionEnabled}
-	tests := []struct {
-		name string
-		want securityProfileSettings
-		got  securityProfileState
-		n    int // number of differences
-	}{
-		{"as wanted", enabledNone, securityProfileState{Https: true}, 0},
-		{"as wanted with a stale list that is not an option", securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileState{List: idp(701)}, 0},
-		{"Enable Decryption needs intelligentProxyHttps, SSO alone does not decrypt", enabledNone, securityProfileState{Saml: true}, 2},
-		{"Disable Decryption but the API has Enable Decryption", securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileState{Https: true}, 1},
-		{"a different list", securityProfileSettings{Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701)}, securityProfileState{Https: true, List: idp(702)}, 1},
-		{"SSO is not on", securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionEnabled}, securityProfileState{Https: true}, 1},
-		{"SafeSearch is not on", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, SafeSearch: true}, securityProfileState{}, 1},
-		{"File Inspection is not on", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, FileInspection: true}, securityProfileState{}, 1},
-		{"Malware Analytics is not on", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, FileInspection: true, MalwareAnalytics: true}, securityProfileState{FileEngines: true}, 1},
-		{"the file types as wanted", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: []int64{18, 16}}, securityProfileState{FileTypeControl: true, BlockedDownload: []int64{16, 18}}, 0},
-		{"other file types", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: []int64{16}}, securityProfileState{FileTypeControl: true, BlockedDownload: []int64{17}}, 1},
-		{"File Type Blocking is off in the API", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, BlockedFileTypeIds: []int64{16}}, securityProfileState{BlockedDownload: []int64{16}}, 1},
-		{"a Decryption that the API did not switch off is one difference, the list is only compared with Enable Decryption", securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileState{Https: true, List: idp(701)}, 1},
-		{"AI Supply Chain Blocking as wanted", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true}, securityProfileState{AiSupplyChain: aiMask("C")}, 0},
-		{"AI Supply Chain Blocking is ignored by the API, as on int", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainProhibitedSuppliers: true}, securityProfileState{AiSupplyChain: "0"}, 1},
-		{"AI Supply Chain Blocking: every option differs", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true}, securityProfileState{}, 3},
-		{"AI Supply Chain Blocking: the API has more", securityProfileSettings{Decryption: securityProfileDecryptionDisabled}, securityProfileState{AiSupplyChain: aiMask("8")}, 1},
-		{"AI Supply Chain Blocking: a mask that cannot be read is one difference, not one for every option", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainCopyleftLicense: true, AiSupplyChainCodeExecution: true}, securityProfileState{AiSupplyChain: "zz"}, 1},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := securityProfileStateMismatches(tt.want, tt.got, allSecurityProfileOptions); len(got) != tt.n {
-				t.Errorf("%d differences %v, want %d", len(got), got, tt.n)
-			}
-		})
-	}
-}
-
-// TestSecurityProfileStateMismatchesUnmanaged checks that only the options that the configuration manages can differ.
-func TestSecurityProfileStateMismatchesUnmanaged(t *testing.T) {
-	stored := securityProfileState{Saml: true, Https: true, List: idp(701), SafeSearch: true, FileEngines: true, TgSandbox: true, FileTypeControl: true, BlockedDownload: []int64{16}}
-	tests := []struct {
-		name    string
-		want    securityProfileSettings
-		managed securityProfileManaged
-		n       int
-	}{
-		{"nothing is managed", securityProfileSettings{}, securityProfileManaged{}, 0},
-		{"SafeSearch is managed and differs", securityProfileSettings{}, securityProfileManaged{SafeSearch: true}, 1},
-		{"SafeSearch is managed and as wanted", securityProfileSettings{SafeSearch: true}, securityProfileManaged{SafeSearch: true}, 0},
-		{"the list with the stored Enable Decryption differs", securityProfileSettings{DoNotDecryptListId: idp(702)}, securityProfileManaged{List: true}, 1},
-		{"the list with the stored Enable Decryption as wanted", securityProfileSettings{DoNotDecryptListId: idp(701)}, securityProfileManaged{List: true}, 0},
-		{"the file types are managed and differ", securityProfileSettings{BlockedFileTypeIds: []int64{17}}, securityProfileManaged{BlockedFileTypeIds: true}, 1},
-		{"an AI Supply Chain Blocking option that is managed and differs", securityProfileSettings{AiSupplyChainCodeExecution: true}, securityProfileManaged{AiSupplyChainCodeExecution: true}, 1},
-		{"an AI Supply Chain Blocking option that is not managed is not compared", securityProfileSettings{AiSupplyChainCodeExecution: true}, securityProfileManaged{AiSupplyChainCopyleftLicense: true}, 0},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := securityProfileStateMismatches(tt.want, stored, tt.managed); len(got) != tt.n {
-				t.Errorf("%d differences %v, want %d", len(got), got, tt.n)
-			}
-		})
-	}
-}
-
-// TestSecurityProfileStateMismatchesUnreadableMask checks that a mask that cannot be read reads as all three options off: it is a difference only if a
-// managed AI Supply Chain Blocking option is wanted on, and then it is one text with the value of the API.
-func TestSecurityProfileStateMismatchesUnreadableMask(t *testing.T) {
-	got := securityProfileState{AiSupplyChain: "zz"}
-	if m := securityProfileStateMismatches(securityProfileSettings{AiSupplyChainCopyleftLicense: true}, got, securityProfileManaged{SafeSearch: true}); len(m) != 0 {
-		t.Errorf("no AI Supply Chain Blocking option is managed: %v, want no difference", m)
-	}
-	for _, managed := range []securityProfileManaged{{AiSupplyChainProhibitedSuppliers: true}, {AiSupplyChainCodeExecution: true}, {AiSupplyChainCopyleftLicense: true}} {
-		if m := securityProfileStateMismatches(securityProfileSettings{}, got, managed); len(m) != 0 {
-			t.Errorf("%+v wanted off: %v, want no difference, the mask reads as off", managed, m)
-		}
-		on := securityProfileSettings{AiSupplyChainProhibitedSuppliers: managed.AiSupplyChainProhibitedSuppliers, AiSupplyChainCodeExecution: managed.AiSupplyChainCodeExecution, AiSupplyChainCopyleftLicense: managed.AiSupplyChainCopyleftLicense}
-		if m := securityProfileStateMismatches(on, got, managed); len(m) != 1 || !strings.Contains(m[0], `"zz"`) {
-			t.Errorf("%+v wanted on: %v, want one difference with the value of the API", managed, m)
-		}
-		// an option that is wanted on but not managed does not count
-		if m := securityProfileStateMismatches(on, got, securityProfileManaged{SafeSearch: true}); len(m) != 0 {
-			t.Errorf("%+v wanted on but not managed: %v, want no difference", managed, m)
-		}
-	}
-}
-
 // TestPlanSecurityProfileSettingsUnreadableMaskEachOption checks that a mask that cannot be read is refused, whichever single option is managed and
 // wanted on: the planner would write a mask over it, and its other digits would be lost.
 func TestPlanSecurityProfileSettingsUnreadableMaskEachOption(t *testing.T) {
@@ -866,28 +781,6 @@ func TestSecurityProfileStateKeepsMaskVerbatim(t *testing.T) {
 	}
 	if _, ok := aiSupplyChainFirstDigit(aiMask("8") + " "); ok {
 		t.Errorf("a mask with a trailing space is read")
-	}
-}
-
-// TestSecurityProfileStateMismatchesOneOptionManaged checks the text of a difference: it is named after the option that is managed, with the wanted
-// value first.
-func TestSecurityProfileStateMismatchesOneOptionManaged(t *testing.T) {
-	tests := []struct {
-		name    string
-		managed securityProfileManaged
-		want    securityProfileSettings
-		got     string
-		msg     string
-	}{
-		{"Prohibited Suppliers wanted on", securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}, securityProfileSettings{AiSupplyChainProhibitedSuppliers: true}, "0", "ai_supply_chain_prohibited_suppliers is true, the API has false"},
-		{"Code Execution wanted off", securityProfileManaged{AiSupplyChainCodeExecution: true}, securityProfileSettings{}, aiMask("4"), "ai_supply_chain_code_execution is false, the API has true"},
-		{"Copyleft License wanted on", securityProfileManaged{AiSupplyChainCopyleftLicense: true}, securityProfileSettings{AiSupplyChainCopyleftLicense: true}, "0", "ai_supply_chain_copyleft_license is true, the API has false"},
-	}
-	for _, tt := range tests {
-		got := securityProfileStateMismatches(tt.want, securityProfileState{AiSupplyChain: tt.got}, tt.managed)
-		if !reflect.DeepEqual(got, []string{tt.msg}) {
-			t.Errorf("%s: %q, want [%q]", tt.name, got, tt.msg)
-		}
 	}
 }
 

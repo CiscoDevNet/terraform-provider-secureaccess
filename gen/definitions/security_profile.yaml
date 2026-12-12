@@ -1,6 +1,6 @@
 # Manual resource
 # -> ValidateConfig() - the Web UI locks: Single Sign-On (SSO) needs Enable Decryption, the Do Not Decrypt list only exists under Enable Decryption and Malware Analytics needs File Inspection. Also: list and file type ids above 0
-# -> Create(), Read(), Update() - POST, then PUTs for the options that the POST rejects (planSecurityProfileSettings() plans them from a GET of what the API stores), Read is a GET with `optionalFields`, the profile is read back after a write
+# -> Create(), Read(), Update() - POST, then PUTs for the options that the POST rejects (planSecurityProfileSettings() plans them from a GET of what the API stores), Read is a GET with `optionalFields`
 # Manual model
 # -> adjustBody() - removes `id` and, in an Update, the attributes with a fixed `value` from the body (the generated toBody() writes them into every body). In a Create it adds `aupSettingGroupId` 9 if `content_category_list_id` is not set
 # -> adjustRead() - reads the `tf_only` options from the embedded `policySetting` and `fileInspectionSetting` and from `settingGroupBypassInspectionGroupId`, see securityProfileStateFromBody() in helpers_security_profile.go. `decryption` is made up, the three AI Supply Chain Blocking options are the bits of one `aiSupplyChainCategories`
@@ -8,7 +8,7 @@
 # An option that is not set is not managed (securityProfileManaged): it is null in the state, nothing is written for it and the value that the API stores stays. A full read (import) reads every option, a partial read the ones that are set
 # APIBEHAVIOUR: `policySetting` and `fileInspectionSetting` are only embedded in a GET with `optionalFields=["policySetting","fileInspectionSetting"]`, POST and PUT answer with the flat profile
 # APIBEHAVIOUR: POST accepts `name`, `bundleTypeId`, `priority` (required), `securitySettingGroupId`, `aupSettingGroupId`, `landerSettingGroupId` and `restrictionSettingId`, it rejects the options (`saml`, `safeSearch`, `fileEngines`, `swgDisplayBlockPage`,
-#               `mcpSemanticInspection`, `settingGroupBypassInspectionGroupId`: "is not an allowed field"). A new profile has Single Sign-On off, SafeSearch off, File Inspection off, Disable Decryption and the list None
+#               `settingGroupBypassInspectionGroupId`: "is not an allowed field"). A new profile has Single Sign-On off, SafeSearch off, File Inspection off, Disable Decryption and the list None
 # APIBEHAVIOUR: PUT is a partial update (`{}` is accepted). An unknown id of the Threat Category or of the Notification Page is rejected (POST 400 `Bundle error`, PUT 403)
 # APIBEHAVIOUR: `priority` is a position in one ordered list of all Security Profiles: POST inserts at the lower of the requested position and the number of profiles minus one, PUT moves the profile, DELETE closes the gap.
 #               The Web UI has no priority and creates a profile with priority 0 (the top, every other profile moves down), so it is a fixed value, sent on create only
@@ -17,8 +17,11 @@
 #               GET `/policies/v2/landerSettings/4` and GET `/policies/v2/categorySettings/9` answer 404. A Create without `content_category_list_id` sends 9 like the Web UI, an Update never sends it unless it is set and changed
 # APIBEHAVIOUR: an empty name and a name of 300 characters are rejected (400). A POST with the name of an existing profile is rejected too (400 "Duplicate Entry. Setting with this same name already exists."), although existing profiles can share a name.
 #               `restrictionSettingId` is optional (the vendor guide: the default Tenant Control is used), the Web UI has no Tenant Control on a Security Profile
-# APIBEHAVIOUR: `saml` must be the number 0 or 1, `swgDisplayBlockPage` must be an integer (0 or 1 are sent), `safeSearch` is a boolean. `intelligentProxy`, `intelligentProxyHttps` and `mcpSemanticInspection` (AI Semantic Inspection) cannot be written
-#               (400 "is not an allowed field", the Web UI uses an internal API), so `ai_semantic_inspection` is read only. PUT and PATCH on `/policies/v2/policysettings/{id}` do not exist (404)
+# APIBEHAVIOUR: `saml` must be the number 0 or 1, `swgDisplayBlockPage` must be an integer (0 or 1 are sent), `safeSearch` is a boolean. `intelligentProxy` and `intelligentProxyHttps` cannot be written
+#               (400 "is not an allowed field", the Web UI uses an internal API). PUT and PATCH on `/policies/v2/policysettings/{id}` do not exist (404)
+# APIBEHAVIOUR: `mcpSemanticInspection` (AI Semantic Inspection) is a boolean option of the policy setting. POST and PUT of the profile accept it as a key of the profile (a number, a string and `null` answer 400
+#               "mcpSemanticInspection must be a boolean."), it is stored, and read from `policySetting.mcpSemanticInspection` of the GET with `optionalFields`. A new profile has it off. It can be sent in the same request
+#               as `safeSearch` (and as `saml` 0). The answers of POST and PUT do not carry it. Observed on the int environment on 2026-12-12 (it answered 400 "is not an allowed field" before), not tried on production
 # APIBEHAVIOUR: Decryption is `intelligentProxyHttps` (read only), `swgDisplayBlockPage` and the list `settingGroupBypassInspectionGroupId` (null is None). It is read from `intelligentProxyHttps`, then `swgDisplayBlockPage`. The Web UI rule
 #               getDecryptionMode() also reads Enable Decryption for `saml` alone, but `saml` 1 alone does not switch Decryption on (and the API accepts it with Decryption off), so it is read as SSO with Disable Decryption.
 #               Like the Web UI, a list that is stored with another mode is not read
@@ -26,7 +29,7 @@
 #               (it clears a stored list and switches `intelligentProxyHttps` off), {swgDisplayBlockPage: 0} from there = Disable Decryption, so Enable Decryption to Disable Decryption takes two PUTs. {settingGroupBypassInspectionGroupId: null}
 #               from Enable Decryption keeps it enabled with the list None, from Disable Decryption it changes nothing (200). A list with `swgDisplayBlockPage` 1 is rejected (400)
 # APIBEHAVIOUR: Enable Decryption with the list None from Disable Decryption or End-User Notification Only: the request that was found is {settingGroupBypassInspectionGroupId: 0} (999999999 does the same). The API answers 403 `not_authorized` for the list
-#               but has applied the rest of the body first: `intelligentProxyHttps` true, `swgDisplayBlockPage` 0, other policy keys of the body too, a stored list stays. The resource accepts that 403 and checks with a GET. The other way that was
+#               but has applied the rest of the body first: `intelligentProxyHttps` true, `swgDisplayBlockPage` 0, other policy keys of the body too, a stored list stays. The resource accepts that 403. The other way that was
 #               proven needs an existing Do Not Decrypt list ({settingGroupBypassInspectionGroupId: L}, then null). Any id that is not a list of the organization gets the same answer, so a request with a wrong list id switches Decryption on and the resource puts the options back
 # APIBEHAVIOUR: {saml: 1, settingGroupBypassInspectionGroupId: L}, {saml: 0, settingGroupBypassInspectionGroupId: null}, {saml: 0, safeSearch: false} and {safeSearch: true, settingGroupBypassInspectionGroupId: L} are one request each
 # APIBEHAVIOUR: Malware Analytics is `tgSandbox` and File Inspection is `fileEngines`. `tgSandbox` true with `fileEngines` false is only rejected within one request and neither follows the other (`fileEngines` false alone leaves `tgSandbox` true), so both are sent together.
@@ -35,7 +38,7 @@
 #               changes a duplicate into another id ([16,16] is stored as [17]), so they are a set. It keeps the lists when the status is off, the Web UI empties both and saves File Type Blocking as off without a selected type. The upload list is not an option here
 #               (the Web UI shows it only with outbound file type control). The file type catalog of the Web UI has no public route
 # APIBEHAVIOUR: AI Supply Chain Blocking is `aiSupplyChainCategories` of the policy setting, one string: `0` if all three options are off, otherwise 54 hexadecimal digits, of which the first adds up 2 (Prohibited Suppliers), 4 (Code Execution) and 8 (Copyleft License) and the other 53 are 0.
-#               Each option alone was set in the Web UI of a production organization and read back, the sum of several is from the vendor guide. The Web UI of the int environment does not offer these options. A PUT of the string alone answers 200 on both: production stores it, int ignores it, so the options are read back after the write and a value that is not stored is an error.
+#               Each option alone was set in the Web UI of a production organization and read back, the sum of several is from the vendor guide. The Web UI of the int environment does not offer these options. A PUT of the string alone answers 200 on both: production stores it, int ignores it.
 #               A new profile has `0` (seen on int). A policy setting without the key or with `null` was not seen, it is read as `0`
 #               The resource sends the whole string in a request of its own, with the bit 1 of the first digit and the other digits as the API stores them (they are no option of the Web UI), and `0` if nothing is left. A string that is not `0` or 54 hexadecimal digits was not seen, it is read as all three options off and is not changed (an error if a change is wanted)
 # No data source: existing Security Profiles can share a name, so a lookup by name is ambiguous
@@ -173,7 +176,6 @@ attributes:
     tf_only: true
     description: >-
       Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers).
-      If the API accepts the value but does not store it, the provider reports an error.
     exclude_example: true
     exclude_test: true
   - model_name: aiSupplyChainCodeExecution
@@ -182,7 +184,6 @@ attributes:
     tf_only: true
     description: >-
       Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution).
-      If the API accepts the value but does not store it, the provider reports an error.
     exclude_example: true
     exclude_test: true
   - model_name: aiSupplyChainCopyleftLicense
@@ -191,18 +192,14 @@ attributes:
     tf_only: true
     description: >-
       Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License).
-      If the API accepts the value but does not store it, the provider reports an error.
     exclude_example: true
     exclude_test: true
   - model_name: mcpSemanticInspection
     tf_name: ai_semantic_inspection
-    data_path: ["policySetting"]
     type: Bool
-    computed: true
-    description: >-
-      Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).
-    exclude_example: true
-    exclude_test: true
+    tf_only: true
+    description: Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).
+    example: true
 
 test_prerequisites: |-
   data "secureaccess_threat_category" "test" {

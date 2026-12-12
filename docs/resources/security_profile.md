@@ -4,13 +4,13 @@ page_title: "secureaccess_security_profile Resource - terraform-provider-securea
 subcategory: "Secure"
 description: |-
   This resource manages an Internet Security Profile.
-  An option that is not set is not managed, the Security Profile keeps its value. The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
+  An option that is not set is not managed, the Security Profile keeps its value.
 ---
 
 # secureaccess_security_profile (Resource)
 
 This resource manages an Internet Security Profile.
- An option that is not set is not managed, the Security Profile keeps its value. The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
+ An option that is not set is not managed, the Security Profile keeps its value.
 
 ## Example Usage
 

@@ -58,7 +58,6 @@ adjust_read: true
 res_description: >-
   This resource manages an Internet Security Profile.\n
   An option that is not set is not managed, the Security Profile keeps its value.
-  The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.
 attributes:
   # API fixed values
   # `bundleTypeId` 2 is `type` `internet`, the only value of `type` so far (a Private Access profile has 5)

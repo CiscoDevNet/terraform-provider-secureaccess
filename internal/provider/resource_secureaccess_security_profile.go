@@ -64,7 +64,7 @@ func (r *SecurityProfileResource) Metadata(ctx context.Context, req resource.Met
 func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internet Security Profile.\n An option that is not set is not managed, the Security Profile keeps its value. The sandbox region of Cisco Secure Malware Analytics is not managed here, it is set in the Web UI.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internet Security Profile.\n An option that is not set is not managed, the Security Profile keeps its value.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

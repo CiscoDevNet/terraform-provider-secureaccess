@@ -287,10 +287,13 @@ func TestAccSecureAccessSecurityProfile_Sequential(t *testing.T) {
 }
 
 // Manual test with a Do Not Decrypt list: it needs the ID of an existing list, set the environment variable TF_VAR_do_not_decrypt_list_id.
+//
+// TODO: the test is skipped while no list ID is given, because the resource `secureaccess_do_not_decrypt_list` is not merged yet. Once it is, add
+// the list to the prerequisites of this test, so that it creates its own list, and drop the environment variable.
 func TestAccSecureAccessSecurityProfile_DoNotDecryptListSequential(t *testing.T) {
 	listId := os.Getenv("TF_VAR_do_not_decrypt_list_id")
 	if listId == "" {
-		t.Skip("skipping test, set environment variable TF_VAR_do_not_decrypt_list_id")
+		t.Skip("skipping test, set environment variable TF_VAR_do_not_decrypt_list_id (to be replaced by a list created in the test once the secureaccess_do_not_decrypt_list resource is merged)")
 	}
 	const prerequisites = `
 variable "do_not_decrypt_list_id" { type = number } // tests will set $TF_VAR_do_not_decrypt_list_id

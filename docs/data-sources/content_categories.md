@@ -37,4 +37,5 @@ Read-Only:
 
 - `deprecated` (Boolean) Specifies whether the Content Category is deprecated.
 - `id` (Number) ID of the Content Category.
+- `legacyid` (Number) ID of the Content Category as the `secureaccess_do_not_decrypt_list` resource takes it in `content_categories`, where the `id` of this data source cannot be used.
 - `type` (String) Type of the Content Category.

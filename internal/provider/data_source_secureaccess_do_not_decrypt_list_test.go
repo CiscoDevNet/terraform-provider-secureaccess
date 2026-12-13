@@ -33,17 +33,16 @@ func TestAccDataSourceSecureAccessDoNotDecryptList(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "name", "my_do_not_decrypt_list"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "destinations.0.destination", "example.com"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "destinations.0.description", "This is a description of the destination."))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "content_categories.0.id", "72"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccDataSourceSecureAccessDoNotDecryptListConfig(),
+				Config: testAccDataSourceSecureAccessDoNotDecryptListPrerequisitesConfig + testAccDataSourceSecureAccessDoNotDecryptListConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 			{
-				Config: testAccNamedDataSourceSecureAccessDoNotDecryptListConfig(),
+				Config: testAccDataSourceSecureAccessDoNotDecryptListPrerequisitesConfig + testAccNamedDataSourceSecureAccessDoNotDecryptListConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -53,6 +52,15 @@ func TestAccDataSourceSecureAccessDoNotDecryptList(t *testing.T) {
 // End of section. //template:end testAccDataSource
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
+
+const testAccDataSourceSecureAccessDoNotDecryptListPrerequisitesConfig = `
+data "secureaccess_content_categories" "test" {
+    items = {
+        "Adult" = {}
+    }
+}
+`
+
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig
@@ -65,7 +73,7 @@ func testAccDataSourceSecureAccessDoNotDecryptListConfig() string {
 	config += `		description = "This is a description of the destination."` + "\n"
 	config += `	}]` + "\n"
 	config += `	content_categories = [{` + "\n"
-	config += `		id = 72` + "\n"
+	config += `		id = data.secureaccess_content_categories.test.items["Adult"].legacyid` + "\n"
 	config += `	}]` + "\n"
 	config += `}` + "\n"
 
@@ -85,7 +93,7 @@ func testAccNamedDataSourceSecureAccessDoNotDecryptListConfig() string {
 	config += `		description = "This is a description of the destination."` + "\n"
 	config += `	}]` + "\n"
 	config += `	content_categories = [{` + "\n"
-	config += `		id = 72` + "\n"
+	config += `		id = data.secureaccess_content_categories.test.items["Adult"].legacyid` + "\n"
 	config += `	}]` + "\n"
 	config += `}` + "\n"
 

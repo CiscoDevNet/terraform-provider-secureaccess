@@ -23,7 +23,6 @@ package provider
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -70,7 +69,7 @@ func TestDoNotDecryptListCreateRequest(t *testing.T) {
 		{1000, 500, []int{500}},
 		{1001, 500, []int{500, 1}},
 	} {
-		plan := DoNotDecryptList{Name: types.StringValue("n"), Destinations: dndDestinations(tc.destinations), Applications: types.SetNull(types.Int64Type)}
+		plan := DoNotDecryptList{Name: types.StringValue("n"), Destinations: dndDestinations(tc.destinations), Applications: nil}
 		body, steps := plan.toCreateRequest(ctx)
 
 		if got := int(gjson.Get(body, "destinations.#").Int()); got != tc.inPost {
@@ -129,7 +128,7 @@ func TestDoNotDecryptListApplyStepSetsTheName(t *testing.T) {
 	state := DoNotDecryptList{
 		Name:         types.StringValue("old"),
 		Destinations: []DoNotDecryptListDestinations{dndDestination("a.com", ""), dndDestination("10.10.10.10", "")},
-		Applications: types.SetNull(types.Int64Type),
+		Applications: nil,
 	}
 	plan := state
 	plan.Name = types.StringValue("new")
@@ -180,11 +179,18 @@ func TestDoNotDecryptListIsComplete(t *testing.T) {
 		object string
 		want   bool
 	}{
-		"an object with a destination list":  {`{"id":5,"exceptiondomainlistId":777}`, true},
-		"an object without one":              {`{"id":5}`, false},
-		"a destination list id of zero":      {`{"id":5,"exceptiondomainlistId":0}`, false},
-		"no object":                          {``, false},
-		"a destination list id that is null": {`{"id":5,"exceptiondomainlistId":null}`, false},
+		"an object with both lists":                                  {`{"id":5,"exceptiondomainlistId":777,"exceptionapplicationlistId":9}`, true},
+		"an object without a destination list":                       {`{"id":5,"exceptionapplicationlistId":9}`, false},
+		"a destination list id of zero":                              {`{"id":5,"exceptiondomainlistId":0,"exceptionapplicationlistId":9}`, false},
+		"no object":                                                  {``, false},
+		"a destination list id that is null":                         {`{"id":5,"exceptiondomainlistId":null,"exceptionapplicationlistId":9}`, false},
+		"no field of the exception application list, no total":       {`{"id":5,"exceptiondomainlistId":777}`, false},
+		"no application list but no application either":              {`{"id":5,"exceptiondomainlistId":777,"totalApplications":0}`, true},
+		"an application list id of zero, no application":             {`{"id":5,"exceptiondomainlistId":777,"exceptionapplicationlistId":0,"totalApplications":0}`, true},
+		"an application list id that is null, no application":        {`{"id":5,"exceptiondomainlistId":777,"exceptionapplicationlistId":null,"totalApplications":0}`, true},
+		"an application list id of zero but applications (re-read)":  {`{"id":5,"exceptiondomainlistId":777,"exceptionapplicationlistId":0,"totalApplications":3}`, false},
+		"an application list id that is null and no total (re-read)": {`{"id":5,"exceptiondomainlistId":777,"exceptionapplicationlistId":null}`, false},
+		"an application list id and a total that is not a number":    {`{"id":5,"exceptiondomainlistId":777,"exceptionapplicationlistId":9,"totalApplications":"x"}`, true},
 	} {
 		if got := doNotDecryptListIsComplete(gjson.Parse(tc.object)); got != tc.want {
 			t.Errorf("%s: got %v, want %v", name, got, tc.want)
@@ -192,8 +198,9 @@ func TestDoNotDecryptListIsComplete(t *testing.T) {
 	}
 }
 
-// After Create() and Update() the object is read again to get the ids of the destinations and the totals. If that read
-// fails the object is kept: one warning, the totals of the last answer, no value left unknown (the state may not hold one).
+// After Create() and Update() the object is read again to get the ids of the destinations, the names of the applications
+// and the totals. If that read fails the object is kept: one warning, the totals of the last answer, no value left unknown
+// (the state may not hold one).
 func TestDoNotDecryptListFromReadBack(t *testing.T) {
 	ctx := context.Background()
 	model := func() DoNotDecryptList {
@@ -201,15 +208,16 @@ func TestDoNotDecryptListFromReadBack(t *testing.T) {
 			Id:                types.StringValue("5"),
 			Name:              types.StringValue("n"),
 			Destinations:      []DoNotDecryptListDestinations{{Id: types.Int64Unknown(), Destination: types.StringValue("a.com"), Description: types.StringNull()}},
+			Applications:      []DoNotDecryptListApplications{{Id: types.Int64Value(101), Name: types.StringUnknown()}},
 			TotalDomains:      types.Int64Unknown(),
 			TotalIps:          types.Int64Unknown(),
 			TotalApplications: types.Int64Unknown(),
 		}
 	}
-	readBack := `{"id":5,"name":"n","isDefault":false,"totalDomains":1,"totalIps":0,"totalApplications":0,"destinations":[{"id":71,"destination":"a.com"}]}`
-	answer := gjson.Parse(`{"id":5,"name":"n","isDefault":false,"totalDomains":1,"totalIps":0,"totalApplications":0}`)
+	readBack := `{"id":5,"name":"n","isDefault":false,"totalDomains":1,"totalIps":0,"totalApplications":1,"destinations":[{"id":71,"destination":"a.com"}],"applications":[{"applicationId":101,"applicationName":"Some App"}]}`
+	answer := gjson.Parse(`{"id":5,"name":"n","isDefault":false,"totalDomains":1,"totalIps":0,"totalApplications":1}`)
 	unknown := func(m DoNotDecryptList) bool {
-		return m.Destinations[0].Id.IsUnknown() || m.TotalDomains.IsUnknown() || m.TotalIps.IsUnknown() || m.TotalApplications.IsUnknown()
+		return m.Destinations[0].Id.IsUnknown() || m.Applications[0].Name.IsUnknown() || m.TotalDomains.IsUnknown() || m.TotalIps.IsUnknown() || m.TotalApplications.IsUnknown()
 	}
 
 	t.Run("the object that was read is used", func(t *testing.T) {
@@ -218,11 +226,14 @@ func TestDoNotDecryptListFromReadBack(t *testing.T) {
 		if len(diags) != 0 || unknown(m) || m.Destinations[0].Id.ValueInt64() != 71 || m.TotalDomains.ValueInt64() != 1 {
 			t.Errorf("diags %v, model %+v", diags, m)
 		}
+		if m.Applications[0].Name.ValueString() != "Some App" {
+			t.Errorf("the name of the application comes from the object that was read: %+v", m.Applications)
+		}
 	})
 	t.Run("a failed read is a warning and the answer of the last request is used", func(t *testing.T) {
 		m := model()
 		diags := m.fromReadBack(ctx, "", errors.New("boom"), answer)
-		if len(diags) != 1 || diags.HasError() || diags[0].Summary() != "Destinations not read back" || !strings.Contains(diags[0].Detail(), "boom") {
+		if len(diags) != 1 || diags.HasError() || diags[0].Summary() != "Destinations and applications not read back" || !strings.Contains(diags[0].Detail(), "boom") {
 			t.Errorf("diags %v", diags)
 		}
 		if unknown(m) {
@@ -237,106 +248,20 @@ func TestDoNotDecryptListFromReadBack(t *testing.T) {
 	})
 }
 
-func TestDoNotDecryptListCanRepeatWithout(t *testing.T) {
-	step := doNotDecryptListStep{removeDestinations: []DoNotDecryptListDestinations{dndDestination("a.com", "")}}
-	for name, tc := range map[string]struct {
-		missing string
-		attempt int
-		want    bool
-	}{
-		"the first refusal names a destination of the step": {"a.com", 0, true},
-		"the last repeat that is allowed":                   {"a.com", doNotDecryptListMaxRepeats - 1, true},
-		"the bound is reached":                              {"a.com", doNotDecryptListMaxRepeats, false},
-		"the API names no destination":                      {"", 0, false},
-		"the API names one that the step does not remove":   {"b.com", 0, false},
-	} {
-		if got := step.canRepeatWithout(tc.missing, tc.attempt); got != tc.want {
-			t.Errorf("%s: got %v, want %v", name, got, tc.want)
-		}
-	}
-}
-
-func TestDoNotDecryptListWithoutGone(t *testing.T) {
-	failure := errors.New(`HTTP Request failed: StatusCode 400, {"message":"destination 'b.com' not found"}`)
-	listed := func(destinations ...string) []gjson.Result {
-		var out []gjson.Result
-		for _, destination := range destinations {
-			out = append(out, gjson.Parse(`{"id":1,"destination":"`+destination+`"}`))
-		}
-		return out
-	}
-	step := func(destinations ...string) doNotDecryptListStep {
-		var items []DoNotDecryptListDestinations
-		for _, destination := range destinations {
-			items = append(items, dndDestination(destination, ""))
-		}
-		return doNotDecryptListChangeSteps("n", false, items, nil, nil)[0]
-	}
-	object := func(domains, ips int) gjson.Result {
-		return gjson.Parse(fmt.Sprintf(`{"totalDomains":%d,"totalIps":%d}`, domains, ips))
-	}
-
-	t.Run("the destination that the API did not find is in the list: it cannot be removed", func(t *testing.T) {
-		body, skipped, err := step("a.com", "b.com").withoutGone(failure, "b.com", object(2, 0), listed("a.com", "b.com"))
-		if !errors.Is(err, failure) || !strings.Contains(err.Error(), "b.com is in the list") {
-			t.Errorf("err = %v", err)
-		}
-		if body != "" || skipped != nil {
-			t.Errorf("nothing is left out: %q %v", body, skipped)
-		}
-	})
-
-	t.Run("the destinations that are gone are left out, once each and in the order of the step", func(t *testing.T) {
-		body, skipped, err := step("b.com", "a.com", "b.com", "d.com").withoutGone(failure, "b.com", object(1, 0), listed("a.com"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !slices.Equal(skipped, []string{"b.com", "d.com"}) {
-			t.Errorf("skipped = %v", skipped)
-		}
-		if body != `{"name":"n","removeDestinations":[{"destination":"a.com"}]}` {
-			t.Errorf("body = %s", body)
-		}
-	})
-
-	t.Run("if all of them are gone nothing is left to remove", func(t *testing.T) {
-		body, skipped, err := step("b.com").withoutGone(failure, "b.com", object(0, 0), listed())
-		if err != nil || !slices.Equal(skipped, []string{"b.com"}) || body != `{"name":"n"}` {
-			t.Errorf("body %s, skipped %v, err %v", body, skipped, err)
-		}
-	})
-
-	t.Run("a list that was read incompletely cannot show that a destination is gone", func(t *testing.T) {
-		_, skipped, err := step("a.com", "b.com").withoutGone(failure, "b.com", object(2, 1), listed("a.com"))
-		if !errors.Is(err, failure) || !strings.Contains(err.Error(), "incompletely") || skipped != nil {
-			t.Errorf("err = %v, skipped %v", err, skipped)
-		}
-	})
-
-	t.Run("an object without totals is not checked", func(t *testing.T) {
-		if _, skipped, err := step("b.com").withoutGone(failure, "b.com", gjson.Parse(`{}`), listed()); err != nil || !slices.Equal(skipped, []string{"b.com"}) {
-			t.Errorf("skipped %v, err %v", skipped, err)
-		}
-	})
-}
-
-// Update() refuses a plan that removes applications or content categories before it sends anything: a resource without a
-// client panics at the first request.
 func TestDoNotDecryptListUpdateRefusesRemovals(t *testing.T) {
 	ctx := context.Background()
 	s := dndTestSchema(t)
-	state := dndTestModel(dndInt64Set(1, 2), dndCategories(72, 415))
-	null := types.SetNull(types.Int64Type)
+	state := dndTestModel(dndApplications(1, 2), dndCategories(72, 415))
 	categories, applications := "Removing content categories is not supported", "Removing applications is not supported"
 
 	for name, tc := range map[string]struct {
 		plan DoNotDecryptList
 		want []string
 	}{
-		"a category is dropped":                 {dndTestModel(dndInt64Set(1, 2), dndCategories(72)), []string{categories}},
-		"an application is dropped":             {dndTestModel(dndInt64Set(1), dndCategories(72, 415)), []string{applications}},
-		"both sets are removed from the file":   {dndTestModel(null, nil), []string{applications, categories}},
-		"one is added while another is dropped": {dndTestModel(dndInt64Set(1, 2, 3), dndCategories(415)), []string{categories}},
+		"a category is dropped":                 {dndTestModel(dndApplications(1, 2), dndCategories(72)), []string{categories}},
+		"an application is dropped":             {dndTestModel(dndApplications(1), dndCategories(72, 415)), []string{applications}},
+		"both sets are removed from the file":   {dndTestModel(nil, nil), []string{applications, categories}},
+		"one is added while another is dropped": {dndTestModel(dndApplications(1, 2, 3), dndCategories(415)), []string{categories}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			defer func() {
@@ -373,7 +298,7 @@ func TestDoNotDecryptListValidateConfig(t *testing.T) {
 	elem := s.Attributes["destinations"].GetType().(types.SetType).ElemType.(types.ObjectType)
 	validate := func(t *testing.T, destinations []DoNotDecryptListDestinations, set *types.Set) diag.Diagnostics {
 		t.Helper()
-		model := dndTestModel(types.SetNull(types.Int64Type), nil)
+		model := dndTestModel(nil, nil)
 		model.Destinations = destinations
 		state := dndTestState(t, s, &model)
 		if set != nil {

@@ -59,7 +59,7 @@ func (d *DoNotDecryptListDataSource) Metadata(_ context.Context, req datasource.
 func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Do Not Decrypt List, found by its `id` or by its `name`. The Secure Access API does not return the applications of a list, therefore they are always empty.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Do Not Decrypt List, found by its `id` or by its `name`. Its destinations and applications are read from the lists behind it.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -73,7 +73,7 @@ func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.
 				Computed:            true,
 			},
 			"destinations": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Destinations that are excluded from decryption, domain names (in lowercase), IPv4 addresses or CIDR blocks. URLs are not supported. Large lists are split into multiple requests automatically.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Destinations that are excluded from decryption, domain names, IPv4 addresses or CIDR blocks.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -82,7 +82,7 @@ func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.
 							Computed:            true,
 						},
 						"destination": schema.StringAttribute{
-							MarkdownDescription: "The destination value, a domain name in lowercase, an IPv4 address or an IPv4 CIDR block. URLs, whitespace and a trailing dot are not allowed.",
+							MarkdownDescription: "The destination value, a domain name in lowercase, an IPv4 address or an IPv4 CIDR block. URLs, whitespace and a trailing dot are not allowed. A block of one address (`/32`) is written as the plain address, which is how the API stores it.",
 							Computed:            true,
 						},
 						"description": schema.StringAttribute{
@@ -92,10 +92,21 @@ func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.
 					},
 				},
 			},
-			"applications": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Always empty, the Secure Access API does not return the applications of a list.").String,
-				ElementType:         types.Int64Type,
+			"applications": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Applications that are excluded from decryption.").String,
 				Computed:            true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id": schema.Int64Attribute{
+							MarkdownDescription: "ID of the application.",
+							Computed:            true,
+						},
+						"name": schema.StringAttribute{
+							MarkdownDescription: "Name of the application.",
+							Computed:            true,
+						},
+					},
+				},
 			},
 			"content_categories": schema.SetNestedAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Content categories that are excluded from decryption.").String,
@@ -103,7 +114,7 @@ func (d *DoNotDecryptListDataSource) Schema(ctx context.Context, req datasource.
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
-							MarkdownDescription: "ID of the content category, the `categoryId` of the policies API. It is not the id that the `secureaccess_content_categories` data source returns for the same category, that one belongs to the reports API. The value used here is the `legacyid` of the category in the reports API, which the data source does not return.",
+							MarkdownDescription: "ID of the content category, for example 72 for Academic Fraud. It is the `legacyid` of the `secureaccess_content_categories` data source, not its `id`.",
 							Computed:            true,
 						},
 						"name": schema.StringAttribute{
@@ -152,8 +163,9 @@ func (d *DoNotDecryptListDataSource) Configure(_ context.Context, req datasource
 // End of section. //template:end model
 
 // Read finds the object by its id or its name, like the generated data sources do, and adds the destinations of the
-// destination list behind it, which the API does not return with the object, as `destinations` before the generated
-// fromBody() reads the body (see the resource). This function is not generated (it has no template markers).
+// destination list and the applications of the exception application list behind it, which the API does not return with
+// the object, as `destinations` and `applications` before the generated fromBody() reads the body (see the resource).
+// This function is not generated (it has no template markers).
 func (d *DoNotDecryptListDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config DoNotDecryptList
 
@@ -199,7 +211,8 @@ func (d *DoNotDecryptListDataSource) Read(ctx context.Context, req datasource.Re
 	}
 
 	// An object found by its name comes from the list, which carries the content categories like the object does. It is
-	// retrieved by its id if it lacks the destination list.
+	// retrieved by its id if it lacks the destination list or does not say whether it has applications (see
+	// doNotDecryptListIsComplete).
 	if !doNotDecryptListIsComplete(res.Result) {
 		urlPath := config.getPath() + "/" + url.QueryEscape(config.Id.ValueString())
 		var err error
@@ -210,7 +223,7 @@ func (d *DoNotDecryptListDataSource) Read(ctx context.Context, req datasource.Re
 		}
 	}
 
-	body, err := doNotDecryptListWithDestinations(ctx, d.client, res.Result, reqMods...)
+	body, err := doNotDecryptListWithLists(ctx, d.client, res.Result, reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", err.Error())
 		return

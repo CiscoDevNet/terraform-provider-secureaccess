@@ -18,34 +18,9 @@
 package helpers
 
 import (
-	"context"
 	"slices"
 	"testing"
-
-	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 )
-
-func TestInt64SetElements(t *testing.T) {
-	ctx := context.Background()
-
-	if got := Int64SetElements(ctx, types.SetNull(types.Int64Type)); got != nil {
-		t.Errorf("null set: got %v, want nil", got)
-	}
-	if got := Int64SetElements(ctx, types.SetUnknown(types.Int64Type)); got != nil {
-		t.Errorf("unknown set: got %v, want nil", got)
-	}
-	if got := Int64SetElements(ctx, types.SetValueMust(types.Int64Type, []attr.Value{})); len(got) != 0 {
-		t.Errorf("empty set: got %v, want no elements", got)
-	}
-
-	set := types.SetValueMust(types.Int64Type, []attr.Value{types.Int64Value(3), types.Int64Value(1), types.Int64Value(2)})
-	got := Int64SetElements(ctx, set)
-	slices.Sort(got)
-	if want := []int64{1, 2, 3}; !slices.Equal(got, want) {
-		t.Errorf("set of 3: got %v, want %v", got, want)
-	}
-}
 
 func TestDifferenceInt64(t *testing.T) {
 	tests := []struct {

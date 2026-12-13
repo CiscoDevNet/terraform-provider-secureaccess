@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -39,16 +40,15 @@ func TestAccSecureAccessDoNotDecryptList(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "name", "my_do_not_decrypt_list"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "destinations.0.destination", "example.com"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "destinations.0.description", "This is a description of the destination."))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "content_categories.0.id", "72"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
 		steps = append(steps, resource.TestStep{
-			Config: testAccSecureAccessDoNotDecryptListConfig_minimum(),
+			Config: testAccSecureAccessDoNotDecryptListPrerequisitesConfig + testAccSecureAccessDoNotDecryptListConfig_minimum(),
 		})
 	}
 	steps = append(steps, resource.TestStep{
-		Config: testAccSecureAccessDoNotDecryptListConfig_all(),
+		Config: testAccSecureAccessDoNotDecryptListPrerequisitesConfig + testAccSecureAccessDoNotDecryptListConfig_all(),
 		Check:  resource.ComposeTestCheckFunc(checks...),
 	})
 	steps = append(steps, resource.TestStep{
@@ -66,6 +66,15 @@ func TestAccSecureAccessDoNotDecryptList(t *testing.T) {
 // End of section. //template:end testAcc
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
+
+const testAccSecureAccessDoNotDecryptListPrerequisitesConfig = `
+data "secureaccess_content_categories" "test" {
+    items = {
+        "Adult" = {}
+    }
+}
+`
+
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccConfigMinimal
@@ -89,7 +98,7 @@ func testAccSecureAccessDoNotDecryptListConfig_all() string {
 	config += `		description = "This is a description of the destination."` + "\n"
 	config += `	}]` + "\n"
 	config += `	content_categories = [{` + "\n"
-	config += `		id = 72` + "\n"
+	config += `		id = data.secureaccess_content_categories.test.items["Adult"].legacyid` + "\n"
 	config += `	}]` + "\n"
 	config += `}` + "\n"
 	return config
@@ -99,10 +108,8 @@ func testAccSecureAccessDoNotDecryptListConfig_all() string {
 
 // Manual test: adding, changing and removing destinations is done with separate add/remove lists in the API, which
 // returns only the totals with the object (the destinations are read from the destination list behind it). Domain names
-// and IP addresses are removed with the update request. The API cannot remove CIDR blocks (see
-// TestAccSecureAccessDoNotDecryptList_CidrBlock), and it does not find some IP addresses that a list holds (for example 10.10.10.10 and
-// 8.8.4.4, five values were observed on the int environment, always the same ones, see the YAML), so the tests use IP addresses
-// that it removes.
+// and IP addresses are removed with the update request (CIDR blocks are covered by
+// TestAccSecureAccessDoNotDecryptList_CidrBlock).
 func TestAccSecureAccessDoNotDecryptList_Sequential(t *testing.T) {
 	config := func(name string, destinations ...string) string {
 		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {` + "\n" +
@@ -142,13 +149,13 @@ func TestAccSecureAccessDoNotDecryptList_Sequential(t *testing.T) {
 				Check:  totals("3", "2", "1"),
 			},
 			{
-				// remove a comment (the destination is removed and added again), remove an IP address
-				Config: config("my_do_not_decrypt_list_seq", "example.com", "", "example2.com", "second"),
+				// remove an IP address
+				Config: config("my_do_not_decrypt_list_seq", "example.com", "changed comment", "example2.com", "second"),
 				Check:  totals("2", "2", "0"),
 			},
 			{
 				// rename only
-				Config: config("my_do_not_decrypt_list_seq_renamed", "example.com", "", "example2.com", "second"),
+				Config: config("my_do_not_decrypt_list_seq_renamed", "example.com", "changed comment", "example2.com", "second"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "name", "my_do_not_decrypt_list_seq_renamed"),
 					totals("2", "2", "0"),
@@ -183,15 +190,21 @@ func TestAccSecureAccessDoNotDecryptList_DuplicateDestination(t *testing.T) {
 	})
 }
 
-// Manual test: the API cannot remove a CIDR block from a list ("destination ... not found"), so a configuration that removes one
-// is refused before anything is sent. The list keeps the block, and is destroyed with it at the end of the test.
+// Manual test: a CIDR block is a destination like a domain name or an IP address: it can get a description, change it and be
+// removed.
 func TestAccSecureAccessDoNotDecryptList_CidrBlock(t *testing.T) {
+	// a destination is "value" or "value|description"
 	config := func(destinations ...string) string {
 		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {` + "\n" +
 			`	name = "my_do_not_decrypt_list_cidr"` + "\n" +
 			`	destinations = [` + "\n"
 		for _, destination := range destinations {
-			cfg += `		{ destination = "` + destination + `" },` + "\n"
+			value, description, hasDescription := strings.Cut(destination, "|")
+			cfg += `		{ destination = "` + value + `"`
+			if hasDescription {
+				cfg += `, description = "` + description + `"`
+			}
+			cfg += ` },` + "\n"
 		}
 		return cfg + `	]` + "\n" + `}` + "\n"
 	}
@@ -200,30 +213,55 @@ func TestAccSecureAccessDoNotDecryptList_CidrBlock(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: config("example.com", "192.0.2.0/24"),
-				Check:  testAccDoNotDecryptListTotals("2", "1", "1"),
+				Config: config("example.com", "192.0.2.0/24", "198.51.100.0/24"),
+				Check:  testAccDoNotDecryptListTotals("3", "1", "2"),
+			},
+			// the description of a block is set and changed
+			{
+				Config: config("example.com", "192.0.2.0/24|first", "198.51.100.0/24"),
+				Check: resource.ComposeTestCheckFunc(
+					testAccDoNotDecryptListTotals("3", "1", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "destinations.*", map[string]string{"destination": "192.0.2.0/24", "description": "first"}),
+				),
 			},
 			{
-				Config:      config("example.com"),
-				ExpectError: regexp.MustCompile(`Removing CIDR blocks is not supported`),
+				Config: config("example.com", "192.0.2.0/24|second", "198.51.100.0/24"),
+				Check:  resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "destinations.*", map[string]string{"destination": "192.0.2.0/24", "description": "second"}),
+			},
+			// a block is removed, then the other one
+			{
+				Config: config("example.com", "198.51.100.0/24"),
+				Check:  testAccDoNotDecryptListTotals("2", "1", "1"),
+			},
+			{ResourceName: "secureaccess_do_not_decrypt_list.test", ImportState: true, ImportStateVerify: true},
+			{
+				Config: config("example.com"),
+				Check:  testAccDoNotDecryptListTotals("1", "1", "0"),
 			},
 		},
 	})
 }
 
 // Manual test: the content categories of a list are read back (the name is computed), an import reads them, a category can be
-// added, and removing one is refused before anything is sent, as the API cannot remove categories. The ids are the ones of the
-// policies API, 72 is "Academic Fraud" and 415 is "Adult": the names are checked, so a change of the ids is noticed. They cannot
-// come from the content categories data source, whose `id` is another one (it returns 47 for "Academic Fraud").
+// added, and removing one is refused before anything is sent, as the API cannot remove categories. The ids come from the
+// `legacyid` of the content categories data source. The names are checked: the API derives the name from the id, so an id
+// that is not the one of the category shows up as another name.
 func TestAccSecureAccessDoNotDecryptList_Categories(t *testing.T) {
 	config := func(categories ...string) string {
-		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {
+		cfg := `data "secureaccess_content_categories" "test" {
+	items = {
+		"Academic Fraud" = {}
+		"Adult" = {}
+	}
+}
+
+resource "secureaccess_do_not_decrypt_list" "test" {
 	name = "my_do_not_decrypt_list_categories"
 	destinations = [{ destination = "example.com" }]
 	content_categories = [
 `
-		for _, id := range categories {
-			cfg += `		{ id = ` + id + ` },` + "\n"
+		for _, name := range categories {
+			cfg += `		{ id = data.secureaccess_content_categories.test.items["` + name + `"].legacyid },` + "\n"
 		}
 		return cfg + `	]` + "\n" + `}` + "\n"
 	}
@@ -232,24 +270,89 @@ func TestAccSecureAccessDoNotDecryptList_Categories(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: config("72"),
+				Config: config("Academic Fraud"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "content_categories.#", "1"),
-					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "content_categories.*", map[string]string{"id": "72", "name": "Academic Fraud"}),
+					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "content_categories.*", map[string]string{"name": "Academic Fraud"}),
 				),
 			},
 			// an import reads all categories of the list, with their names
 			{ResourceName: "secureaccess_do_not_decrypt_list.test", ImportState: true, ImportStateVerify: true},
 			{
-				Config: config("72", "415"),
+				Config: config("Academic Fraud", "Adult"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "content_categories.#", "2"),
-					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "content_categories.*", map[string]string{"id": "415", "name": "Adult"}),
+					resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "content_categories.*", map[string]string{"name": "Adult"}),
 				),
 			},
 			{
-				Config:      config("72"),
+				Config:      config("Academic Fraud"),
 				ExpectError: regexp.MustCompile(`Removing content categories is not supported`),
+			},
+		},
+	})
+}
+
+// Manual test: applications are added, read back with their names from the exception application list behind the list, and
+// cannot be removed. The ids come from the applications data source (an application of the type AVC), so the test does not
+// depend on the applications of an organization.
+func TestAccSecureAccessDoNotDecryptList_Applications(t *testing.T) {
+	config := func(applications ...string) string {
+		cfg := `data "secureaccess_applications" "test" {
+	items = {
+		"Google Docs" = {}
+		"Dropbox" = {}
+	}
+}
+
+resource "secureaccess_do_not_decrypt_list" "test" {
+	name = "my_do_not_decrypt_list_applications"
+	destinations = [{ destination = "example.com" }]
+	applications = [
+`
+		for _, name := range applications {
+			cfg += `		{ id = tonumber(data.secureaccess_applications.test.items["` + name + `"].id) },` + "\n"
+		}
+		return cfg + `	]` + "\n" + `}` + "\n"
+	}
+	named := map[string]*regexp.Regexp{"id": regexp.MustCompile(`^\d+$`), "name": regexp.MustCompile(`.+`)}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: config("Google Docs"),
+				Check: resource.ComposeTestCheckFunc(
+					// the ids must be those of applications of the type AVC, which is what the list takes
+					resource.TestCheckResourceAttr("data.secureaccess_applications.test", "items.Google Docs.type", "AVC"),
+					resource.TestCheckResourceAttr("data.secureaccess_applications.test", "items.Dropbox.type", "AVC"),
+					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "applications.#", "1"),
+					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "total_applications", "1"),
+					// the name is not part of the configuration, it is read from the exception application list
+					resource.TestMatchTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "applications.*", named),
+				),
+			},
+			// an import reads all applications of the list, with their names
+			{ResourceName: "secureaccess_do_not_decrypt_list.test", ImportState: true, ImportStateVerify: true},
+			// a second application is added, and the data source reads the applications as well (one step, to keep the number
+			// of requests low: the API of the int organization allows 14 a minute)
+			{
+				Config: config("Google Docs", "Dropbox") + `
+data "secureaccess_do_not_decrypt_list" "test" {
+	id = secureaccess_do_not_decrypt_list.test.id
+}
+`,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "applications.#", "2"),
+					resource.TestCheckResourceAttr("secureaccess_do_not_decrypt_list.test", "total_applications", "2"),
+					resource.TestMatchTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "applications.*", named),
+					resource.TestCheckResourceAttr("data.secureaccess_do_not_decrypt_list.test", "applications.#", "2"),
+					resource.TestMatchTypeSetElemNestedAttrs("data.secureaccess_do_not_decrypt_list.test", "applications.*", named),
+				),
+			},
+			{
+				Config:      config("Google Docs"),
+				ExpectError: regexp.MustCompile(`Removing applications is not supported`),
 			},
 		},
 	})
@@ -269,6 +372,8 @@ func TestAccSecureAccessDoNotDecryptList_InvalidDestination(t *testing.T) {
 		Steps: []resource.TestStep{
 			{Config: config("https://foo.bar/path"), ExpectError: regexp.MustCompile(`must match regular expression`)},
 			{Config: config("Example.com"), ExpectError: regexp.MustCompile(`must match regular expression`)},
+			// the API stores a block of one address as the plain address, which would plan a change on every refresh
+			{Config: config("10.9.9.9/32"), ExpectError: regexp.MustCompile(`must match regular expression`)},
 		},
 	})
 }

@@ -6,7 +6,11 @@ resource "secureaccess_do_not_decrypt_list" "example" {
       description = "This is a description of the destination."
     }
   ]
-  applications = [101]
+  applications = [
+    {
+      id = 986307
+    }
+  ]
   content_categories = [
     {
       id = 72

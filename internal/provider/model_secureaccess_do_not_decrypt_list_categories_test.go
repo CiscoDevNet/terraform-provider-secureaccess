@@ -128,15 +128,15 @@ func TestDoNotDecryptListCategorySet(t *testing.T) {
 	set := func(elements ...attr.Value) types.Set { return types.SetValueMust(elemType, elements) }
 
 	t.Run("ids of a set", func(t *testing.T) {
-		got := doNotDecryptListCategoryIdsOfSet(set(category(types.Int64Value(12)), category(types.Int64Value(13)), category(types.Int64Unknown()), category(types.Int64Null())))
+		got := doNotDecryptListIdsOfSet(set(category(types.Int64Value(12)), category(types.Int64Value(13)), category(types.Int64Unknown()), category(types.Int64Null())))
 		slices.Sort(got)
 		if want := []int64{12, 13}; !slices.Equal(got, want) {
 			t.Errorf("got %v, want %v", got, want)
 		}
-		if got := doNotDecryptListCategoryIdsOfSet(types.SetNull(elemType)); got != nil {
+		if got := doNotDecryptListIdsOfSet(types.SetNull(elemType)); got != nil {
 			t.Errorf("a null set has no ids, got %v", got)
 		}
-		if got := doNotDecryptListCategoryIdsOfSet(types.SetUnknown(elemType)); got != nil {
+		if got := doNotDecryptListIdsOfSet(types.SetUnknown(elemType)); got != nil {
 			t.Errorf("an unknown set has no ids, got %v", got)
 		}
 	})
@@ -154,7 +154,7 @@ func TestDoNotDecryptListCategorySet(t *testing.T) {
 			"the id of an element is unknown":      {set(category(types.Int64Value(12)), category(types.Int64Unknown())), false},
 			"a null element has no id to wait for": {set(types.ObjectNull(elemType.AttrTypes)), true},
 		} {
-			if got := doNotDecryptListCategoriesKnown(tc.set); got != tc.want {
+			if got := doNotDecryptListIdSetKnown(tc.set); got != tc.want {
 				t.Errorf("%s: got %v, want %v", name, got, tc.want)
 			}
 		}

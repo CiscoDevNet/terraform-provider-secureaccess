@@ -57,6 +57,7 @@ Read-Only:
 
 Read-Only:
 
+- `browser_external_fqdn` (String) External fully qualified domain name (FQDN).
 - `browser_external_fqdn_prefix` (String) External fully qualified domain name (FQDN) prefix.
 - `browser_protocol` (String) Protocol that is used for the communication between the proxy and the Private Resource.
 - `browser_sni` (String) Server Name Indication (SNI) domain name.

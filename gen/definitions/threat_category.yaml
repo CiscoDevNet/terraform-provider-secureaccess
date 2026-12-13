@@ -17,9 +17,9 @@ ds_description: This data source reads a Threat Category, found by its `id` or b
 attributes:
   - model_name: name
     type: String
-    description: Name of the Threat Category.
+    description: Name of the Threat Category. The one that comes with the system is named `Default Web Settings`, the Web UI shows it as `System Provided`.
     data_source_query: true
-    example: Default Settings
+    example: Default Web Settings
   - model_name: malwareProtection
     tf_name: malware
     type: Bool

@@ -121,6 +121,7 @@ type YamlConfig struct {
 	AdjustRead              bool                  `yaml:"adjust_read"`
 	DeprecationMessage      string                `yaml:"deprecation_message"`
 	NoId                    bool                  `yaml:"no_id"`
+	NoGetById               bool                  `yaml:"no_get_by_id"`
 	DelayOnCreate           int                   `yaml:"delay_on_create"`
 	DelayOnDelete           int                   `yaml:"delay_on_delete"`
 	ResourceIdModelName     string                `yaml:"resource_id_model_name"`
@@ -844,6 +845,23 @@ func validateBulk(config YamlConfig) error {
 	return nil
 }
 
+// validateNoGetById checks that a `no_get_by_id` definition only uses features supported by the data source template
+func validateNoGetById(config YamlConfig) error {
+	if !config.NoResource {
+		return fmt.Errorf("`no_get_by_id: true` is only supported for data sources, set `no_resource: true`")
+	}
+	if config.NoId || config.SettingsList || config.IsBulk || config.NoDataSource {
+		return fmt.Errorf("`no_get_by_id: true` cannot be combined with `no_id`, `settings_list`, `is_bulk` or `no_data_source`")
+	}
+	if config.DataSourceQueryReadById {
+		return fmt.Errorf("`no_get_by_id: true` cannot be combined with `data_source_query_read_by_id`, the API has no route to read the object by its ID")
+	}
+	if !HasDataSourceQuery(config.Attributes) {
+		return fmt.Errorf("`no_get_by_id: true` requires at least one `data_source_query` attribute, the object is found in the list by its `id` like it is found by a query attribute")
+	}
+	return nil
+}
+
 func NewYamlConfig(bytes []byte) (YamlConfig, error) {
 	var config YamlConfig
 	var hasPutCreateDataQuery bool = false
@@ -877,6 +895,11 @@ func NewYamlConfig(bytes []byte) (YamlConfig, error) {
 	}
 	if config.IsBulk {
 		if err := validateBulk(config); err != nil {
+			return YamlConfig{}, err
+		}
+	}
+	if config.NoGetById {
+		if err := validateNoGetById(config); err != nil {
 			return YamlConfig{}, err
 		}
 	}

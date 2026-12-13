@@ -109,6 +109,13 @@ func TestAccDataSourceSecureAccess{{camelCase .Name}}(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(checks...),
 			},
 			{{- end}}
+			{{- if $.NoGetById}}
+			// The API has no route to get one object, so the ID of the object found by the first query attribute is looked up in the list
+			{
+				Config: {{if $.TestPrerequisites}}testAccDataSourceSecureAccess{{camelCase $.Name}}PrerequisitesConfig+{{end}}testAccNamedByIdDataSourceSecureAccess{{camelCase $.Name}}Config(),
+				Check: resource.ComposeTestCheckFunc(checks...),
+			},
+			{{- end}}
 		},
 	})
 }
@@ -320,6 +327,32 @@ func testAccNamed{{- if not (eq $dataSourceAttribute.TfName "name") }}By{{toGoNa
 			{{- end}}
 			{{- end}}
 			{{$dataSourceAttribute.TfName}} = {{if eq $dataSourceAttribute.Type "String"}}"{{$dataSourceAttribute.Example}}"{{else}}{{$dataSourceAttribute.Example}}{{end}}
+		}
+	`
+	return config
+}
+{{- end}}
+{{- if .NoGetById}}
+{{- $first := index $dataSourceAttributes 0}}
+
+func testAccNamedByIdDataSourceSecureAccess{{camelCase .Name}}Config() string {
+	config := `
+		data "secureaccess_{{snakeCase .Name}}" "lookup" {
+			{{- range .Attributes}}
+			{{- if and (or .Reference .DataSourceOptionalParameter) (not .ExcludeTest)}}
+			{{.TfName}} = {{if .TestValue}}{{.TestValue}}{{else}}{{if eq .Type "String"}}"{{.Example}}"{{else if isStringListSet .}}["{{.Example}}"]{{else if isInt64ListSet .}}[{{.Example}}]{{else}}{{.Example}}{{end}}{{end}}
+			{{- end}}
+			{{- end}}
+			{{$first.TfName}} = {{if eq $first.Type "String"}}"{{$first.Example}}"{{else}}{{$first.Example}}{{end}}
+		}
+
+		data "secureaccess_{{snakeCase .Name}}" "test" {
+			{{- range .Attributes}}
+			{{- if and (or .Reference .DataSourceOptionalParameter) (not .ExcludeTest)}}
+			{{.TfName}} = {{if .TestValue}}{{.TestValue}}{{else}}{{if eq .Type "String"}}"{{.Example}}"{{else if isStringListSet .}}["{{.Example}}"]{{else if isInt64ListSet .}}[{{.Example}}]{{else}}{{.Example}}{{end}}{{end}}
+			{{- end}}
+			{{- end}}
+			id = data.secureaccess_{{snakeCase .Name}}.lookup.id
 		}
 	`
 	return config

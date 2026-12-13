@@ -59,7 +59,7 @@ func (d *ContentCategoryListDataSource) Metadata(_ context.Context, req datasour
 func (d *ContentCategoryListDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This data source reads the Content Category List.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source reads a Content Category List, found by its `id` or by its `name`.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -68,16 +68,12 @@ func (d *ContentCategoryListDataSource) Schema(ctx context.Context, req datasour
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Content Category List.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Content Category List. The one that comes with the system is named `Default Web Settings`.").String,
 				Optional:            true,
 				Computed:            true,
 			},
 			"type": schema.StringAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Type of the Content Category List.").String,
-				Computed:            true,
-			},
-			"is_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Content Category List is the default one.").String,
 				Computed:            true,
 			},
 		},
@@ -121,6 +117,32 @@ func (d *ContentCategoryListDataSource) Read(ctx context.Context, req datasource
 
 	// Object found by a query attribute, it is not retrieved again by ID
 	var res secureaccess.Res
+	if !config.Id.IsNull() {
+		// The API has no route to get one object, it is found in the list by its ID
+		// Client handles pagination and returns all items merged into a single list
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
+			return
+		}
+		if !items.IsArray() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", items.Type))
+			return
+		}
+		items.ForEach(func(k, v gjson.Result) bool {
+			if v.Get("id").String() == config.Id.ValueString() {
+				res.Result = v
+				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with id in the list", config.Id.ValueString()))
+				return false
+			}
+			return true
+		})
+
+		if !res.Exists() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with id: %v", config.Id.ValueString()))
+			return
+		}
+	}
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
 		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)

@@ -20,6 +20,7 @@ package provider
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -184,6 +185,65 @@ func TestAccSecureAccessPrivateResource_AddressesSequential(t *testing.T) {
 			resource.TestCheckTypeSetElemAttr("secureaccess_private_resource.test", "addresses.1.addresses.*", "10.20.0.0/16"),
 			resource.TestCheckResourceAttr("secureaccess_private_resource.test", "addresses.2.addresses.#", "2"),
 			resource.TestCheckTypeSetElemAttr("secureaccess_private_resource.test", "addresses.2.addresses.*", "172.17.0.1"),
+		),
+	}}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
+
+// Manual test: browser endpoint connection method, updates browser_external_fqdn_prefix (computed by adjustRead from
+// externalFQDN) together with the addresses (a single FQDN, then IP addresses)
+
+func testAccSecureAccessPrivateResourceConfig_browser(prefix, addresses string) string {
+	config := `resource "secureaccess_private_resource" "test" {` + "\n"
+	config += `	name = "my private resource browser"` + "\n"
+	config += `	description = "This is my private resource"` + "\n"
+	config += `	endpoint_connection_methods = [{` + "\n"
+	config += `		type = "client"` + "\n"
+	config += `		client_reachable_addresses = ["10.80.0.0/24"]` + "\n"
+	config += `	}, {` + "\n"
+	config += `		type = "browser"` + "\n"
+	config += `		browser_protocol = "HTTPS"` + "\n"
+	config += `		browser_external_fqdn_prefix = "` + prefix + `"` + "\n"
+	config += `		browser_ssl_verification = true` + "\n"
+	config += `	}]` + "\n"
+	config += `	addresses = [{` + "\n"
+	config += `		addresses = ` + addresses + "\n"
+	config += `		protocols_and_ports = [{ protocol = "HTTP/HTTPS", ports = "443" }]` + "\n"
+	config += `	}]` + "\n"
+	config += `}` + "\n"
+	return config
+}
+
+func TestAccSecureAccessPrivateResource_Browser(t *testing.T) {
+	const name = "secureaccess_private_resource.test"
+	steps := []resource.TestStep{{
+		// step 1: browser access with a prefix, a single FQDN address
+		Config: testAccSecureAccessPrivateResourceConfig_browser("tf-acc-browser-a", `["myurl.example.com"]`),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(name, "endpoint_connection_methods.#", "2"),
+			resource.TestCheckResourceAttr(name, "endpoint_connection_methods.1.type", "browser"),
+			resource.TestCheckResourceAttr(name, "endpoint_connection_methods.1.browser_external_fqdn_prefix", "tf-acc-browser-a"),
+			resource.TestMatchResourceAttr(name, "endpoint_connection_methods.1.browser_external_fqdn", regexp.MustCompile(`^https://tf-acc-browser-a-\d+\.`)),
+			resource.TestCheckResourceAttr(name, "endpoint_connection_methods.1.browser_protocol", "HTTPS"),
+			resource.TestCheckResourceAttr(name, "endpoint_connection_methods.1.browser_ssl_verification", "true"),
+			resource.TestCheckResourceAttr(name, "addresses.0.addresses.#", "1"),
+			resource.TestCheckTypeSetElemAttr(name, "addresses.0.addresses.*", "myurl.example.com"),
+		),
+	}, {
+		// step 2: update the prefix, replace the FQDN with IP addresses
+		Config: testAccSecureAccessPrivateResourceConfig_browser("tf-acc-browser-b", `["10.80.0.10", "10.80.0.11"]`),
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(name, "endpoint_connection_methods.#", "2"),
+			resource.TestCheckResourceAttr(name, "endpoint_connection_methods.1.browser_external_fqdn_prefix", "tf-acc-browser-b"),
+			resource.TestMatchResourceAttr(name, "endpoint_connection_methods.1.browser_external_fqdn", regexp.MustCompile(`^https://tf-acc-browser-b-\d+\.`)),
+			resource.TestCheckResourceAttr(name, "addresses.0.addresses.#", "2"),
+			resource.TestCheckTypeSetElemAttr(name, "addresses.0.addresses.*", "10.80.0.10"),
+			resource.TestCheckTypeSetElemAttr(name, "addresses.0.addresses.*", "10.80.0.11"),
 		),
 	}}
 

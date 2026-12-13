@@ -43,7 +43,6 @@ func TestAccDataSourceSecureAccessContentCategoryLists(t *testing.T) {
 	checksOne = append(checksOne, resource.TestCheckResourceAttr("data.secureaccess_content_category_lists.one", "items.%", "1"))
 	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_content_category_lists.one", "items.Default Web Settings.id"))
 	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_content_category_lists.one", "items.Default Web Settings.type"))
-	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_content_category_lists.one", "items.Default Web Settings.is_default"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

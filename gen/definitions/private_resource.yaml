@@ -1,4 +1,7 @@
 ---
+# adjustRead computes browser_external_fqdn_prefix from externalFQDN (between "//" and the last "-" of the first host label),
+#            as the API does not return externalFQDNPrefix. The attribute is `write_only`, so the generated reads keep its
+#            state value and adjustRead only refreshes it when set (always on a full read/import)
 name: Private Resource
 rest_endpoint: /policies/v2/privateResources
 paginator:
@@ -6,6 +9,7 @@ paginator:
   items_path: items
   total_path: total
 doc_category: Resources
+adjust_read: true
 resource_id_model_name: resourceId
 attributes:
   - model_name: name
@@ -56,13 +60,21 @@ attributes:
         type: String
         tf_name: browser_external_fqdn_prefix
         description: External fully qualified domain name (FQDN) prefix.
+        write_only: true
         exclude_example: true
         exclude_test: true
+      - model_name: externalFQDN
+        type: String
+        tf_name: browser_external_fqdn
+        description: External fully qualified domain name (FQDN).
+        computed: true
+        computed_refresh_value: true
       - model_name: protocol
         type: String
         tf_name: browser_protocol
         description: Protocol that is used for the communication between the proxy and the Private Resource.
         enum_values: ["HTTP", "HTTPS"]
+        case_insensitive: true
         exclude_example: true
         exclude_test: true
       - model_name: sni

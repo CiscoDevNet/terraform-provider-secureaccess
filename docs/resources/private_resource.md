@@ -90,6 +90,10 @@ Optional:
 - `type` (String) Type of access for the private resource. Each type can be listed once only.
   - Choices: `browser`, `network`, `client`
 
+Read-Only:
+
+- `browser_external_fqdn` (String) External fully qualified domain name (FQDN).
+
 ## Import
 
 Import is supported using the following syntax:

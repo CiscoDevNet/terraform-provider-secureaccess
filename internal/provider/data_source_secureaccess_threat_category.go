@@ -68,7 +68,7 @@ func (d *ThreatCategoryDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Threat Category.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Threat Category. The one that comes with the system is named `Default Web Settings`, the Web UI shows it as `System Provided`.").String,
 				Optional:            true,
 				Computed:            true,
 			},

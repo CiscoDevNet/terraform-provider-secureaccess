@@ -31,10 +31,9 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type ContentCategoryList struct {
-	Id        types.String `tfsdk:"id"`
-	Name      types.String `tfsdk:"name"`
-	Type      types.String `tfsdk:"type"`
-	IsDefault types.Bool   `tfsdk:"is_default"`
+	Id   types.String `tfsdk:"id"`
+	Name types.String `tfsdk:"name"`
+	Type types.String `tfsdk:"type"`
 }
 
 // End of section. //template:end types
@@ -71,11 +70,6 @@ func (data *ContentCategoryList) fromBody(ctx context.Context, res gjson.Result)
 		data.Type = types.StringValue(value.String())
 	} else {
 		data.Type = types.StringNull()
-	}
-	if value := res.Get("isDefault"); value.Exists() {
-		data.IsDefault = types.BoolValue(value.Bool())
-	} else {
-		data.IsDefault = types.BoolNull()
 	}
 }
 

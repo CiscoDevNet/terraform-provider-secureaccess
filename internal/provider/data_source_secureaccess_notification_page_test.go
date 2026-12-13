@@ -34,8 +34,6 @@ func TestAccDataSourceSecureAccessNotificationPage(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_notification_page.test", "id"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_notification_page.test", "name", "Default Settings"))
-	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_notification_page.test", "is_default"))
-	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_notification_page.test", "is_swg_default"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_notification_page.test", "contact_form"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_notification_page.test", "show_diagnostic_info"))
 	resource.Test(t, resource.TestCase{

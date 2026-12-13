@@ -24,6 +24,7 @@ adjust_body: bool(required=False) # Includes adjustBody funtion before Create/Up
 adjust_read: bool(required=False) # Includes adjustRead function called at the end of fromBody/fromBodyPartial, with the values before a partial read (nil for fromBody). This function gets defined in model.go template, however its body needs to be defined manually.
 deprecation_message: str(required=False) # Message to be displayed in the documentation and acceptance tests if the resource is deprecated
 no_id: bool(required=False) # Set to true if the resource does not have an ID.
+no_get_by_id: bool(required=False) # Set to true if the API has no route to get one object (GET `rest_endpoint`/{id} does not exist). The data source then finds the object by its `id` in the list of `rest_endpoint`, like it finds it by a `data_source_query` attribute. The object is matched by `resource_id_model_name` (default `id`). Only supported for data sources (`no_resource: true`) that have at least one `data_source_query` attribute. Cannot be combined with `no_id`, `settings_list`, `is_bulk`, `no_data_source` or `data_source_query_read_by_id`.
 delay_on_create: int(required=False) # Number of seconds to wait after a create (POST/PUT) request before considering the resource created
 delay_on_delete: int(required=False) # Number of seconds to wait after a DELETE request before considering the resource deleted
 resource_id_model_name: str(required=False) # Name of the model attribute that represents the resource ID

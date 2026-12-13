@@ -367,6 +367,7 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewResourceConnectorGroupDataSource,
 		NewResourceConnectorGroupsDataSource,
 		NewRoamingComputerDataSource,
+		NewSecurityProfileFileTypesDataSource,
 		NewServiceObjectDataSource,
 		NewServiceObjectGroupDataSource,
 		NewSiteDataSource,

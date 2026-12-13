@@ -28,7 +28,3 @@ attributes:
         type: String
         description: Type of the Content Category List.
         example: mixed
-      - model_name: isDefault
-        type: Bool
-        description: Specifies whether the Content Category List is the default one.
-        example: false

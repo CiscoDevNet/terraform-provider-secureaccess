@@ -27,13 +27,13 @@ resource "secureaccess_service_object" "example" {
 ### Required
 
 - `name` (String) Name of the Service Object.
-- `ports` (Set of String) Ports or port ranges of the Service Object.
 - `protocol` (String) Protocol of the Service Object.
   - Choices: `TCP`, `UDP`, `ICMP`, `ANY`
 
 ### Optional
 
 - `description` (String) Description of the Service Object.
+- `ports` (Set of String) Ports or port ranges of the Service Object. Required when `protocol` is TCP, UDP or ANY.
 
 ### Read-Only
 

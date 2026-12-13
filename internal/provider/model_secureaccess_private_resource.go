@@ -50,6 +50,7 @@ type PrivateResourceEndpointConnectionMethods struct {
 	Type                      types.String `tfsdk:"type"`
 	ClientReachableAddresses  types.Set    `tfsdk:"client_reachable_addresses"`
 	BrowserExternalFqdnPrefix types.String `tfsdk:"browser_external_fqdn_prefix"`
+	BrowserExternalFqdn       types.String `tfsdk:"browser_external_fqdn"`
 	BrowserProtocol           types.String `tfsdk:"browser_protocol"`
 	BrowserSni                types.String `tfsdk:"browser_sni"`
 	BrowserSslVerification    types.Bool   `tfsdk:"browser_ssl_verification"`
@@ -221,13 +222,16 @@ func (data *PrivateResource) fromBody(ctx context.Context, res gjson.Result) {
 			} else {
 				data.ClientReachableAddresses = types.SetNull(types.StringType)
 			}
-			if value := res.Get("externalFQDNPrefix"); value.Exists() {
-				data.BrowserExternalFqdnPrefix = types.StringValue(value.String())
+			if value := res.Get("externalFQDN"); value.Exists() {
+				data.BrowserExternalFqdn = types.StringValue(value.String())
 			} else {
-				data.BrowserExternalFqdnPrefix = types.StringNull()
+				data.BrowserExternalFqdn = types.StringNull()
 			}
 			if value := res.Get("protocol"); value.Exists() {
-				data.BrowserProtocol = types.StringValue(value.String())
+				// Case-insensitive comparison, keep the configured value if it differs only in case
+				if data.BrowserProtocol.IsNull() || !strings.EqualFold(data.BrowserProtocol.ValueString(), value.String()) {
+					data.BrowserProtocol = types.StringValue(value.String())
+				}
 			} else {
 				data.BrowserProtocol = types.StringNull()
 			}
@@ -281,6 +285,7 @@ func (data *PrivateResource) fromBody(ctx context.Context, res gjson.Result) {
 			return true
 		})
 	}
+	data.adjustRead(ctx, res, nil)
 }
 
 // End of section. //template:end fromBody
@@ -292,6 +297,7 @@ func (data *PrivateResource) fromBody(ctx context.Context, res gjson.Result) {
 // easily change across versions of the backend API.) For List/Set/Map attributes, the func only updates the
 // "managed" elements, instead of all elements.
 func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Result) {
+	prior := *data
 	if value := res.Get("name"); value.Exists() && !data.Name.IsNull() {
 		data.Name = types.StringValue(value.String())
 	} else {
@@ -358,13 +364,16 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 		} else {
 			data.ClientReachableAddresses = types.SetNull(types.StringType)
 		}
-		if value := res.Get("externalFQDNPrefix"); value.Exists() && !data.BrowserExternalFqdnPrefix.IsNull() {
-			data.BrowserExternalFqdnPrefix = types.StringValue(value.String())
+		if value := res.Get("externalFQDN"); value.Exists() {
+			data.BrowserExternalFqdn = types.StringValue(value.String())
 		} else {
-			data.BrowserExternalFqdnPrefix = types.StringNull()
+			data.BrowserExternalFqdn = types.StringNull()
 		}
 		if value := res.Get("protocol"); value.Exists() && !data.BrowserProtocol.IsNull() {
-			data.BrowserProtocol = types.StringValue(value.String())
+			// Case-insensitive comparison, keep the configured value if it differs only in case
+			if !strings.EqualFold(data.BrowserProtocol.ValueString(), value.String()) {
+				data.BrowserProtocol = types.StringValue(value.String())
+			}
 		} else {
 			data.BrowserProtocol = types.StringNull()
 		}
@@ -474,6 +483,7 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 		}
 		(*parent).Addresses[i] = data
 	}
+	data.adjustRead(ctx, res, &prior)
 }
 
 // End of section. //template:end fromBodyPartial
@@ -483,6 +493,38 @@ func (data *PrivateResource) fromBodyPartial(ctx context.Context, res gjson.Resu
 // fromBodyUnknowns updates the Unknown Computed tfstate values from a JSON.
 // Known values are not changed (usual for Computed attributes with UseStateForUnknown or with Default).
 func (data *PrivateResource) fromBodyUnknowns(ctx context.Context, res gjson.Result) {
+	endpointConnectionMethodsArray := res.Get("accessTypes")
+	for i := range data.EndpointConnectionMethods {
+		keys := [...]string{"type"}
+		keyValues := [...]string{data.EndpointConnectionMethods[i].Type.ValueString()}
+
+		var r gjson.Result
+		endpointConnectionMethodsArray.ForEach(
+			func(_, v gjson.Result) bool {
+				found := false
+				for ik := range keys {
+					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
+						found = false
+						break
+					}
+					found = true
+				}
+				if found {
+					r = v
+					return false
+				}
+				return true
+			},
+		)
+		if v := data.EndpointConnectionMethods[i]; v.BrowserExternalFqdn.IsUnknown() {
+			if value := r.Get("externalFQDN"); value.Exists() {
+				v.BrowserExternalFqdn = types.StringValue(value.String())
+			} else {
+				v.BrowserExternalFqdn = types.StringNull()
+			}
+			data.EndpointConnectionMethods[i] = v
+		}
+	}
 }
 
 // End of section. //template:end fromBodyUnknowns
@@ -494,3 +536,41 @@ func (data *PrivateResource) fromBodyUnknowns(ctx context.Context, res gjson.Res
 // Section below is generated&owned by "gen/generator.go". //template:begin adjustBody
 
 // End of section. //template:end adjustBody
+
+// adjustRead computes browser_external_fqdn_prefix from externalFQDN, as the API does not return externalFQDNPrefix.
+// The attribute is write_only, so fromBody/fromBodyPartial keep its state value. On a partial read (prior != nil) the
+// prefix is only refreshed when set, on a full read (import, data source) it is always computed.
+func (data *PrivateResource) adjustRead(ctx context.Context, res gjson.Result, prior *PrivateResource) {
+	for i := range data.EndpointConnectionMethods {
+		item := &data.EndpointConnectionMethods[i]
+		if prior != nil && item.BrowserExternalFqdnPrefix.IsNull() {
+			continue
+		}
+		var fqdn string
+		res.Get("accessTypes").ForEach(func(_, v gjson.Result) bool {
+			if v.Get("type").String() == item.Type.ValueString() {
+				fqdn = v.Get("externalFQDN").String()
+				return false
+			}
+			return true
+		})
+		if prefix := externalFqdnPrefix(fqdn); prefix != "" {
+			item.BrowserExternalFqdnPrefix = types.StringValue(prefix)
+		} else {
+			item.BrowserExternalFqdnPrefix = types.StringNull()
+		}
+	}
+}
+
+// externalFqdnPrefix extracts the prefix from an external FQDN, e.g. "https://my-app-8442725.ztna.sse.cisco.io" -> "my-app".
+// The prefix is the first host label without the trailing "-<number>" suffix added by Secure Access.
+func externalFqdnPrefix(fqdn string) string {
+	if _, after, found := strings.Cut(fqdn, "//"); found {
+		fqdn = after
+	}
+	label, _, _ := strings.Cut(fqdn, ".")
+	if idx := strings.LastIndex(label, "-"); idx > 0 {
+		return label[:idx]
+	}
+	return ""
+}

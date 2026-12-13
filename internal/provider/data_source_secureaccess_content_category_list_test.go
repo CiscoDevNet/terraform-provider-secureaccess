@@ -35,13 +35,17 @@ func TestAccDataSourceSecureAccessContentCategoryList(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_content_category_list.test", "id"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_content_category_list.test", "name", "Default Web Settings"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_content_category_list.test", "type"))
-	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_content_category_list.test", "is_default"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccNamedDataSourceSecureAccessContentCategoryListConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+			// The API has no route to get one object, so the ID of the object found by the first query attribute is looked up in the list
+			{
+				Config: testAccNamedByIdDataSourceSecureAccessContentCategoryListConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -59,6 +63,19 @@ func testAccNamedDataSourceSecureAccessContentCategoryListConfig() string {
 	config := `
 		data "secureaccess_content_category_list" "test" {
 			name = "Default Web Settings"
+		}
+	`
+	return config
+}
+
+func testAccNamedByIdDataSourceSecureAccessContentCategoryListConfig() string {
+	config := `
+		data "secureaccess_content_category_list" "lookup" {
+			name = "Default Web Settings"
+		}
+
+		data "secureaccess_content_category_list" "test" {
+			id = data.secureaccess_content_category_list.lookup.id
 		}
 	`
 	return config

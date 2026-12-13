@@ -102,6 +102,10 @@ func (d *PrivateResourceDataSource) Schema(ctx context.Context, req datasource.S
 							MarkdownDescription: "External fully qualified domain name (FQDN) prefix.",
 							Computed:            true,
 						},
+						"browser_external_fqdn": schema.StringAttribute{
+							MarkdownDescription: "External fully qualified domain name (FQDN).",
+							Computed:            true,
+						},
 						"browser_protocol": schema.StringAttribute{
 							MarkdownDescription: "Protocol that is used for the communication between the proxy and the Private Resource.",
 							Computed:            true,

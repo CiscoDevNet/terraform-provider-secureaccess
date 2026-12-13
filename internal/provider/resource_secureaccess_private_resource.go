@@ -119,6 +119,10 @@ func (r *PrivateResourceResource) Schema(ctx context.Context, req resource.Schem
 							MarkdownDescription: helpers.NewAttributeDescription("External fully qualified domain name (FQDN) prefix.").String,
 							Optional:            true,
 						},
+						"browser_external_fqdn": schema.StringAttribute{
+							MarkdownDescription: helpers.NewAttributeDescription("External fully qualified domain name (FQDN).").String,
+							Computed:            true,
+						},
 						"browser_protocol": schema.StringAttribute{
 							MarkdownDescription: helpers.NewAttributeDescription("Protocol that is used for the communication between the proxy and the Private Resource.").AddStringEnumDescription("HTTP", "HTTPS").String,
 							Optional:            true,
@@ -295,6 +299,7 @@ func (r *PrivateResourceResource) Update(ctx context.Context, req resource.Updat
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (PUT), got error: %s, %s", err, res.String()))
 		return
 	}
+	plan.fromBodyUnknowns(ctx, res.Result)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Update finished successfully", plan.Id.ValueString()))
 

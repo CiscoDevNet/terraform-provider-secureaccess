@@ -33,7 +33,7 @@ import (
 func TestAccDataSourceSecureAccessThreatCategory(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_threat_category.test", "id"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_threat_category.test", "name", "Default Settings"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_threat_category.test", "name", "Default Web Settings"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_threat_category.test", "malware"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_threat_category.test", "command_and_control_callbacks"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_threat_category.test", "phishing_attacks"))
@@ -59,7 +59,7 @@ func TestAccDataSourceSecureAccessThreatCategory(t *testing.T) {
 func testAccNamedDataSourceSecureAccessThreatCategoryConfig() string {
 	config := `
 		data "secureaccess_threat_category" "test" {
-			name = "Default Settings"
+			name = "Default Web Settings"
 		}
 	`
 	return config

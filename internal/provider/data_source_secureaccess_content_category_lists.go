@@ -73,10 +73,6 @@ func (d *ContentCategoryListsDataSource) Schema(ctx context.Context, req datasou
 							MarkdownDescription: "Type of the Content Category List.",
 							Computed:            true,
 						},
-						"is_default": schema.BoolAttribute{
-							MarkdownDescription: "Specifies whether the Content Category List is the default one.",
-							Computed:            true,
-						},
 					},
 				},
 			},

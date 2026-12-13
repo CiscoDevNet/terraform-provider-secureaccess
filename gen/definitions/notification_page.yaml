@@ -10,17 +10,9 @@ ds_description: This data source reads a Notification Page, found by its `id` or
 attributes:
   - model_name: name
     type: String
-    description: Name of the Notification Page.
+    description: Name of the Notification Page. The one that comes with the system is named `Default Settings`.
     data_source_query: true
     example: Default Settings
-  - model_name: isDefault
-    type: Bool
-    description: Specifies whether the Notification Page is the default one.
-    example: true
-  - model_name: isSwgDefault
-    type: Bool
-    description: Specifies whether the Notification Page is the default one for the secure web gateway (SWG).
-    example: false
   - model_name: contactForm
     type: Bool
     description: Specifies whether the contact form is enabled.

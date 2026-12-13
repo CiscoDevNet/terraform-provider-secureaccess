@@ -1,3 +1,4 @@
+# APIBEHAVIOUR: the API has no route to get one list (GET /policies/v2/categorySettings/{id} is not routed), so the lookup by `id` finds the item in the list (`no_get_by_id`), like the lookup by `name`
 ---
 name: Content Category List
 rest_endpoint: /policies/v2/categorySettings
@@ -6,17 +7,15 @@ paginator:
 doc_category: Resources
 no_resource: true
 no_import: true
+no_get_by_id: true
+ds_description: This data source reads a Content Category List, found by its `id` or by its `name`.
 attributes:
   - model_name: name
     type: String
-    description: Name of the Content Category List.
+    description: Name of the Content Category List. The one that comes with the system is named `Default Web Settings`.
     data_source_query: true
     example: Default Web Settings
   - model_name: type
     type: String
     description: Type of the Content Category List.
     example: mixed
-  - model_name: isDefault
-    type: Bool
-    description: Specifies whether the Content Category List is the default one.
-    example: false

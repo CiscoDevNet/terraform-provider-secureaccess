@@ -20,6 +20,7 @@ package provider
 import (
 	"context"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -538,5 +539,96 @@ func TestSecurityProfileSetManagedSettingsAiValuesDiffer(t *testing.T) {
 			d.AiSupplyChainCopyleftLicense.ValueBool() != api.AiSupplyChainCopyleftLicense {
 			t.Errorf("API %+v: got %s, %s, %s", api, d.AiSupplyChainProhibitedSuppliers, d.AiSupplyChainCodeExecution, d.AiSupplyChainCopyleftLicense)
 		}
+	}
+}
+
+// TestSecurityProfileAdjustBodyPrivate checks that a Create of a `private` profile has the bundle type 5, the Notification Page of the Web UI and
+// the system-provided Content Category List, and that an Update of one only keeps what changed.
+func TestSecurityProfileAdjustBodyPrivate(t *testing.T) {
+	private := func(id types.String) SecurityProfile {
+		return SecurityProfile{Id: id, Type: types.StringValue("private")}
+	}
+	got := private(types.StringUnknown()).adjustBody(context.Background(), `{"bundleTypeId":2,"priority":0,"name":"my_private_profile"}`)
+	want := `{"bundleTypeId":5,"priority":0,"name":"my_private_profile","aupSettingGroupId":9,"landerSettingGroupId":4}`
+	if !reflect.DeepEqual(gjson.Parse(got).Value(), gjson.Parse(want).Value()) {
+		t.Errorf("create: adjustBody() = %s, want %s", got, want)
+	}
+	got = private(types.StringValue("77")).adjustBody(context.Background(), `{"id":"77","bundleTypeId":2,"priority":0,"name":"my_private_profile_renamed"}`)
+	if want := `{"name":"my_private_profile_renamed"}`; got != want {
+		t.Errorf("update: adjustBody() = %s, want %s", got, want)
+	}
+}
+
+// TestSecurityProfileTypeProblems checks what each type allows: `internet` needs the Threat Category and the Notification Page, `private` has none of
+// the Internet attributes, and a value that is not known yet is not checked.
+func TestSecurityProfileTypeProblems(t *testing.T) {
+	internet := func() SecurityProfile {
+		return SecurityProfile{Type: types.StringValue("internet"), ThreatCategoryId: types.Int64Value(1), NotificationPageId: types.Int64Value(2)}
+	}
+	private := func() SecurityProfile { return SecurityProfile{Type: types.StringValue("private")} }
+	with := func(d SecurityProfile, edit func(*SecurityProfile)) SecurityProfile { edit(&d); return d }
+
+	tests := []struct {
+		name string
+		data SecurityProfile
+		want []string // attributes with a problem
+	}{
+		{"internet with both ids", internet(), nil},
+		{"internet without the Threat Category", with(internet(), func(d *SecurityProfile) { d.ThreatCategoryId = types.Int64Null() }), []string{"threat_category_id"}},
+		{"internet without the Notification Page", with(internet(), func(d *SecurityProfile) { d.NotificationPageId = types.Int64Null() }), []string{"notification_page_id"}},
+		{"internet with an id that is not known yet", with(internet(), func(d *SecurityProfile) { d.ThreatCategoryId = types.Int64Unknown() }), nil},
+		{"private with its attributes", with(private(), func(d *SecurityProfile) {
+			d.FileInspection, d.MalwareAnalytics, d.BlockedFileTypeIds = types.BoolValue(true), types.BoolValue(true), int64Set(16)
+		}), nil},
+		{"private with the Internet attributes", with(private(), func(d *SecurityProfile) {
+			d.ThreatCategoryId, d.NotificationPageId, d.SafeSearch, d.Decryption = types.Int64Value(1), types.Int64Value(2), types.BoolValue(true), types.StringValue("enabled")
+		}), []string{"threat_category_id", "notification_page_id", "decryption", "safe_search"}},
+		{"private with a value that is not known yet", with(private(), func(d *SecurityProfile) { d.ContentCategoryListId = types.Int64Unknown() }), nil},
+		{"the type is not known yet", SecurityProfile{Type: types.StringUnknown(), SafeSearch: types.BoolValue(true)}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got []string
+			for _, problem := range tt.data.typeProblems() {
+				got = append(got, problem.Attribute)
+			}
+			slices.Sort(got)
+			want := slices.Clone(tt.want)
+			slices.Sort(want)
+			if !slices.Equal(got, want) {
+				t.Errorf("typeProblems() attributes = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+// TestSecurityProfileReadPrivate checks that a `private` profile reads only its own attributes: the Threat Category, the Content Category List and the
+// Notification Page are not attributes of it, and an import does not set the Internet options.
+func TestSecurityProfileReadPrivate(t *testing.T) {
+	ctx := context.Background()
+	res := gjson.Parse(`{"bundleTypeId":5,"securitySettingGroupId":11,"aupSettingGroupId":9,"landerSettingGroupId":4,"settingGroupBypassInspectionGroupId":null,` +
+		`"policySetting":{"saml":0,"intelligentProxyHttps":false,"swgDisplayBlockPage":0,"safeSearch":false,"mcpSemanticInspection":false,"aiSupplyChainCategories":"0"},` +
+		`"fileInspectionSetting":{"fileEngines":true,"tgSandbox":false,"fileTypeControlStatus":true,"fileTypeBlockedForDownload":[16,19],"fileTypeBlockedForUpload":[]}}`)
+
+	var imported SecurityProfile
+	imported.fromBody(ctx, res)
+	if imported.Type.ValueString() != "private" {
+		t.Errorf("import: type = %s, want private", imported.Type)
+	}
+	if !imported.ThreatCategoryId.IsNull() || !imported.ContentCategoryListId.IsNull() || !imported.NotificationPageId.IsNull() {
+		t.Errorf("import: the ids of the Web UI must stay null, got %s, %s, %s", imported.ThreatCategoryId, imported.ContentCategoryListId, imported.NotificationPageId)
+	}
+	if len(imported.typeProblems()) != 0 {
+		t.Errorf("import: an imported private profile has attributes that its type does not allow: %v", imported.typeProblems())
+	}
+	if !imported.FileInspection.ValueBool() || imported.MalwareAnalytics.ValueBool() || !imported.BlockedFileTypeIds.Equal(int64Set(16, 19)) {
+		t.Errorf("import: options = %+v, want File Inspection on, Malware Analytics off and the file types 16 and 19", imported)
+	}
+
+	// a refresh reads the options that are set and nothing else
+	d := SecurityProfile{Type: types.StringValue("private"), Name: types.StringValue("x"), FileInspection: types.BoolValue(false), BlockedFileTypeIds: types.SetNull(types.Int64Type)}
+	d.fromBodyPartial(ctx, res)
+	if !d.FileInspection.ValueBool() || !d.BlockedFileTypeIds.IsNull() || !d.MalwareAnalytics.IsNull() || !d.ThreatCategoryId.IsNull() {
+		t.Errorf("refresh: got %+v, want only File Inspection read (true)", d)
 	}
 }

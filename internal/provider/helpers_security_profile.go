@@ -51,17 +51,49 @@ const (
 // Content Category List. No list of the Secure Access API returns it (GET `/policies/v2/categorySettings/9` answers 404), but a POST accepts it.
 const securityProfileSystemContentCategoryList = 9
 
-// securityProfileTypeOf returns the `type` of a Security Profile for the bundle type of the API: 2 is `internet`. 5 is a Private Access
-// profile, which this resource does not manage yet, and any other bundle type is `unknown`. The type is read from the API, so a profile of
-// another type shows as a difference (a replacement) in the plan.
+// The values of `type` and the bundle types of the API that they stand for.
+const (
+	securityProfileTypeInternet = "internet"
+	securityProfileTypePrivate  = "private"
+
+	securityProfileBundleInternet = 2
+	securityProfileBundlePrivate  = 5
+)
+
+// securityProfilePrivateNotificationPage is the `landerSettingGroupId` that the Web UI sends for a new Private Access profile. Like the
+// Content Category List 9 it is not an attribute of a `private` profile.
+const securityProfilePrivateNotificationPage = 4
+
+// securityProfileTypeOf returns the `type` of a Security Profile for the bundle type of the API: 2 is `internet` and 5 is `private`. Any other
+// bundle type is `unknown`. The type is read from the API, so a profile of another type shows as a difference (a replacement) in the plan.
 func securityProfileTypeOf(bundleTypeId int64) string {
 	switch bundleTypeId {
-	case 2:
-		return "internet"
-	case 5:
-		return "private"
+	case securityProfileBundleInternet:
+		return securityProfileTypeInternet
+	case securityProfileBundlePrivate:
+		return securityProfileTypePrivate
 	}
 	return "unknown"
+}
+
+// securityProfileDefaultThreatCategory returns the ID of the system default Threat Category from the list of the Threat Categories of the
+// API: the one of the Internet bundle type that is marked `isSwgDefault`. A new `private` profile gets it, like in the Web UI. It is an error
+// if there is not exactly one.
+func securityProfileDefaultThreatCategory(items gjson.Result) (int64, error) {
+	if !items.IsArray() {
+		return 0, fmt.Errorf("expected a list of Threat Categories, got: %s", items.Type)
+	}
+	var ids []int64
+	items.ForEach(func(_, item gjson.Result) bool {
+		if item.Get("bundleTypeId").Int() == securityProfileBundleInternet && item.Get("isSwgDefault").Bool() && item.Get("id").Type == gjson.Number {
+			ids = append(ids, item.Get("id").Int())
+		}
+		return true
+	})
+	if len(ids) != 1 {
+		return 0, fmt.Errorf("expected exactly one default Threat Category, found %d", len(ids))
+	}
+	return ids[0], nil
 }
 
 const (

@@ -791,3 +791,26 @@ func TestSecurityProfileStepCarriesListId(t *testing.T) {
 		})
 	}
 }
+
+// TestSecurityProfileDefaultThreatCategory checks which Threat Category a new `private` profile gets: the one default of the Internet bundle type.
+func TestSecurityProfileDefaultThreatCategory(t *testing.T) {
+	tests := []struct {
+		name    string
+		items   string
+		want    int64
+		wantErr bool
+	}{
+		{"one default", `[{"id":1,"bundleTypeId":2,"isSwgDefault":false},{"id":2,"bundleTypeId":2,"isSwgDefault":true},{"id":3,"bundleTypeId":5,"isSwgDefault":true}]`, 2, false},
+		{"no default", `[{"id":1,"bundleTypeId":2,"isSwgDefault":false},{"id":2,"bundleTypeId":2}]`, 0, true},
+		{"two defaults", `[{"id":1,"bundleTypeId":2,"isSwgDefault":true},{"id":2,"bundleTypeId":2,"isSwgDefault":true}]`, 0, true},
+		{"not a list", `{"id":1}`, 0, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := securityProfileDefaultThreatCategory(gjson.Parse(tt.items))
+			if (err != nil) != tt.wantErr || got != tt.want {
+				t.Errorf("securityProfileDefaultThreatCategory() = %d, %v, want %d, error %v", got, err, tt.want, tt.wantErr)
+			}
+		})
+	}
+}

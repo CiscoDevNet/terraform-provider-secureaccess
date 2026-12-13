@@ -37,6 +37,7 @@ import (
 	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 // End of section. //template:end imports
@@ -64,7 +65,7 @@ func (r *SecurityProfileResource) Metadata(ctx context.Context, req resource.Met
 func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internet Security Profile.\n An option that is not set is not managed, the Security Profile keeps its value.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages an Internet or a Private Access Security Profile, see `type`.\n An option that is not set is not managed, the Security Profile keeps its value.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -82,44 +83,44 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"type": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Type of the Security Profile. A Security Profile of the type `internet` is an Internet Security Profile. A change of the type replaces the Security Profile.").AddStringEnumDescription("internet").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Type of the Security Profile. A Security Profile of the type `internet` is an Internet Security Profile, one of the type `private` is a Private Access Security Profile. A `private` Security Profile only has `name`, `file_inspection`, `malware_analytics` and `blocked_file_type_ids`, it uses the system default Threat Category. A change of the type replaces the Security Profile.").AddStringEnumDescription("internet", "private").String,
 				Required:            true,
 				Validators: []validator.String{
-					stringvalidator.OneOf("internet"),
+					stringvalidator.OneOf("internet", "private"),
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"threat_category_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.").String,
-				Required:            true,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source. Required for `internet`, not available for `private`.").String,
+				Optional:            true,
 			},
 			"content_category_list_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Content Category List of the Security Profile. Can be looked up with the `secureaccess_content_category_list` data source. If it is not set, a new Security Profile gets the system-provided Content Category List and an existing one keeps its list.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Content Category List of the Security Profile. Can be looked up with the `secureaccess_content_category_list` data source. If it is not set, a new Security Profile gets the system-provided Content Category List and an existing one keeps its list. Not available for `private`.").String,
 				Optional:            true,
 			},
 			"notification_page_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.").String,
-				Required:            true,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source. Required for `internet`, not available for `private`.").String,
+				Optional:            true,
 			},
 			"single_sign_on": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`. Not available for `private`.").String,
 				Optional:            true,
 			},
 			"decryption": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set.").AddStringEnumDescription("enabled", "end_user_notification_only", "disabled").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Decryption of the Security Profile (Web UI Decryption). With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set. Not available for `private`.").AddStringEnumDescription("enabled", "end_user_notification_only", "disabled").String,
 				Optional:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf("enabled", "end_user_notification_only", "disabled"),
 				},
 			},
 			"do_not_decrypt_list_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None. Not available for `private`.").String,
 				Optional:            true,
 			},
 			"safe_search": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch). Not available for `private`.").String,
 				Optional:            true,
 			},
 			"file_inspection": schema.BoolAttribute{
@@ -127,28 +128,28 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				Optional:            true,
 			},
 			"malware_analytics": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Cisco Secure Malware Analytics is enabled (Web UI Security and Acceptable Use Controls, File Inspection, Cisco Secure Malware Analytics). It requires `file_inspection`. The Sandbox Region is set in the Web UI, this resource does not read or set it.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether Cisco Secure Malware Analytics is enabled (Web UI Security and Acceptable Use Controls, File Inspection, Cisco Secure Malware Analytics). It requires `file_inspection`.").String,
 				Optional:            true,
 			},
 			"blocked_file_type_ids": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types). Can be looked up with the `secureaccess_security_profile_file_types` data source, the `id` of an item is the ID of the file type.").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
 			"ai_supply_chain_prohibited_suppliers": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers). Not available for `private`.").String,
 				Optional:            true,
 			},
 			"ai_supply_chain_code_execution": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution). Not available for `private`.").String,
 				Optional:            true,
 			},
 			"ai_supply_chain_copyleft_license": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License). Not available for `private`.").String,
 				Optional:            true,
 			},
 			"ai_semantic_inspection": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection). Not available for `private`.").String,
 				Optional:            true,
 			},
 		},
@@ -167,7 +168,8 @@ func (r *SecurityProfileResource) Configure(_ context.Context, req resource.Conf
 
 var _ resource.ResourceWithValidateConfig = &SecurityProfileResource{}
 
-// ValidateConfig makes the combinations of options that the Web UI locks an error: Single Sign-On needs Enable Decryption (the other
+// ValidateConfig makes the attributes that the type does not allow an error (`internet` needs the Threat Category and the Notification Page,
+// `private` has none of the Internet options) and the combinations of options that the Web UI locks: Single Sign-On needs Enable Decryption (the other
 // two Decryption options are disabled while it is checked), the Do Not Decrypt list is only offered under Enable Decryption and Malware
 // Analytics needs File Inspection. A value that is not known yet (the value of another resource) is replaced by one that cannot break a
 // rule, so the rules are checked on the values that are known. Create and Update check the combinations again before the first request.
@@ -176,6 +178,9 @@ func (r *SecurityProfileResource) ValidateConfig(ctx context.Context, req resour
 	diags := req.Config.Get(ctx, &config)
 	if resp.Diagnostics.Append(diags...); resp.Diagnostics.HasError() {
 		return
+	}
+	for _, problem := range config.typeProblems() {
+		resp.Diagnostics.AddAttributeError(path.Root(problem.Attribute), "Not available for the type of the Security Profile", problem.Message)
 	}
 	// An option that is not in the configuration has its default, like in the plan
 	for _, problem := range securityProfileSettingsProblems(config.settingsToValidate()) {
@@ -268,6 +273,14 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Create", plan.Id.ValueString()))
 
+	// The configuration was validated, but a value that was not known then is known now
+	for _, problem := range plan.typeProblems() {
+		resp.Diagnostics.AddAttributeError(path.Root(problem.Attribute), "Not available for the type of the Security Profile", problem.Message)
+	}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	want, managed, _ := plan.settings()
 
 	// A new Security Profile has the options of a new profile (see the header of the definition, its AI Supply Chain Blocking is assumed to be off:
@@ -281,6 +294,20 @@ func (r *SecurityProfileResource) Create(ctx context.Context, req resource.Creat
 	// Create object
 	body := plan.toBody(ctx, SecurityProfile{})
 	body = plan.adjustBody(ctx, body)
+	if plan.Type.ValueString() == securityProfileTypePrivate {
+		// The Web UI gives a new Private Access profile the system default Threat Category
+		items, err := r.client.GetAllWithPaginator(ctx, ThreatCategory{}.getPath(), ThreatCategory{}.getPaginator(), reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve the Threat Categories (GET), got error: %s", err))
+			return
+		}
+		threatCategoryId, err := securityProfileDefaultThreatCategory(items.Result)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Cannot find the default Threat Category for the Private Access Security Profile: %s", err))
+			return
+		}
+		body, _ = sjson.Set(body, "securitySettingGroupId", threatCategoryId)
+	}
 	res, err := r.client.Post(ctx, plan.getPath(), body, reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (POST), got error: %s, %s", err, res.String()))

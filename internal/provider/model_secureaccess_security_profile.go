@@ -169,10 +169,16 @@ func (data *SecurityProfile) fromBodyUnknowns(ctx context.Context, res gjson.Res
 // and the ID is only known once the Security Profile exists, so an empty ID is a Create (POST, which needs the fixed values). An Update must not
 // move the profile (`priority`). The POST needs a Content Category List: a Create without `content_category_list_id` sends the system-provided
 // one, like the Web UI. An Update only has `aupSettingGroupId` if `content_category_list_id` is set and changed, otherwise the list stays.
+// A Create of a `private` profile has the bundle type 5 and the Notification Page of the Web UI. The Threat Category is added by Create, it is
+// looked up.
 func (data SecurityProfile) adjustBody(ctx context.Context, req string) string {
 	if data.Id.ValueString() == "" {
 		if !gjson.Get(req, "aupSettingGroupId").Exists() {
 			req, _ = sjson.Set(req, "aupSettingGroupId", securityProfileSystemContentCategoryList)
+		}
+		if data.Type.ValueString() == securityProfileTypePrivate {
+			req, _ = sjson.Set(req, "bundleTypeId", securityProfileBundlePrivate)
+			req, _ = sjson.Set(req, "landerSettingGroupId", securityProfilePrivateNotificationPage)
 		}
 		return req
 	}
@@ -193,13 +199,77 @@ func (data *SecurityProfile) adjustRead(ctx context.Context, res gjson.Result, p
 	if bundle := res.Get("bundleTypeId"); bundle.Exists() {
 		data.Type = types.StringValue(securityProfileTypeOf(bundle.Int()))
 	}
+	// A `private` profile has no Threat Category, Content Category List and Notification Page of its own to manage (the Web UI sets them), and
+	// only File Inspection, Malware Analytics and File Type Blocking of the options
+	private := data.Type.ValueString() == securityProfileTypePrivate
+	if private {
+		data.ThreatCategoryId = types.Int64Null()
+		data.ContentCategoryListId = types.Int64Null()
+		data.NotificationPageId = types.Int64Null()
+	}
 	if st, ok := securityProfileStateFromBody(res); ok {
 		if prior == nil {
 			data.setSettings(st.options())
+			if private {
+				data.clearInternetOptions()
+			}
 		} else {
 			data.setManagedSettings(st.options())
 		}
 	}
+}
+
+// clearInternetOptions sets the options that only an Internet profile has to null.
+func (data *SecurityProfile) clearInternetOptions() {
+	data.SingleSignOn = types.BoolNull()
+	data.Decryption = types.StringNull()
+	data.DoNotDecryptListId = types.Int64Null()
+	data.SafeSearch = types.BoolNull()
+	data.AiSemanticInspection = types.BoolNull()
+	data.AiSupplyChainProhibitedSuppliers = types.BoolNull()
+	data.AiSupplyChainCodeExecution = types.BoolNull()
+	data.AiSupplyChainCopyleftLicense = types.BoolNull()
+}
+
+// typeProblems returns what the type of the configuration does not allow. An `internet` profile needs the Threat Category and the Notification
+// Page, a `private` profile has none of them and none of the options that only an Internet profile has. A value that is not known yet is not
+// checked, and without a known type nothing is.
+func (data SecurityProfile) typeProblems() []securityProfileProblem {
+	if data.Type.IsNull() || data.Type.IsUnknown() {
+		return nil
+	}
+	var problems []securityProfileProblem
+	switch data.Type.ValueString() {
+	case securityProfileTypeInternet:
+		if data.ThreatCategoryId.IsNull() {
+			problems = append(problems, securityProfileProblem{"threat_category_id", "`threat_category_id` is required for the type `internet`."})
+		}
+		if data.NotificationPageId.IsNull() {
+			problems = append(problems, securityProfileProblem{"notification_page_id", "`notification_page_id` is required for the type `internet`."})
+		}
+	case securityProfileTypePrivate:
+		for _, attribute := range []struct {
+			name  string
+			value attr.Value
+		}{
+			{"threat_category_id", data.ThreatCategoryId},
+			{"content_category_list_id", data.ContentCategoryListId},
+			{"notification_page_id", data.NotificationPageId},
+			{"single_sign_on", data.SingleSignOn},
+			{"decryption", data.Decryption},
+			{"do_not_decrypt_list_id", data.DoNotDecryptListId},
+			{"safe_search", data.SafeSearch},
+			{"ai_supply_chain_prohibited_suppliers", data.AiSupplyChainProhibitedSuppliers},
+			{"ai_supply_chain_code_execution", data.AiSupplyChainCodeExecution},
+			{"ai_supply_chain_copyleft_license", data.AiSupplyChainCopyleftLicense},
+			{"ai_semantic_inspection", data.AiSemanticInspection},
+		} {
+			if !attribute.value.IsNull() && !attribute.value.IsUnknown() {
+				problems = append(problems, securityProfileProblem{attribute.name, "`" + attribute.name + "` is not available for the type `private`. A `private` Security Profile only has `name`, `file_inspection`, `malware_analytics` and `blocked_file_type_ids`."})
+			}
+		}
+	}
+	return problems
 }
 
 // settings returns the options of the model and which of them it manages: an option that is null is not managed, nothing is written for it.

@@ -37,11 +37,6 @@ func TestAccSecureAccessSecurityProfile(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_security_profile.test", "ai_semantic_inspection", "true"))
 
 	var steps []resource.TestStep
-	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
-		steps = append(steps, resource.TestStep{
-			Config: testAccSecureAccessSecurityProfilePrerequisitesConfig + testAccSecureAccessSecurityProfileConfig_minimum(),
-		})
-	}
 	steps = append(steps, resource.TestStep{
 		Config: testAccSecureAccessSecurityProfilePrerequisitesConfig + testAccSecureAccessSecurityProfileConfig_all(),
 		Check:  resource.ComposeTestCheckFunc(checks...),
@@ -74,22 +69,18 @@ data "secureaccess_content_category_list" "test" {
 data "secureaccess_notification_page" "test" {
   name = "Default Settings"
 }
+
+data "secureaccess_security_profile_file_types" "test" {
+  items = {
+    "avi" = {}
+    "mpa" = {}
+  }
+}
 `
 
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccConfigMinimal
-
-func testAccSecureAccessSecurityProfileConfig_minimum() string {
-	config := `resource "secureaccess_security_profile" "test" {` + "\n"
-	config += `	name = "my_security_profile"` + "\n"
-	config += `	type = "internet"` + "\n"
-	config += `	threat_category_id = data.secureaccess_threat_category.test.id` + "\n"
-	config += `	notification_page_id = data.secureaccess_notification_page.test.id` + "\n"
-	config += `}` + "\n"
-	return config
-}
-
 // End of section. //template:end testAccConfigMinimal
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccConfigAll
@@ -105,7 +96,7 @@ func testAccSecureAccessSecurityProfileConfig_all() string {
 	config += `	decryption = "end_user_notification_only"` + "\n"
 	config += `	safe_search = true` + "\n"
 	config += `	file_inspection = true` + "\n"
-	config += `	blocked_file_type_ids = [16, 18]` + "\n"
+	config += `	blocked_file_type_ids = [data.secureaccess_security_profile_file_types.test.items["avi"].id, data.secureaccess_security_profile_file_types.test.items["mpa"].id]` + "\n"
 	config += `	ai_semantic_inspection = true` + "\n"
 	config += `}` + "\n"
 	return config
@@ -118,6 +109,13 @@ func testAccSecureAccessSecurityProfileConfig_all() string {
 // need more than one request, so every step checks the options, and the plan after each apply must be empty. An import step reads every option from
 // the API, also the ones that the configuration leaves out, so it is the check for an option that is not managed.
 
+// The IDs of the file types that the tests block come from the secureaccess_security_profile_file_types data source of the prerequisites. The checks
+// expect the IDs of the file types in the data source: 16 for avi and 18 for mpa.
+const (
+	testAccSecureAccessSecurityProfileFileTypeAvi = `data.secureaccess_security_profile_file_types.test.items["avi"].id`
+	testAccSecureAccessSecurityProfileFileTypeMpa = `data.secureaccess_security_profile_file_types.test.items["mpa"].id`
+)
+
 // testAccSecureAccessSecurityProfileOptions is the configuration of one step. An empty field is the value of a new Security Profile: Disable
 // Decryption, everything off, no file types and no Do Not Decrypt list. "-" leaves the option out of the configuration, so that it is not managed.
 // The three AI Supply Chain Blocking options are the other way round: an empty field leaves the option out and there is no "-".
@@ -127,7 +125,7 @@ type testAccSecureAccessSecurityProfileOptions struct {
 	safeSearch       string
 	fileInspection   string
 	malwareAnalytics string
-	fileTypes        string // list of IDs, for example [16, 18]
+	fileTypes        string // list of IDs from the data source, for example [avi, mpa]
 	fileTypeCount    string // number of IDs in fileTypes
 	list             string // expression of the Do Not Decrypt list, empty for none and "-" to leave it out
 	listId           string // value of the expression, to check
@@ -268,11 +266,11 @@ func TestAccSecureAccessSecurityProfile_Sequential(t *testing.T) {
 			// step 7: Single Sign-On off and Disable Decryption from Enable Decryption, which takes more than one request
 			step(testAccSecureAccessSecurityProfileOptions{}),
 			// step 8: File Inspection, Malware Analytics and File Type Blocking on
-			step(testAccSecureAccessSecurityProfileOptions{fileInspection: "true", malwareAnalytics: "true", fileTypes: "[16, 18]", fileTypeCount: "2"},
+			step(testAccSecureAccessSecurityProfileOptions{fileInspection: "true", malwareAnalytics: "true", fileTypes: "[" + testAccSecureAccessSecurityProfileFileTypeAvi + ", " + testAccSecureAccessSecurityProfileFileTypeMpa + "]", fileTypeCount: "2"},
 				resource.TestCheckTypeSetElemAttr(name, "blocked_file_type_ids.*", "16"),
 				resource.TestCheckTypeSetElemAttr(name, "blocked_file_type_ids.*", "18")),
 			// step 9: Malware Analytics off and one file type less, File Inspection stays
-			step(testAccSecureAccessSecurityProfileOptions{fileInspection: "true", fileTypes: "[16]", fileTypeCount: "1"},
+			step(testAccSecureAccessSecurityProfileOptions{fileInspection: "true", fileTypes: "[" + testAccSecureAccessSecurityProfileFileTypeAvi + "]", fileTypeCount: "1"},
 				resource.TestCheckTypeSetElemAttr(name, "blocked_file_type_ids.*", "16")),
 			// step 10: File Inspection off, no file types
 			step(testAccSecureAccessSecurityProfileOptions{}),

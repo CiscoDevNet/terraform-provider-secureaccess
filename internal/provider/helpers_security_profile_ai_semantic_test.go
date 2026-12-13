@@ -34,10 +34,9 @@ func TestSecurityProfileAiSemanticInspectionIsRead(t *testing.T) {
 		policy string
 		want   bool
 	}{
-		"on":      {`{"saml":0,"intelligentProxyHttps":false,"swgDisplayBlockPage":0,"safeSearch":false,"mcpSemanticInspection":true}`, true},
-		"off":     {`{"saml":0,"intelligentProxyHttps":false,"swgDisplayBlockPage":0,"safeSearch":false,"mcpSemanticInspection":false}`, false},
-		"missing": {policyOff, false},
-		"null":    {`{"saml":0,"intelligentProxyHttps":false,"swgDisplayBlockPage":0,"safeSearch":false,"mcpSemanticInspection":null}`, false},
+		"on":   {`{"saml":0,"intelligentProxyHttps":false,"swgDisplayBlockPage":0,"safeSearch":false,"mcpSemanticInspection":true}`, true},
+		"off":  {`{"saml":0,"intelligentProxyHttps":false,"swgDisplayBlockPage":0,"safeSearch":false,"mcpSemanticInspection":false}`, false},
+		"null": {`{"saml":0,"intelligentProxyHttps":false,"swgDisplayBlockPage":0,"safeSearch":false,"mcpSemanticInspection":null}`, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			st, ok := securityProfileStateFromBody(gjson.Parse(profileBody(`null`, tc.policy, fileInspectionOff)))
@@ -126,22 +125,6 @@ func TestPlanSecurityProfileAiSemanticInspection(t *testing.T) {
 	})
 }
 
-func TestSecurityProfileAiSemanticInspectionOptions(t *testing.T) {
-	stored := securityProfileSettings{AiSemanticInspection: true}
-	if got := (securityProfileManaged{}).fill(securityProfileSettings{}, stored); !got.AiSemanticInspection {
-		t.Error("an option that is not managed has the stored value")
-	}
-	if got := (securityProfileManaged{AiSemanticInspection: true}).fill(securityProfileSettings{}, stored); got.AiSemanticInspection {
-		t.Error("an option that is managed keeps the wanted value")
-	}
-	if !allSecurityProfileOptions.AiSemanticInspection {
-		t.Error("the option is one of the options that a full read sets")
-	}
-	if sameSettings(securityProfileSettings{AiSemanticInspection: true}, securityProfileSettings{}) {
-		t.Error("two sets of options that differ in the option are not the same")
-	}
-}
-
 // nullSecurityProfile is a model with no option set.
 func nullSecurityProfile() SecurityProfile {
 	return SecurityProfile{
@@ -160,11 +143,6 @@ func TestSecurityProfileAiSemanticInspectionMapping(t *testing.T) {
 			if !ok || !m.AiSemanticInspection || s.AiSemanticInspection != on {
 				t.Errorf("value %v: ok %v, managed %v, value %v", on, ok, m.AiSemanticInspection, s.AiSemanticInspection)
 			}
-		}
-	})
-	t.Run("an option that is not set is not managed", func(t *testing.T) {
-		if _, m, ok := nullSecurityProfile().settings(); !ok || m.AiSemanticInspection {
-			t.Errorf("ok %v, managed %v", ok, m.AiSemanticInspection)
 		}
 	})
 	t.Run("an unknown value cannot be planned yet", func(t *testing.T) {

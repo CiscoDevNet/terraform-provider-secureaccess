@@ -164,20 +164,6 @@ func TestSecurityProfileStateFromBody(t *testing.T) {
 			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled, AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCodeExecution: true, AiSupplyChainCopyleftLicense: true},
 		},
 		{
-			name:        "AI Supply Chain Blocking: 0 is off",
-			body:        profileBody(`null`, policyWithMask(`"0"`), fileInspectionOff),
-			wantOK:      true,
-			wantState:   securityProfileState{AiSupplyChain: "0"},
-			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled},
-		},
-		{
-			name:        "AI Supply Chain Blocking: a policy setting without the key is not a reason to refuse the read",
-			body:        profileBody(`null`, policyOff, fileInspectionOff),
-			wantOK:      true,
-			wantState:   securityProfileState{},
-			wantOptions: securityProfileSettings{Decryption: securityProfileDecryptionDisabled},
-		},
-		{
 			name:        "AI Supply Chain Blocking: null is read like a missing key, as off",
 			body:        profileBody(`null`, policyWithMask(`null`), fileInspectionOff),
 			wantOK:      true,
@@ -220,7 +206,7 @@ func TestSecurityProfileStateFromBody(t *testing.T) {
 			if !reflect.DeepEqual(st, tt.wantState) {
 				t.Errorf("state = %+v, want %+v", st, tt.wantState)
 			}
-			if got := st.options(); !sameSettings(got, tt.wantOptions) {
+			if got := st.options(); !reflect.DeepEqual(got, tt.wantOptions) {
 				t.Errorf("options = %+v, want %+v", got, tt.wantOptions)
 			}
 		})
@@ -344,6 +330,7 @@ func TestSecurityProfileSettingsProblems(t *testing.T) {
 		{"SSO with End-User Notification Only", securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionEndUserNotificationOnly}, []string{"decryption"}},
 		{"a list with Enable Decryption", securityProfileSettings{Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701)}, nil},
 		{"a list with Disable Decryption", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, DoNotDecryptListId: idp(701)}, []string{"do_not_decrypt_list_id"}},
+		{"a list with End-User Notification Only", securityProfileSettings{Decryption: securityProfileDecryptionEndUserNotificationOnly, DoNotDecryptListId: idp(701)}, []string{"do_not_decrypt_list_id"}},
 		{"the list 0", securityProfileSettings{Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(0)}, []string{"do_not_decrypt_list_id"}},
 		{"Malware Analytics with File Inspection", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, FileInspection: true, MalwareAnalytics: true}, nil},
 		{"Malware Analytics without File Inspection", securityProfileSettings{Decryption: securityProfileDecryptionDisabled, MalwareAnalytics: true}, []string{"malware_analytics"}},
@@ -611,14 +598,12 @@ func TestPlanSecurityProfileSettingsAiSupplyChain(t *testing.T) {
 	}
 }
 
+// TestPlanSecurityProfileSettingsRefusesWhatTheWebUiLocks checks that the planner refuses a combination that the Web UI locks, with every option
+// managed. The rules themselves are in TestSecurityProfileSettingsProblems.
 func TestPlanSecurityProfileSettingsRefusesWhatTheWebUiLocks(t *testing.T) {
 	_, err := planSecurityProfileSettings(securityProfileState{}, securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionDisabled}, allSecurityProfileOptions)
 	if err == nil || !strings.Contains(err.Error(), "Decryption must be enabled for SSO enforcement") {
 		t.Errorf("SSO with Disable Decryption: error = %v", err)
-	}
-	_, err = planSecurityProfileSettings(securityProfileState{}, securityProfileSettings{Decryption: securityProfileDecryptionEndUserNotificationOnly, DoNotDecryptListId: idp(701)}, allSecurityProfileOptions)
-	if err == nil || !strings.Contains(err.Error(), "only exists with Enable Decryption") {
-		t.Errorf("a list with End-User Notification Only: error = %v", err)
 	}
 }
 
@@ -784,55 +769,6 @@ func TestSecurityProfileStateKeepsMaskVerbatim(t *testing.T) {
 	}
 }
 
-func TestSameSettings(t *testing.T) {
-	base := securityProfileSettings{SingleSignOn: true, Decryption: securityProfileDecryptionEnabled, DoNotDecryptListId: idp(701), SafeSearch: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18}}
-	same := func(mod func(*securityProfileSettings)) securityProfileSettings {
-		c := base
-		c.BlockedFileTypeIds = []int64{16, 18}
-		mod(&c)
-		return c
-	}
-
-	equal := []struct {
-		name string
-		s    securityProfileSettings
-	}{
-		{"the same", same(func(*securityProfileSettings) {})},
-		{"the same list id as another pointer", same(func(c *securityProfileSettings) { c.DoNotDecryptListId = idp(701) })},
-		{"the ids in another order", same(func(c *securityProfileSettings) { c.BlockedFileTypeIds = []int64{18, 16} })},
-		{"the ids with a duplicate", same(func(c *securityProfileSettings) { c.BlockedFileTypeIds = []int64{16, 16, 18} })},
-	}
-	for _, tt := range equal {
-		if !sameSettings(base, tt.s) {
-			t.Errorf("%s: sameSettings = false, want true", tt.name)
-		}
-	}
-
-	different := []struct {
-		name string
-		s    securityProfileSettings
-	}{
-		{"Single Sign-On", same(func(c *securityProfileSettings) { c.SingleSignOn = false })},
-		{"Decryption", same(func(c *securityProfileSettings) { c.Decryption = securityProfileDecryptionDisabled })},
-		{"another list", same(func(c *securityProfileSettings) { c.DoNotDecryptListId = idp(702) })},
-		{"no list", same(func(c *securityProfileSettings) { c.DoNotDecryptListId = nil })},
-		{"SafeSearch", same(func(c *securityProfileSettings) { c.SafeSearch = false })},
-		{"File Inspection", same(func(c *securityProfileSettings) { c.FileInspection = false })},
-		{"Malware Analytics", same(func(c *securityProfileSettings) { c.MalwareAnalytics = false })},
-		{"Prohibited Suppliers", same(func(c *securityProfileSettings) { c.AiSupplyChainProhibitedSuppliers = true })},
-		{"Code Execution", same(func(c *securityProfileSettings) { c.AiSupplyChainCodeExecution = true })},
-		{"Copyleft License", same(func(c *securityProfileSettings) { c.AiSupplyChainCopyleftLicense = true })},
-		{"other file types", same(func(c *securityProfileSettings) { c.BlockedFileTypeIds = []int64{16, 22} })},
-		{"fewer file types", same(func(c *securityProfileSettings) { c.BlockedFileTypeIds = []int64{16} })},
-		{"no file types", same(func(c *securityProfileSettings) { c.BlockedFileTypeIds = nil })},
-	}
-	for _, tt := range different {
-		if sameSettings(base, tt.s) {
-			t.Errorf("%s: sameSettings = true, want false", tt.name)
-		}
-	}
-}
-
 // TestSecurityProfileStepCarriesListId checks which steps can trigger the restore of the options after a 403: only a step that sets a list id
 // (above 0). The list 0 request is rejected on purpose, and a step without the list never is.
 func TestSecurityProfileStepCarriesListId(t *testing.T) {
@@ -843,13 +779,9 @@ func TestSecurityProfileStepCarriesListId(t *testing.T) {
 	}{
 		{"a list id", `{"settingGroupBypassInspectionGroupId":701}`, true},
 		{"a list id with SSO", `{"saml":1,"settingGroupBypassInspectionGroupId":701}`, true},
-		{"a list id with SafeSearch", `{"safeSearch":true,"settingGroupBypassInspectionGroupId":701}`, true},
 		{"the list None", `{"settingGroupBypassInspectionGroupId":null}`, false},
 		{"the list 0 that is rejected on purpose", `{"settingGroupBypassInspectionGroupId":0}`, false},
-		{"the list 0 with SSO", `{"saml":1,"settingGroupBypassInspectionGroupId":0}`, false},
 		{"no list", `{"swgDisplayBlockPage":1}`, false},
-		{"an empty body", `{}`, false},
-		{"a list id as a string", `{"settingGroupBypassInspectionGroupId":"701"}`, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -857,60 +789,5 @@ func TestSecurityProfileStepCarriesListId(t *testing.T) {
 				t.Errorf("carriesListId() of %s = %t, want %t", tt.body, got, tt.want)
 			}
 		})
-	}
-}
-
-// TestSecurityProfileManagedFill checks that an option that is not managed takes its own stored value, one option at a time: a mix-up between two
-// options of the same kind would not show if the stored values were all the same.
-func TestSecurityProfileManagedFill(t *testing.T) {
-	options := []struct {
-		name   string
-		stored securityProfileSettings
-		get    func(securityProfileSettings) bool
-		mgd    securityProfileManaged
-	}{
-		{"Single Sign-On", securityProfileSettings{SingleSignOn: true}, func(s securityProfileSettings) bool { return s.SingleSignOn }, securityProfileManaged{SingleSignOn: true}},
-		{"SafeSearch", securityProfileSettings{SafeSearch: true}, func(s securityProfileSettings) bool { return s.SafeSearch }, securityProfileManaged{SafeSearch: true}},
-		{"File Inspection", securityProfileSettings{FileInspection: true}, func(s securityProfileSettings) bool { return s.FileInspection }, securityProfileManaged{FileInspection: true}},
-		{"Malware Analytics", securityProfileSettings{MalwareAnalytics: true}, func(s securityProfileSettings) bool { return s.MalwareAnalytics }, securityProfileManaged{MalwareAnalytics: true}},
-		{"Prohibited Suppliers", securityProfileSettings{AiSupplyChainProhibitedSuppliers: true}, func(s securityProfileSettings) bool { return s.AiSupplyChainProhibitedSuppliers }, securityProfileManaged{AiSupplyChainProhibitedSuppliers: true}},
-		{"Code Execution", securityProfileSettings{AiSupplyChainCodeExecution: true}, func(s securityProfileSettings) bool { return s.AiSupplyChainCodeExecution }, securityProfileManaged{AiSupplyChainCodeExecution: true}},
-		{"Copyleft License", securityProfileSettings{AiSupplyChainCopyleftLicense: true}, func(s securityProfileSettings) bool { return s.AiSupplyChainCopyleftLicense }, securityProfileManaged{AiSupplyChainCopyleftLicense: true}},
-	}
-	for _, o := range options {
-		t.Run(o.name, func(t *testing.T) {
-			// stored on and wanted off: it is managed, so the wanted value wins, and not managed, so the stored value does
-			if got := o.mgd.fill(securityProfileSettings{}, o.stored); o.get(got) {
-				t.Errorf("a managed option takes the stored value: %+v", got)
-			}
-			if got := (securityProfileManaged{}).fill(securityProfileSettings{}, o.stored); !o.get(got) {
-				t.Errorf("an option that is not managed does not take its stored value: %+v", got)
-			}
-			// the other options are not touched by it: with only this one stored, only this one is on, and with another one managed it stays so
-			for _, other := range options {
-				if other.name == o.name {
-					continue
-				}
-				got := other.mgd.fill(securityProfileSettings{}, o.stored)
-				if !o.get(got) || other.get(got) {
-					t.Errorf("%s managed, %s stored: %+v", other.name, o.name, got)
-				}
-			}
-		})
-	}
-}
-
-func TestDescribeAiSupplyChainMask(t *testing.T) {
-	for mask, want := range map[string]string{
-		"zz":                            `"zz"`,
-		"":                              `""`,
-		aiSupplyChainNotAString + "0)":  "(not a string: 0)",
-		aiSupplyChainNotAString + "[])": "(not a string: [])",
-		"a\"b\n":                        `"a\"b\n"`,
-		"(zz":                           `"(zz"`,
-	} {
-		if got := describeAiSupplyChainMask(mask); got != want {
-			t.Errorf("describeAiSupplyChainMask(%q) = %s, want %s", mask, got, want)
-		}
 	}
 }

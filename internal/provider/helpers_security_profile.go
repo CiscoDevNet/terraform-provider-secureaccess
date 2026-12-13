@@ -426,8 +426,7 @@ type securityProfileStepKeys struct {
 
 // planSecurityProfileSettings returns the PUTs, in the order to send them, that change the options of a Security Profile from the stored state
 // cur to the wanted options, which are the options that the configuration manages. An empty list means nothing to do. The options that are not
-// managed are left alone. Only combinations of keys that were proven on the real API are sent together,
-// see the header of gen/definitions/security_profile.yaml:
+// managed are left alone. Only combinations of keys that were proven on the real API are sent together:
 //
 //   - Decryption: see securityProfileDecryptionSteps().
 //   - Single Sign-On: `saml` is the number 0 or 1. The API does not enforce that it needs Decryption, so the order does: `saml` 1 goes with the
@@ -606,13 +605,6 @@ func securityProfileDecryptionSteps(cur securityProfileState, want securityProfi
 			return nil
 		}
 	}
-}
-
-// sameSettings is true if two sets of options are the same, a list id counts by its value.
-func sameSettings(a, b securityProfileSettings) bool {
-	return a.SingleSignOn == b.SingleSignOn && a.Decryption == b.Decryption && a.SafeSearch == b.SafeSearch && a.AiSemanticInspection == b.AiSemanticInspection && sameListId(a.DoNotDecryptListId, b.DoNotDecryptListId) &&
-		a.FileInspection == b.FileInspection && a.MalwareAnalytics == b.MalwareAnalytics && slices.Equal(normalizeFileTypeIds(a.BlockedFileTypeIds), normalizeFileTypeIds(b.BlockedFileTypeIds)) &&
-		a.aiSupplyChain() == b.aiSupplyChain()
 }
 
 func sameListId(a, b *int64) bool {

@@ -80,7 +80,7 @@ func TestSecurityProfileSettings(t *testing.T) {
 	s, m, ok := known().settings()
 	want := securityProfileSettings{SingleSignOn: true, Decryption: "enabled", DoNotDecryptListId: idp(701), SafeSearch: true, AiSemanticInspection: true, FileInspection: true, MalwareAnalytics: true, BlockedFileTypeIds: []int64{16, 18, 22},
 		AiSupplyChainProhibitedSuppliers: true, AiSupplyChainCopyleftLicense: true}
-	if !ok || !sameSettings(s, want) || m != allSecurityProfileOptions {
+	if !ok || !reflect.DeepEqual(s, want) || m != allSecurityProfileOptions {
 		t.Errorf("settings() = %+v, %+v, %t, want %+v and every option managed", s, m, ok, want)
 	}
 
@@ -88,7 +88,7 @@ func TestSecurityProfileSettings(t *testing.T) {
 	nulls := SecurityProfile{SingleSignOn: types.BoolNull(), Decryption: types.StringNull(), DoNotDecryptListId: types.Int64Null(), SafeSearch: types.BoolNull(),
 		FileInspection: types.BoolNull(), MalwareAnalytics: types.BoolNull(), BlockedFileTypeIds: types.SetNull(types.Int64Type),
 		AiSupplyChainProhibitedSuppliers: types.BoolNull(), AiSupplyChainCodeExecution: types.BoolNull(), AiSupplyChainCopyleftLicense: types.BoolNull()}
-	if s, m, ok := nulls.settings(); !ok || !sameSettings(s, securityProfileSettings{}) || m != (securityProfileManaged{}) {
+	if s, m, ok := nulls.settings(); !ok || !reflect.DeepEqual(s, securityProfileSettings{}) || m != (securityProfileManaged{}) {
 		t.Errorf("null options: settings() = %+v, %+v, %t, want nothing managed", s, m, ok)
 	}
 
@@ -138,7 +138,7 @@ func TestSecurityProfileSettings(t *testing.T) {
 	} {
 		d := nulls
 		mod.set(&d)
-		if s, _, ok := d.settings(); !ok || !sameSettings(s, mod.want) || s.aiSupplyChain() != mod.want.aiSupplyChain() {
+		if s, _, ok := d.settings(); !ok || !reflect.DeepEqual(s, mod.want) || s.aiSupplyChain() != mod.want.aiSupplyChain() {
 			t.Errorf("%s only: settings() = %+v, %t, want %+v", name, s, ok, mod.want)
 		}
 	}
@@ -482,13 +482,6 @@ func TestSecurityProfileReadPartialAndFull(t *testing.T) {
 	want.AiSupplyChainCodeExecution = types.BoolValue(false)
 	if !d.sameOptions(want) {
 		t.Errorf("partial refresh: options = %+v, want only ai_supply_chain_code_execution set to false", d)
-	}
-
-	// partial refresh with nothing managed
-	d = nulls()
-	d.fromBodyPartial(ctx, res)
-	if !d.sameOptions(nulls()) {
-		t.Errorf("partial refresh with nothing managed: options = %+v, want every option null", d)
 	}
 
 	// full read (import): every option

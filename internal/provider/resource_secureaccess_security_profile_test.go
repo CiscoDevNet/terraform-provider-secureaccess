@@ -115,7 +115,8 @@ func testAccSecureAccessSecurityProfileConfig_all() string {
 
 // Manual tests: change the options of a Security Profile step by step through the Decryption modes, Single Sign-On, SafeSearch, File Inspection,
 // Malware Analytics, File Type Blocking and AI Supply Chain Blocking, not covered by the generated tests. The API stores the options in several places and some changes
-// need more than one request, so every step checks the options, and the plan after each apply must be empty.
+// need more than one request, so every step checks the options, and the plan after each apply must be empty. An import step reads every option from
+// the API, also the ones that the configuration leaves out, so it is the check for an option that is not managed.
 
 // testAccSecureAccessSecurityProfileOptions is the configuration of one step. An empty field is the value of a new Security Profile: Disable
 // Decryption, everything off, no file types and no Do Not Decrypt list. "-" leaves the option out of the configuration, so that it is not managed.
@@ -246,6 +247,7 @@ func TestAccSecureAccessSecurityProfile_Sequential(t *testing.T) {
 		return resource.TestStep{Config: o.config(""), Check: o.checks(extra...)}
 	}
 	const name = "secureaccess_security_profile.test"
+	var contentCategoryListId string
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -253,7 +255,7 @@ func TestAccSecureAccessSecurityProfile_Sequential(t *testing.T) {
 		Steps: []resource.TestStep{
 			// step 1: a new Security Profile, everything off
 			step(testAccSecureAccessSecurityProfileOptions{}),
-			// step 2: Enable Decryption with the list None, Single Sign-On and SafeSearch go in the same request
+			// step 2: Enable Decryption with the list None and Single Sign-On go in one request, SafeSearch in a request of its own
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", singleSignOn: "true", safeSearch: "true"}),
 			// step 3: End-User Notification Only, Single Sign-On off
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "end_user_notification_only", safeSearch: "true"}),
@@ -278,10 +280,35 @@ func TestAccSecureAccessSecurityProfile_Sequential(t *testing.T) {
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "true", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
 			// step 12: no option is set, SafeSearch is not managed any more and keeps its value in the API
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "-", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
+			// the API has SafeSearch on
+			testAccSecureAccessSecurityProfileImportStep("after step 12", map[string]string{"decryption": "disabled", "single_sign_on": "false", "safe_search": "true"}, nil),
 			// step 13: the Content Category List is set to the one of the data source: a PUT changes it from the system-provided one that the Create sent
-			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "-", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-", contentCategory: "default"}),
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "-", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-", contentCategory: "default"},
+				resource.TestCheckResourceAttrWith(name, "content_category_list_id", func(value string) error {
+					contentCategoryListId = value
+					return nil
+				})),
 			// step 14: the Content Category List is not set any more: it is not managed, nothing is written and it is not in the state
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "-", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
+			// the API has the list of step 13 and SafeSearch on
+			testAccSecureAccessSecurityProfileImportStep("after step 14", map[string]string{"safe_search": "true"}, map[string]*string{"content_category_list_id": &contentCategoryListId}),
+			// step 15: Decryption, Single Sign-On, File Inspection, Malware Analytics and File Type Blocking are set to values that a new profile does not have, from a
+			// profile where none of them is managed
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", singleSignOn: "true", safeSearch: "true", fileInspection: "true", malwareAnalytics: "true", fileTypes: "[16, 18]", fileTypeCount: "2"},
+				resource.TestCheckTypeSetElemAttr(name, "blocked_file_type_ids.*", "16"),
+				resource.TestCheckTypeSetElemAttr(name, "blocked_file_type_ids.*", "18")),
+			// step 16: only SafeSearch is set and changes, every other option is not managed and is not written
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "-", singleSignOn: "-", safeSearch: "false", fileInspection: "-", malwareAnalytics: "-", fileTypes: "-"}),
+			// the API has SafeSearch off and still has the values of step 15 for the other options
+			testAccSecureAccessSecurityProfileImportStep("after step 16", map[string]string{
+				"decryption":              "enabled",
+				"do_not_decrypt_list_id":  "",
+				"single_sign_on":          "true",
+				"safe_search":             "false",
+				"file_inspection":         "true",
+				"malware_analytics":       "true",
+				"blocked_file_type_ids.#": "2",
+			}, nil),
 		},
 	})
 }
@@ -346,6 +373,8 @@ func TestAccSecureAccessSecurityProfile_AiSemanticInspectionSequential(t *testin
 			// step 5: on, then the option is left out of the configuration: it is not managed any more, it is not in the state and the API keeps its value
 			step(testAccSecureAccessSecurityProfileOptions{aiSemanticInspection: "true"}),
 			step(testAccSecureAccessSecurityProfileOptions{}),
+			// the API still has the option on
+			testAccSecureAccessSecurityProfileImportStep("after step 5", map[string]string{"ai_semantic_inspection": "true"}, nil),
 		},
 	})
 }

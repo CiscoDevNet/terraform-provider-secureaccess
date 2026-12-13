@@ -19,7 +19,7 @@
 #               body, the resource accepts that 403
 # APIBEHAVIOUR: Malware Analytics is `tgSandbox` and File Inspection is `fileEngines`, they are sent together
 # APIBEHAVIOUR: a Private Access profile (`bundleTypeId` 5) is a POST like an Internet one, with the same ids as the Web UI (Threat Category: the system default, `aupSettingGroupId` 9, `landerSettingGroupId` 4). The type cannot be changed
-#               later, the API stores the options of both types the same way, and the Web UI of a Private Access profile only offers File Inspection, Malware Analytics and File Type Blocking (seen on production on 2026-12-13)
+#               later, and the API stores the options of both types the same way. The Web UI of a Private Access profile only offers File Inspection, Malware Analytics and File Type Blocking
 # APIBEHAVIOUR: the API sorts the file type ids and changes a duplicate into another id, so they are a set. AI Supply Chain Blocking is one string `aiSupplyChainCategories`: `0`, or 54 hexadecimal digits of which the first adds
 #               up 2 (Prohibited Suppliers), 4 (Code Execution) and 8 (Copyleft License). `mcpSemanticInspection` (AI Semantic Inspection) is a boolean of the policy setting, writable (seen on int on 2026-12-12, not tried on production)
 # No data source: existing Security Profiles can share a name, so a lookup by name is ambiguous
@@ -28,7 +28,6 @@
 #              `intelligentProxy`, `intelligentProxyHttps`, `swgDisplayBlockPage` (part of `decryption`), `upIntelligentProxy`, `upIntelligentProxyHttps`, `ipFiltering`, `httpHeaderConstraints`, `httpHeaderContentLength`,
 #              `cdrDownload`, `exceptiondomainlistId`, `decryptExceptionCategories`, `reporting`, `disableLogging`, `disableReporting`, `whitelistOnly`, `trafficDirection`, `fileHashObjectId`, `restriction`, `organizationId`,
 #              `createdAt`, `modifiedAt` and `frontendModifiedAt`.
-#              "Set as Internet access rule default" is not exposed: the Web UI sets it with the organization setting `umbrella.posture.webProfileId` (Web UI code, not tried on the public API), which `secureaccess_access_policy_settings` does not expose yet
 ---
 name: Security Profile
 rest_endpoint: /policies/v2/securityProfiles

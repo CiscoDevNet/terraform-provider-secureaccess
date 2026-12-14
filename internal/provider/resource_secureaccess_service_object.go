@@ -89,10 +89,10 @@ func (r *ServiceObjectResource) Schema(ctx context.Context, req resource.SchemaR
 					stringvalidator.OneOf("TCP", "UDP", "ICMP", "ANY"),
 				},
 			},
-			"ports": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("List of ports or port ranges of the Service Object.").String,
+			"ports": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Ports or port ranges of the Service Object. Required when `protocol` is TCP, UDP or ANY.").String,
 				ElementType:         types.StringType,
-				Required:            true,
+				Optional:            true,
 			},
 		},
 	}
@@ -107,6 +107,43 @@ func (r *ServiceObjectResource) Configure(_ context.Context, req resource.Config
 }
 
 // End of section. //template:end model
+
+var _ resource.ResourceWithValidateConfig = &ServiceObjectResource{}
+
+func (r *ServiceObjectResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var config ServiceObject
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Skip validation until both values are known
+	if config.Protocol.IsNull() || config.Protocol.IsUnknown() || config.Ports.IsUnknown() {
+		return
+	}
+
+	protocol := config.Protocol.ValueString()
+	portsSet := !config.Ports.IsNull()
+
+	if strings.EqualFold(protocol, "ICMP") {
+		if portsSet {
+			resp.Diagnostics.AddAttributeError(
+				path.Root("ports"),
+				"Invalid Attribute Combination",
+				"Attribute \"ports\" cannot be set when \"protocol\" is \"ICMP\".",
+			)
+		}
+		return
+	}
+
+	if !portsSet {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("ports"),
+			"Missing Required Attribute",
+			fmt.Sprintf("Attribute \"ports\" must be set when \"protocol\" is %q.", protocol),
+		)
+	}
+}
 
 // Section below is generated&owned by "gen/generator.go". //template:begin create
 
@@ -250,7 +287,7 @@ func (r *ServiceObjectResource) Delete(ctx context.Context, req resource.DeleteR
 		return
 	}
 
-	time.Sleep(4 * time.Second)
+	time.Sleep(6 * time.Second)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Delete finished successfully", state.Id.ValueString()))
 

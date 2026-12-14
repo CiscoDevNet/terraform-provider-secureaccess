@@ -29,5 +29,5 @@ data "secureaccess_service_object" "example" {
 ### Read-Only
 
 - `description` (String) Description of the Service Object.
-- `ports` (List of String) List of ports or port ranges of the Service Object.
+- `ports` (Set of String) Ports or port ranges of the Service Object.
 - `protocol` (String) Protocol of the Service Object.

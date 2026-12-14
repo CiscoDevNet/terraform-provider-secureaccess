@@ -69,10 +69,6 @@ func (d *ApplicationCategoriesDataSource) Schema(ctx context.Context, req dataso
 							MarkdownDescription: "ID of the Application Category.",
 							Computed:            true,
 						},
-						"type": schema.StringAttribute{
-							MarkdownDescription: "Type of the Application Category.",
-							Computed:            true,
-						},
 					},
 				},
 			},
@@ -109,7 +105,7 @@ func (d *ApplicationCategoriesDataSource) Read(ctx context.Context, req datasour
 
 	urlPath := config.getPath()
 	// Client handles pagination and returns all items merged into a single list
-	res, err := d.client.GetAll(ctx, urlPath, reqMods...)
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return

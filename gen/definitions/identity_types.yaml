@@ -1,7 +1,6 @@
-# Manual Resource
-# -> imports - adds `slices` for identityTypesStaticBody()
-# Read() - warns about names in `items` not found, as fromBody() drops them silently
-# This data source returns hardcoded values untill relevant API Endpoint is implemented
+# Manual data source
+# Read() - returns the hardcoded Identity Types of identityTypesStaticBody() instead of a GET, as there is no API endpoint yet
+#        - warns about names in `items` not found, as fromBody() drops them silently
 # Manual model
 # identityTypesStatic - hardcoded id/label pairs of Identity Types
 # identityTypesCombined - provider-only Identity Types with negative IDs standing for IDs the API requires together

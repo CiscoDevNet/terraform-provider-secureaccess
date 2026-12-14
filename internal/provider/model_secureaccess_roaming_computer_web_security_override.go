@@ -32,8 +32,8 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type RoamingComputerWebSecurityOverride struct {
-	EnabledOriginIds  types.List `tfsdk:"enabled_origin_ids"`
-	DisabledOriginIds types.List `tfsdk:"disabled_origin_ids"`
+	EnabledOriginIds  types.Set `tfsdk:"enabled_origin_ids"`
+	DisabledOriginIds types.Set `tfsdk:"disabled_origin_ids"`
 }
 
 // End of section. //template:end types
@@ -86,7 +86,7 @@ func (data RoamingComputerWebSecurityOverride) toBodySet(value string, ids []int
 }
 
 // fromBody updates the managed origin IDs based on the /list response items.
-// Origin IDs keep their order, an origin ID whose value changed outside of Terraform is moved to the other list,
+// An origin ID whose value changed outside of Terraform is moved to the other set,
 // and an origin ID without an override setting is removed.
 func (data *RoamingComputerWebSecurityOverride) fromBody(ctx context.Context, items []gjson.Result) {
 	values := make(map[int64]string, len(items))
@@ -104,19 +104,19 @@ func (data *RoamingComputerWebSecurityOverride) fromBody(ctx context.Context, it
 		}
 	}
 
-	data.EnabledOriginIds = roamingComputerWebSecurityOverrideList(data.EnabledOriginIds, enabled)
-	data.DisabledOriginIds = roamingComputerWebSecurityOverrideList(data.DisabledOriginIds, disabled)
+	data.EnabledOriginIds = roamingComputerWebSecurityOverrideSet(data.EnabledOriginIds, enabled)
+	data.DisabledOriginIds = roamingComputerWebSecurityOverrideSet(data.DisabledOriginIds, disabled)
 }
 
-// roamingComputerWebSecurityOverrideList returns a list of the values, a null list is kept if there are no values.
-func roamingComputerWebSecurityOverrideList(current types.List, values []attr.Value) types.List {
+// roamingComputerWebSecurityOverrideSet returns a set of the values, a null set is kept if there are no values.
+func roamingComputerWebSecurityOverrideSet(current types.Set, values []attr.Value) types.Set {
 	if len(values) == 0 && current.IsNull() {
 		return current
 	}
 	if values == nil {
 		values = []attr.Value{}
 	}
-	return types.ListValueMust(types.Int64Type, values)
+	return types.SetValueMust(types.Int64Type, values)
 }
 
 // roamingComputerWebSecurityOverrideBatches splits the origin IDs into chunks accepted by the API.

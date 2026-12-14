@@ -1,13 +1,13 @@
 # Manual resource
 # -> adjustBody() - insert empty `applicationIds` if not configured
-# Manual data source
-# Read() - single Get() instead of GetAll(), items read from `results`,
-#          object always retrieved by ID after the name lookup
-# APIBEHAVIOUR: no pagination, list response is {"count": N, "results": [...]}
-# APIBEHAVIOUR: `applicationIds` must always be present in the request, even if empty
+# APIBEHAVIOUR: the list items have no details, the data source reads the list by ID after the name lookup (`data_source_query_read_by_id`)
 ---
 name: Application List
 rest_endpoint: /policies/v2/applicationLists
+paginator:
+  type: KeyedNoPagination
+  items_path: results
+data_source_query_read_by_id: true
 doc_category: Resources
 resource_id_model_name: applicationListId
 adjust_body: true

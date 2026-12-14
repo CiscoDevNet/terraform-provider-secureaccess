@@ -1,11 +1,11 @@
-# APIBEHAVIOUR: cursor/limit pagination, needs CursorLimitKeyedPagination for /deployments/v2/ztna/ in go-secureaccess
 # -> adjustBody() (`rev` from state is sent in the PUT body, API rejects updates with a stale revision with 409)
 ---
 name: ZTA Network Location
 rest_endpoint: /deployments/v2/ztna/networkLocations
+paginator:
+  type: CursorLimitKeyedPagination
 doc_category: Connect
 adjust_body: true
-skip_test: true # Public API not available yet
 resource_id_model_name: networkLocationId
 attributes:
   - model_name: networkLocationName
@@ -17,11 +17,16 @@ attributes:
     string_max_length: 64
     example: my zta network location
     data_source_query: true
+  - model_name: rev
+    tf_name: revision
+    type: Int64
+    computed: true
+    description: Revision of the configuration.
   - model_name: egressCriteria
-    tf_name: egress_criteria
+    tf_name: egress_addresses
     type: Set
     mandatory: true
-    description: Egress criteria evaluated against the source IP observed by Secure Access cloud.
+    description: Public IP addresses that your network uses to communicate with the internet.
     min_list: 1
     attributes:
       - model_name: sourceType
@@ -36,7 +41,8 @@ attributes:
         type: String
         description: Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.
         string_patterns: ["^[^-]+$"]
-        example: 203.0.113.10
+        minimum_test_value: '"203.0.113.1"'
+        example: 203.0.113.0/24
       - model_name: networkObjectId
         tf_name: network_object_id
         type: String
@@ -52,9 +58,9 @@ attributes:
         exclude_example: true
         exclude_test: true
   - model_name: egressExclusionCriteria
-    tf_name: egress_exclusion_criteria
+    tf_name: egress_exclusions
     type: Set
-    description: Egress criteria that exclude matching source IPs from the Network Location.
+    description: IP addresses to exclude from egress IP matching.
     min_list: 1
     attributes:
       - model_name: sourceType
@@ -87,9 +93,9 @@ attributes:
         exclude_example: true
         exclude_test: true
   - model_name: privateSubnetCriteria
-    tf_name: private_subnet_criteria
+    tf_name: private_subnet_addresses
     type: Set
-    description: Private or internal subnet criteria.
+    description: Private subnet addresses assigned to devices on your corporate network.
     min_list: 1
     attributes:
       - model_name: sourceType
@@ -121,8 +127,3 @@ attributes:
         example: "58144"
         exclude_example: true
         exclude_test: true
-  - model_name: rev
-    tf_name: revision
-    type: Int64
-    computed: true
-    description: Revision of the configuration.

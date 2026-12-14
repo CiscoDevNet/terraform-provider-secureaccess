@@ -1,14 +1,16 @@
 # Manual resource
-# APIBEHAVIOUR: cursor/limit pagination, needs CursorLimitKeyedPagination for /deployments/v2/ztna/ in go-secureaccess
 # APIBEHAVIOUR: mappings are changed with PATCH add/remove operations, there is no POST/PUT/DELETE
 # -> Create() / Update() (GET all current mappings and revision, PATCH add/remove operations to match the plan, see setMappings())
 #    API rejects adding an already mapped or removing a not mapped trusted network (400), the whole PATCH is then rejected
 # -> Delete() (PATCH remove operations for the trusted networks in state, with the revision from state)
-# -> Read() (GetAll for the items, `rev` is read separately from a single page, as GetAll does not return it)
+# -> Read() (GetAllWithPaginator() with getPaginator() for the items, `rev` is read separately from a single page, as the merged pages do not include it)
 # -> ImportState() (import ID is the profile ID)
 ---
 name: ZTA Profile Internet Access Trusted Network Mappings
 rest_endpoint: /deployments/v2/ztna/profiles/%v/internetSteering/trustedNetworkMappings
+paginator:
+  type: CursorLimitKeyedPagination
+  items_path: items
 doc_category: Connect
 no_data_source: true
 skip_minimum_test: true

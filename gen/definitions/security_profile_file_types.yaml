@@ -1,0 +1,42 @@
+# Manual data source
+# Read() - reads the hardcoded Security Profile File Types, warns about names in `items` not found, as fromBody() drops them silently
+# This data source returns hardcoded values
+# Manual model
+# securityProfileFileTypesStatic - hardcoded id/name/group of the Security Profile File Types: 112 File Types in 9 File Type Groups (ids 16 to 127), taken from the file type catalog of the Web UI
+# securityProfileFileTypesStaticBody() - returns securityProfileFileTypesStatic as a JSON list of the File Types with the name of their File Type Group
+# APIBEHAVIOUR: these are the ids of the Web UI File Type Blocking of a Security Profile, they are not the ids of `secureaccess_dlp_file_types` (zip is 36 here)
+---
+name: Security Profile File Types
+rest_endpoint: NOT_AVAILABLE
+doc_category: Secure
+no_resource: true
+no_import: true
+no_id: true
+is_bulk: true
+ds_description: >-
+  This resource reads Security Profile File Types, the file types that a Security Profile can block (Web UI Security and Acceptable Use Controls, File Type Blocking).\n
+  If `items` is empty, all Security Profile File Types are returned, otherwise only the listed ones.\n
+attributes:
+  - tf_name: items
+    type: Map
+    description: >-
+      Map of Security Profile File Types. The key of the map is the name of the individual Security Profile File Type, which is its file extension.
+    map_key_example: avi
+    map_key_model_name: name
+    attributes:
+      - model_name: id
+        type: Int64
+        resource_id: true
+        description: ID of the Security Profile File Type.
+        exclude_example: true
+        exclude_test: true
+      - model_name: groupId
+        tf_name: group_id
+        type: Int64
+        description: ID of the File Type Group the Security Profile File Type belongs to.
+        computed: true
+      - model_name: groupName
+        tf_name: group
+        type: String
+        description: Name of the File Type Group the Security Profile File Type belongs to, for example `Executables`.
+        computed: true

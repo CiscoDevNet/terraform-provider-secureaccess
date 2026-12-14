@@ -25,6 +25,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -37,8 +38,7 @@ type ApplicationCategories struct {
 }
 
 type ApplicationCategoriesItems struct {
-	Id   types.String `tfsdk:"id"`
-	Type types.String `tfsdk:"type"`
+	Id types.String `tfsdk:"id"`
 }
 
 // End of section. //template:end types
@@ -47,6 +47,14 @@ type ApplicationCategoriesItems struct {
 
 func (data ApplicationCategories) getPath() string {
 	return "/policies/v2/applicationCategories?optionalFields=[\"applicationsCount\"]"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorApplicationCategories = secureaccess.NewPageLimitListPagination()
+
+func (data ApplicationCategories) getPaginator() secureaccess.Paginator {
+	return paginatorApplicationCategories
 }
 
 // End of section. //template:end getPath
@@ -80,11 +88,6 @@ func (data *ApplicationCategories) fromBody(ctx context.Context, res gjson.Resul
 			data.Id = types.StringValue(value.String())
 		} else {
 			data.Id = types.StringNull()
-		}
-		if value := res.Get("type"); value.Exists() {
-			data.Type = types.StringValue(value.String())
-		} else {
-			data.Type = types.StringNull()
 		}
 		(*parent).Items[k] = data
 	}

@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -46,6 +47,14 @@ type InternalNetwork struct {
 
 func (data InternalNetwork) getPath() string {
 	return "/deployments/v2/internalnetworks"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorInternalNetwork = secureaccess.NewPageLimitListPagination()
+
+func (data InternalNetwork) getPaginator() secureaccess.Paginator {
+	return paginatorInternalNetwork
 }
 
 // End of section. //template:end getPath

@@ -28,6 +28,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -55,6 +56,14 @@ type ZTAProfileInternetAccessExceptionsExceptions struct {
 
 func (data ZTAProfileInternetAccessExceptions) getPath() string {
 	return fmt.Sprintf("/deployments/v2/ztna/profiles/%v/internetSteering/exclusions", url.QueryEscape(data.ZtaProfileId.ValueString()))
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorZTAProfileInternetAccessExceptions = secureaccess.NewCursorLimitKeyedPagination(secureaccess.WithItemsPath("items"))
+
+func (data ZTAProfileInternetAccessExceptions) getPaginator() secureaccess.Paginator {
+	return paginatorZTAProfileInternetAccessExceptions
 }
 
 // End of section. //template:end getPath

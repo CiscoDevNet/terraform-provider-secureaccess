@@ -4,6 +4,10 @@
 ---
 name: Service Object Group
 rest_endpoint: /policies/v2/objects/serviceObjectGroups
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: results
+  total_path: count
 adjust_body: true
 doc_category: Resources
 delay_on_delete: 4
@@ -65,7 +69,7 @@ attributes:
       example: TCP
       minimum_test_value: '"UDP"'
     - model_name: ports
-      type: List
+      type: Set
       element_type: String
       description: List of ports or port ranges of the Service Object.
       example: "8443"

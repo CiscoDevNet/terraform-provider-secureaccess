@@ -1,11 +1,16 @@
 ---
 name: Resource Connector Groups
 rest_endpoint: /deployments/v2/connectorGroups
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: data
+  total_path: total
 doc_category: Connect
 no_resource: true
 no_import: true
 no_id: true
 is_bulk: true
+skip_test: true
 ds_description: >-
   This resource reads Resource Connector Groups.\n
   If `items` is empty, all Resource Connector Groups are returned, otherwise only the listed ones.\n

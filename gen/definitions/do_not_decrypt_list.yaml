@@ -1,0 +1,148 @@
+# Names of the attributes (the sketch of the review): the `comment` of a destination is `description`, `decryptExceptionCategories` is `content_categories` and its `categoryId` is `id`, the `applicationId` of an application is `id` and its `applicationName` is `name`. The API names are the `model_name`s.
+# Manual resource: Create(), Read(), Update(), ModifyPlan() and ValidateConfig() are hand-written, the schema, toBody(), fromBody() and fromBodyPartial() are generated
+# Data source: Read() is hand-written, a list is found by `id` or by `name`, the object is taken from the list response if it is complete (see doNotDecryptListIsComplete(), it is retrieved by its id otherwise), the schema and fromBody() are generated
+# -> adjustBody(): `destinations` is required on create, also if there are none. The content categories (`decryptExceptionCategories`) and the applications are written as a list of ids, while the generated body has objects
+# -> Create(): at most 500 destinations are accepted on create, the rest is added with updates
+# -> Read(): the destinations are read from the destination list `exceptiondomainlistId` with destinationListReadDestinations() and put into the body as `destinations` before fromBody() and fromBodyPartial(), like the destination list does, the same in the data source.
+#    A `comment` that is null or empty is dropped from them first: the configuration cannot hold an empty comment and the generated fromBody() would read a null as an empty string (how the API returns a missing comment is not known)
+#    The applications are read from the exception application list `exceptionapplicationlistId` (GET /policies/v2/exceptionApplicationLists/{id}/applications, paged by doNotDecryptListReadApplicationItems() with the page size of 1000, the paginator of the client asks for 100 and would need ten times as many requests) and put into the body as `applications` the same way, with their `applicationId` and `applicationName`.
+#    A list without an exception application list (its id is missing, null or 0, see below) is read as one without applications if its `totalApplications` is 0, otherwise it is an error. An application that is listed twice, or without a numeric `applicationId`, is an error. The `action` of an application is not looked at.
+# -> Create(), Update(): at the end the object, the destination list and the exception application list are read again, to fill the `id` of every destination and the `name` of every application (the PUT and POST answers have neither)
+# -> Update(): PUT takes `add*`/`remove*` lists instead of full lists, Update() builds them from state vs. plan (applications and categories can only be added, see below; destinations are added and removed, CIDR blocks too)
+# -> ModifyPlan(): warns about a plan that removes applications or categories, Update() refuses it, the API cannot do it
+# -> ValidateConfig(): a destination that is listed more than once is rejected, a set cannot express that (the same destination with two comments)
+# `string_patterns` of `destination` reject empty values, whitespace, uppercase letters, URLs, a trailing dot and malformed IPv4 addresses or CIDR blocks and /32 blocks (the API stores a /32 block as the plain address, which would plan a change on every refresh: observed on int on 2026-11-30, `10.9.9.9/32` came back as `10.9.9.9`)
+# APIBEHAVIOUR: GET returns neither destinations nor applications (only the totals): the destinations are read from the destination list `exceptiondomainlistId`, the applications from /policies/v2/exceptionApplicationLists/{exceptionapplicationlistId}/applications (paged, limit at most 1000)
+# APIBEHAVIOUR: GET returns `decryptExceptionCategories` as `{categoryId, name}`, create takes a list of ids and update `addDecryptExceptionCategories`: adjustBody() turns the objects into ids
+# APIBEHAVIOUR: the ids of the content categories are the `legacyid` of the content_categories data source, not its `id`
+# APIBEHAVIOUR: adding an existing destination updates its comment. Domain names are stored in lowercase, URLs are rejected
+# APIBEHAVIOUR: applications and categories can only be added: PUT rejects `removeApplications` and `removeDecryptExceptionCategories` with 400 (observed on int)
+# -> ModifyPlan() warns about a plan that removes them, Update() refuses it with an error before it sends anything
+---
+name: Do Not Decrypt List
+rest_endpoint: /policies/v2/doNotDecryptLists
+paginator:
+  type: OffsetLimitListPagination
+doc_category: Resources
+adjust_body: true
+ds_description: >-
+  This data source reads a Do Not Decrypt List, found by its `id` or by its `name`. Its destinations and applications are read from the lists behind it.
+res_description: >-
+  This resource manages a Do Not Decrypt List. **Applications and content categories can only be added to an existing list, never removed:
+  the update request of the API rejects it.** A configuration that removes one of them shows a warning in the plan and is rejected on apply.
+  The destinations are read from the destination list behind it, the applications from the exception application list behind it.
+  Only the destinations, applications and content categories of the configuration are managed: one that is removed outside of Terraform
+  is detected, one that is added outside of it is not. `terraform import` reads all applications and content categories of the list,
+  so the configuration of an imported list has to contain all of them, as they cannot be removed.
+attributes:
+  - model_name: name
+    type: String
+    mandatory: true
+    description: Name of the Do Not Decrypt List.
+    example: my_do_not_decrypt_list
+    data_source_query: true
+    string_max_length: 1024
+  - model_name: destinations
+    type: Set
+    description: Destinations that are excluded from decryption, domain names (in lowercase), IPv4 addresses or CIDR blocks. URLs are not supported. Large lists are split into multiple requests automatically.
+    ds_description: Destinations that are excluded from decryption, domain names, IPv4 addresses or CIDR blocks.
+    attributes:
+      - model_name: id
+        type: Int64
+        description: Unique identifier for the destination.
+        computed: true
+        computed_refresh_value: true
+        exclude_example: true
+        exclude_test: true
+      - model_name: destination
+        type: String
+        description: The destination value, a domain name in lowercase, an IPv4 address or an IPv4 CIDR block. URLs, whitespace and a trailing dot are not allowed. A block of one address (`/32`) is written as the plain address, which is how the API stores it.
+        example: example.com
+        id: true
+        mandatory: true
+        string_patterns:
+          - '^[^\s\v\p{Z}\x{85}]+$'
+          - '^\P{Lu}+$'
+          - '^[^/]+$|^[0-9.]+/[0-9]{1,2}$'
+          - '[^.]$'
+          - '[^0-9./]|^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:/(?:3[01]|[12]?[0-9]))?$'
+      - model_name: comment
+        tf_name: description
+        type: String
+        description: Description of the destination. The API calls it a comment.
+        example: This is a description of the destination.
+        string_min_length: 1
+        string_max_length: 255
+  - model_name: applications
+    type: Set
+    description: Applications that are excluded from decryption. They can be added to an existing list, but not removed.
+    ds_description: Applications that are excluded from decryption.
+    exclude_test: true
+    attributes:
+      - model_name: applicationId
+        tf_name: id
+        type: Int64
+        description: ID of the application, the `id` of an item of the `secureaccess_applications` data source whose `type` is `AVC`, converted with `tonumber()`, for example `tonumber(data.secureaccess_applications.example.items[\"Slack\"].id)` for the application that is called Slack. The ids of the other types are not unique.
+        ds_description: ID of the application.
+        example: 986307
+        id: true
+        mandatory: true
+      - model_name: applicationName
+        tf_name: name
+        type: String
+        description: Name of the application.
+        computed: true
+        computed_refresh_value: true
+        exclude_example: true
+        exclude_test: true
+  - model_name: decryptExceptionCategories
+    tf_name: content_categories
+    type: Set
+    description: Content categories that are excluded from decryption. They can be added to an existing list, but not removed.
+    ds_description: Content categories that are excluded from decryption.
+    attributes:
+      - model_name: categoryId
+        tf_name: id
+        type: Int64
+        description: ID of the content category, for example 72 for Academic Fraud. It is the `legacyid` of the `secureaccess_content_categories` data source, not its `id`.
+        example: 72
+        test_value: data.secureaccess_content_categories.test.items["Adult"].legacyid
+        id: true
+        mandatory: true
+      - model_name: name
+        type: String
+        description: Name of the content category.
+        computed: true
+        computed_refresh_value: true
+        exclude_example: true
+        exclude_test: true
+  # RO
+  - model_name: isDefault
+    type: Bool
+    description: Specifies whether this is the default Do Not Decrypt List.
+    computed: true
+    exclude_test: true
+  - model_name: totalDomains
+    type: Int64
+    description: Number of domains in the Do Not Decrypt List.
+    computed: true
+    computed_refresh_value: true
+    exclude_test: true
+  - model_name: totalIps
+    type: Int64
+    description: Number of IP addresses in the Do Not Decrypt List.
+    computed: true
+    computed_refresh_value: true
+    exclude_test: true
+  - model_name: totalApplications
+    type: Int64
+    description: Number of applications in the Do Not Decrypt List.
+    computed: true
+    computed_refresh_value: true
+    exclude_test: true
+test_prerequisites: |-
+  data "secureaccess_content_categories" "test" {
+      items = {
+          "Adult" = {}
+      }
+  }

@@ -38,7 +38,7 @@ data "secureaccess_service_object_group" "example" {
 
 Read-Only:
 
-- `ports` (List of String) List of ports or port ranges of the Service Object.
+- `ports` (Set of String) List of ports or port ranges of the Service Object.
 - `protocol` (String) Protocol of the Service Object.
 
 

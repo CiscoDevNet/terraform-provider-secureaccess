@@ -15,19 +15,19 @@ This resource manages a ZTA Network Location.
 ```terraform
 resource "secureaccess_zta_network_location" "example" {
   name = "my zta network location"
-  egress_criteria = [
+  egress_addresses = [
     {
       source_type    = "manual"
-      manual_address = "203.0.113.10"
+      manual_address = "203.0.113.0/24"
     }
   ]
-  egress_exclusion_criteria = [
+  egress_exclusions = [
     {
       source_type    = "manual"
       manual_address = "203.0.113.200"
     }
   ]
-  private_subnet_criteria = [
+  private_subnet_addresses = [
     {
       source_type    = "manual"
       manual_address = "10.10.0.0/16"
@@ -41,21 +41,21 @@ resource "secureaccess_zta_network_location" "example" {
 
 ### Required
 
-- `egress_criteria` (Attributes Set) Egress criteria evaluated against the source IP observed by Secure Access cloud. (see [below for nested schema](#nestedatt--egress_criteria))
+- `egress_addresses` (Attributes Set) Public IP addresses that your network uses to communicate with the internet. (see [below for nested schema](#nestedatt--egress_addresses))
 - `name` (String) Name of the Network Location. Must be unique within the organization. Must be alphanumeric or space.
 
 ### Optional
 
-- `egress_exclusion_criteria` (Attributes Set) Egress criteria that exclude matching source IPs from the Network Location. (see [below for nested schema](#nestedatt--egress_exclusion_criteria))
-- `private_subnet_criteria` (Attributes Set) Private or internal subnet criteria. (see [below for nested schema](#nestedatt--private_subnet_criteria))
+- `egress_exclusions` (Attributes Set) IP addresses to exclude from egress IP matching. (see [below for nested schema](#nestedatt--egress_exclusions))
+- `private_subnet_addresses` (Attributes Set) Private subnet addresses assigned to devices on your corporate network. (see [below for nested schema](#nestedatt--private_subnet_addresses))
 
 ### Read-Only
 
 - `id` (String) Id of the object
 - `revision` (Number) Revision of the configuration.
 
-<a id="nestedatt--egress_criteria"></a>
-### Nested Schema for `egress_criteria`
+<a id="nestedatt--egress_addresses"></a>
+### Nested Schema for `egress_addresses`
 
 Required:
 
@@ -69,8 +69,8 @@ Optional:
 - `network_object_id` (String) ID of the Network Object. Required when `source_type` is `networkObject`.
 
 
-<a id="nestedatt--egress_exclusion_criteria"></a>
-### Nested Schema for `egress_exclusion_criteria`
+<a id="nestedatt--egress_exclusions"></a>
+### Nested Schema for `egress_exclusions`
 
 Required:
 
@@ -84,8 +84,8 @@ Optional:
 - `network_object_id` (String) ID of the Network Object. Required when `source_type` is `networkObject`.
 
 
-<a id="nestedatt--private_subnet_criteria"></a>
-### Nested Schema for `private_subnet_criteria`
+<a id="nestedatt--private_subnet_addresses"></a>
+### Nested Schema for `private_subnet_addresses`
 
 Required:
 

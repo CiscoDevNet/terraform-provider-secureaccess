@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -46,6 +47,14 @@ type Site struct {
 
 func (data Site) getPath() string {
 	return "/deployments/v2/sites"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorSite = secureaccess.NewPageLimitListPagination()
+
+func (data Site) getPaginator() secureaccess.Paginator {
+	return paginatorSite
 }
 
 // End of section. //template:end getPath

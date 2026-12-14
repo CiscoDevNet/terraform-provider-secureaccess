@@ -1,10 +1,16 @@
 # Manual resource
 # Create(), Update(), Delete()
 # Manual data source
-# Read()
+# Read() - lookup by `instance_id` with the server-side `filters={"InstanceId": ...}` query of getResourceConnectorByInstanceId(),
+#          exactly one match required, as the Resource Connector list cannot be searched by a generated `data_source_query`
+#        - read by `id` otherwise
 ---
 name: Resource Connector
 rest_endpoint: /deployments/v2/connectorAgents
+# paginator:
+#   type: OffsetLimitKeyedPagination
+#   items_path: data
+#   total_path: total
 doc_category: Connect
 res_description: >-
   This resource manages a Resource Connector, which is previously registered with Cisco Secure Access outside of Terraform.\n

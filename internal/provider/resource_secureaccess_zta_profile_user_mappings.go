@@ -248,7 +248,7 @@ func (r *ZTAProfileUserMappingsResource) ImportState(ctx context.Context, req re
 // The result has the shape of a single page response: {"items": [...], "rev": ...}.
 func (r *ZTAProfileUserMappingsResource) getMappings(ctx context.Context, data ZTAProfileUserMappings) (gjson.Result, error) {
 	// Client handles pagination and returns all items merged into a single list
-	items, err := r.client.GetAll(ctx, data.getPath())
+	items, err := r.client.GetAllWithPaginator(ctx, data.getPath(), data.getPaginator())
 	if err != nil {
 		return gjson.Result{}, fmt.Errorf("%w, %s", err, items.String())
 	}

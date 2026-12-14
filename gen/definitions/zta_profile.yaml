@@ -1,4 +1,3 @@
-# APIBEHAVIOUR: cursor/limit pagination, needs CursorLimitKeyedPagination for /deployments/v2/ztna/ in go-secureaccess
 # -> adjustBody() (`rev` from state is sent in the PUT body, API rejects updates with a stale revision with 409)
 # Mutex for ZTA profile modifications
 # -> Create() (name `Default ZTA Profile` uses the fixed ID `default-profile`, reads the current revision, and updates it with PUT instead of POST)
@@ -10,6 +9,9 @@
 ---
 name: ZTA Profile
 rest_endpoint: /deployments/v2/ztna/profiles
+paginator:
+  type: CursorLimitKeyedPagination
+  items_path: items
 doc_category: Connect
 adjust_body: true
 resource_id_model_name: profileId
@@ -101,7 +103,7 @@ attributes:
     description: IDs of the Network Locations associated with the ZTA Profile.
     max_list: 50
     example: 8f0831d9-02e2-4c2d-9f71-47874e9465f7
-    #test_value: "[secureaccess_zta_network_location.test.id]"
+    test_value: "[secureaccess_zta_network_location.test.id]"
     exclude_test: true
 
   # Secure Private Access - DNS Steering
@@ -182,13 +184,13 @@ attributes:
   #   description: Whether AI Gateway support is enabled for the ZTA Profile.
   #   example: false
 
-# test_prerequisites: |-
-#   resource "secureaccess_zta_network_location" "test" {
-#     name = "my_ztna_profile"
-#     egress_criteria = [
-#       {
-#         source_type = "manual"
-#         address     = "203.0.113.10"
-#       }
-#     ]
-#   }
+test_prerequisites: |-
+  resource "secureaccess_zta_network_location" "test" {
+    name = "my ztna profile"
+    egress_addresses = [
+      {
+        source_type    = "manual"
+        manual_address = "10.0.113.10"
+      }
+    ]
+  }

@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -32,8 +33,6 @@ import (
 type NotificationPage struct {
 	Id                 types.String `tfsdk:"id"`
 	Name               types.String `tfsdk:"name"`
-	IsDefault          types.Bool   `tfsdk:"is_default"`
-	IsSwgDefault       types.Bool   `tfsdk:"is_swg_default"`
 	ContactForm        types.Bool   `tfsdk:"contact_form"`
 	ShowDiagnosticInfo types.Bool   `tfsdk:"show_diagnostic_info"`
 }
@@ -44,6 +43,14 @@ type NotificationPage struct {
 
 func (data NotificationPage) getPath() string {
 	return "/policies/v2/landerSettings"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorNotificationPage = secureaccess.NewListNoPagination()
+
+func (data NotificationPage) getPaginator() secureaccess.Paginator {
+	return paginatorNotificationPage
 }
 
 // End of section. //template:end getPath
@@ -59,16 +66,6 @@ func (data *NotificationPage) fromBody(ctx context.Context, res gjson.Result) {
 		data.Name = types.StringValue(value.String())
 	} else {
 		data.Name = types.StringNull()
-	}
-	if value := res.Get("isDefault"); value.Exists() {
-		data.IsDefault = types.BoolValue(value.Bool())
-	} else {
-		data.IsDefault = types.BoolNull()
-	}
-	if value := res.Get("isSwgDefault"); value.Exists() {
-		data.IsSwgDefault = types.BoolValue(value.Bool())
-	} else {
-		data.IsSwgDefault = types.BoolNull()
 	}
 	if value := res.Get("contactForm"); value.Exists() {
 		data.ContactForm = types.BoolValue(value.Bool())

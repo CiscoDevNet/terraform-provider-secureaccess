@@ -1,12 +1,8 @@
-# Data source only, fully generated: a Tenant Control is found by its `id` or by its `name`
-# APIBEHAVIOUR: the fields are in snake_case (`is_default`, `is_legacy`, `org_id`, ...)
-# APIBEHAVIOUR: the list ignores `page` (page 2 with a limit of one returned the only item again) and accepts `limit=1000&offset=0` (observed with one item on the int environment)
-# The list is read with the default paginator of the client (offset/limit 1000), a response shorter than a page ends it
-# APIBEHAVIOUR: GET by id returns the same fields as a list item, so a lookup by `id` and by `name` fills the same attributes
-# Not exposed: `restrictions` (an empty array on the int environment, so the elements are not known), `org_id`, `created_at` and `modified_at`
 ---
 name: Tenant Control
 rest_endpoint: /policies/v2/enterpriseApplications
+paginator:
+  type: ListNoPagination
 doc_category: Secure
 no_resource: true
 no_import: true
@@ -16,7 +12,7 @@ attributes:
     type: String
     description: Name of the Tenant Control.
     data_source_query: true
-    example: My Tenant Control
+    example: Global Tenant Controls
   - model_name: is_default
     type: Bool
     description: Specifies whether the Tenant Control is the default one.

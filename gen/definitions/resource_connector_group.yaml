@@ -4,6 +4,10 @@
 # - Create sends an immediate PATCH for resourceIds, as the field is ignored by POST.
 name: Resource Connector Group
 rest_endpoint: /deployments/v2/connectorGroups
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: data
+  total_path: total
 doc_category: Connect
 skip_minimum_test: true
 attributes:

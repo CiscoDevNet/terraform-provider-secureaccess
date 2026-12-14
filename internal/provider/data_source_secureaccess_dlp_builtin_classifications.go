@@ -105,7 +105,7 @@ func (d *DLPBuiltinClassificationsDataSource) Read(ctx context.Context, req data
 
 	urlPath := config.getPath()
 	// Client handles pagination and returns all items merged into a single list
-	res, err := d.client.GetAll(ctx, urlPath, reqMods...)
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return

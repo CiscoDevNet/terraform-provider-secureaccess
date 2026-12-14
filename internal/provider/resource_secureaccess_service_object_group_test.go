@@ -34,7 +34,7 @@ func TestAccSecureAccessServiceObjectGroup(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "name", "my_service_object_group"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "description", "This is my service object group."))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "literals.0.protocol", "TCP"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "literals.0.ports.0", "8443"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_service_object_group.test", "literals.0.ports.*", "8443"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {

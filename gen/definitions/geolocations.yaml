@@ -1,12 +1,14 @@
 # Manual data source
-# Read() - single Get() instead of GetAll(), countries flattened from `results[].countries[]`
+# Read() - countries flattened from `results[].countries[]`
 #        - `continentName` of the parent continent copied into each country
 #        - duplicate country names (case-insensitive) raise a warning, first country is kept
 #        - warns about names in `items` not found, as fromBody() drops them silently
-# APIBEHAVIOUR: no pagination, single request returns all continents with their countries
 ---
 name: Geolocations
 rest_endpoint: /policies/v2/geolocations
+# paginator:
+#   type: KeyedNoPagination
+#   items_path: results
 doc_category: Resources
 no_resource: true
 no_import: true

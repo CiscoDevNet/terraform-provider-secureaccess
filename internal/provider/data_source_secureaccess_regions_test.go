@@ -17,82 +17,73 @@
 
 package provider
 
-// Manual test: the generator does not create tests for data sources without a resource (no_resource: true)
-
+// Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-// The regions of an organization are not known in advance, so the test takes the name of one of them from the data source that
-// reads all of them and reads that one region on its own.
+// End of section. //template:end imports
+
+// Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSource
+
+// Step 1 reads all Regions and expects at least one, step 2 reads only the example item
 func TestAccDataSourceSecureAccessRegions(t *testing.T) {
-	const all, one = "data.secureaccess_regions.all", "data.secureaccess_regions.one"
-
-	// every region in `items` has a region, a description and a continent
-	complete := func(name string) resource.TestCheckFunc {
-		return func(s *terraform.State) error {
-			rs, ok := s.RootModule().Resources[name]
-			if !ok {
-				return fmt.Errorf("%s not found in the state", name)
-			}
-			keys := regexp.MustCompile(`^items\.(.+)\.region$`)
-			found := 0
-			for attribute := range rs.Primary.Attributes {
-				match := keys.FindStringSubmatch(attribute)
-				if match == nil {
-					continue
-				}
-				found++
-				for _, field := range []string{"region", "description", "continent"} {
-					if value := rs.Primary.Attributes["items."+match[1]+"."+field]; value == "" {
-						return fmt.Errorf("%s: items[%q].%s is empty", name, match[1], field)
-					}
-				}
-			}
-			if found == 0 {
-				return fmt.Errorf("%s: no region in items", name)
-			}
-			return nil
+	var checks []resource.TestCheckFunc
+	checks = append(checks, resource.TestCheckResourceAttrWith("data.secureaccess_regions.test", "items.%", func(value string) error {
+		if n, err := strconv.Atoi(value); err != nil || n < 1 {
+			return fmt.Errorf("expected at least one item, got %q", value)
 		}
-	}
-
+		return nil
+	}))
+	var checksOne []resource.TestCheckFunc
+	checksOne = append(checksOne, resource.TestCheckResourceAttr("data.secureaccess_regions.one", "items.%", "1"))
+	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_regions.one", "items.US (Virginia).region"))
+	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_regions.one", "items.US (Virginia).description"))
+	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_regions.one", "items.US (Virginia).continent"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDataSourceSecureAccessRegionsConfig(),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrWith(all, "items.%", func(value string) error {
-						if n, err := strconv.Atoi(value); err != nil || n < 1 {
-							return fmt.Errorf("expected at least one region, got %q", value)
-						}
-						return nil
-					}),
-					complete(all),
-					resource.TestCheckResourceAttr(one, "items.%", "1"),
-					complete(one),
-				),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+			{
+				Config: testAccDataSourceSecureAccessRegionsOneConfig(),
+				Check:  resource.ComposeTestCheckFunc(checksOne...),
 			},
 		},
 	})
 }
 
-func testAccDataSourceSecureAccessRegionsConfig() string {
-	return `
-		data "secureaccess_regions" "all" {
-		}
+// End of section. //template:end testAccDataSource
 
-		data "secureaccess_regions" "one" {
-		  items = {
-		    (keys(data.secureaccess_regions.all.items)[0]) = {}
-		  }
+// Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
+// End of section. //template:end testPrerequisites
+
+// Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig
+
+func testAccDataSourceSecureAccessRegionsConfig() string {
+	config := `
+		data "secureaccess_regions" "test" {
 		}
 	`
+	return config
 }
+
+func testAccDataSourceSecureAccessRegionsOneConfig() string {
+	config := `
+		data "secureaccess_regions" "one" {
+			items = {
+				"US (Virginia)" = {}
+			}
+		}
+	`
+	return config
+}
+
+// End of section. //template:end testAccDataSourceConfig

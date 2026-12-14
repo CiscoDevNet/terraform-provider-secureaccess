@@ -17,7 +17,7 @@ This resource reads Content Category Lists.
 ```terraform
 data "secureaccess_content_category_lists" "example" {
   items = {
-    "My Content Category List" = {
+    "Default Web Settings" = {
     }
   }
 }
@@ -36,5 +36,4 @@ data "secureaccess_content_category_lists" "example" {
 Read-Only:
 
 - `id` (String) ID of the Content Category List.
-- `is_default` (Boolean) Specifies whether the Content Category List is the default one.
 - `type` (String) Type of the Content Category List.

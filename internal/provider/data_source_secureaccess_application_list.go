@@ -108,6 +108,8 @@ func (d *ApplicationListDataSource) Configure(_ context.Context, req datasource.
 
 // End of section. //template:end model
 
+// Section below is generated&owned by "gen/generator.go". //template:begin read
+
 func (d *ApplicationListDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config ApplicationList
 
@@ -123,15 +125,15 @@ func (d *ApplicationListDataSource) Read(ctx context.Context, req datasource.Rea
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", config.Id.String()))
 
+	// Object found by a query attribute is retrieved again by ID, as the list does not include all attributes
+	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
-		// Endpoint is not paginated, a single request returns all items
-		res, err := d.client.Get(ctx, config.getPath(), reqMods...)
+		// Client handles pagination and returns all items merged into a single list
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return
 		}
-		// Items are wrapped in {"count": N, "results": [...]}
-		items := res.Get("results")
 		if !items.IsArray() {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", items.Type))
 			return
@@ -139,6 +141,7 @@ func (d *ApplicationListDataSource) Read(ctx context.Context, req datasource.Rea
 		items.ForEach(func(k, v gjson.Result) bool {
 			if config.Name.ValueString() == v.Get("applicationListName").String() {
 				config.Id = types.StringValue(v.Get("applicationListId").String())
+				res.Result = v
 				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with name '%v', id: %v", config.Id.ValueString(), config.Name.ValueString(), config.Id.ValueString()))
 				return false
 			}
@@ -151,9 +154,9 @@ func (d *ApplicationListDataSource) Read(ctx context.Context, req datasource.Rea
 		}
 	}
 
-	// List items do not carry all attributes, so the object is always retrieved by ID
 	urlPath := config.getPath() + "/" + url.QueryEscape(config.Id.ValueString())
-	res, err := d.client.Get(ctx, urlPath, reqMods...)
+	var err error
+	res, err = d.client.Get(ctx, urlPath, reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return
@@ -166,3 +169,5 @@ func (d *ApplicationListDataSource) Read(ctx context.Context, req datasource.Rea
 	diags = resp.State.Set(ctx, &config)
 	resp.Diagnostics.Append(diags...)
 }
+
+// End of section. //template:end read

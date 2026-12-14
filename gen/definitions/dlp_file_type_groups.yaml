@@ -1,10 +1,9 @@
-# Manual data source
-# Read() - single Get() instead of GetAll(), items read from `fileTypeGroups`
-#        - warns about names in `items` not found, as fromBody() drops them silently
-# APIBEHAVIOUR: no pagination, single request returns all File Types and File Type Groups
 ---
 name: DLP File Type Groups
 rest_endpoint: /policies/v2/dlp/fileTypes
+paginator:
+  type: KeyedNoPagination
+  items_path: fileTypeGroups
 doc_category: Secure
 no_resource: true
 no_import: true

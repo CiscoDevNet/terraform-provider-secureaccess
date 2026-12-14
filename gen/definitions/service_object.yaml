@@ -1,8 +1,13 @@
----
+# -> ValidateConfig() (`ports` must be set when `protocol` is TCP, UDP or ANY, and cannot be set when `protocol` is ICMP.)
+# -> Manual tests in resource_secureaccess_service_object_test.go
 name: Service Object
 rest_endpoint: /policies/v2/objects/serviceObjects
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: results
+  total_path: count
 doc_category: Resources
-delay_on_delete: 4
+delay_on_delete: 6
 attributes:
   - model_name: name
     type: String
@@ -24,8 +29,9 @@ attributes:
     example: TCP
   - model_name: ports
     data_path: ["value"]
-    type: List
+    type: Set
     element_type: String
-    mandatory: true
-    description: List of ports or port ranges of the Service Object.
+    description: Ports or port ranges of the Service Object. Required when `protocol` is TCP, UDP or ANY.
+    ds_description: Ports or port ranges of the Service Object.
     example: "8080"
+    minimum_test_value: '["8443"]'

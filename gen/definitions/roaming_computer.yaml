@@ -1,11 +1,16 @@
 # Manual resource
 # Create(), Update(), Delete()
 # Manual data source
-# Read()
-# APIBEHAVIOUR: page/limit pagination with plain array response, not supported by the client paginators
+# Read() - lookup by `name` with the server-side `name` query parameter of getRoamingComputerByName(),
+#          exactly one exact match required, as the filter may also return partial matches
+#        - ID read from `deviceId`
+#        - read by `id` otherwise
+# APIBEHAVIOUR: page/limit pagination with plain array response, the `name` query parameter filters the list server side
 ---
 name: Roaming Computer
 rest_endpoint: /deployments/v2/roamingcomputers
+# paginator:
+#   type: PageLimitListPagination
 doc_category: Resources
 resource_id_model_name: deviceId
 res_description: >-

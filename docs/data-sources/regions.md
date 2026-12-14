@@ -19,7 +19,7 @@ This data source reads the regions that Secure Access offers for Network Tunnel 
 ```terraform
 data "secureaccess_regions" "example" {
   items = {
-    "US East 1" = {
+    "US (Virginia)" = {
     }
   }
 }

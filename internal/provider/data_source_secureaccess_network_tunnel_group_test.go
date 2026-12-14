@@ -48,6 +48,10 @@ func TestAccDataSourceSecureAccessNetworkTunnelGroup(t *testing.T) {
 				Config: testAccDataSourceSecureAccessNetworkTunnelGroupPrerequisitesConfig + testAccDataSourceSecureAccessNetworkTunnelGroupConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
+			{
+				Config: testAccDataSourceSecureAccessNetworkTunnelGroupPrerequisitesConfig + testAccNamedDataSourceSecureAccessNetworkTunnelGroupConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
 		},
 	})
 }
@@ -80,6 +84,27 @@ func testAccDataSourceSecureAccessNetworkTunnelGroupConfig() string {
 	config += `
 		data "secureaccess_network_tunnel_group" "test" {
 			id = secureaccess_network_tunnel_group.test.id
+		}
+	`
+	return config
+}
+
+func testAccNamedDataSourceSecureAccessNetworkTunnelGroupConfig() string {
+	config := `resource "secureaccess_network_tunnel_group" "test" {` + "\n"
+	config += `	name = "my network tunnel group"` + "\n"
+	config += `	device_type = "ASA"` + "\n"
+	config += `	region = data.secureaccess_regions.test.items["US (Virginia)"].region` + "\n"
+	config += `	backup_region = data.secureaccess_regions.test.items["US (Midwest)"].region` + "\n"
+	config += `	tunnel_id_format_email = "my_prefix"` + "\n"
+	config += `	preshared_key = "t3stingTunn3lNow"` + "\n"
+	config += `	routing_type = "static"` + "\n"
+	config += `	static_network_cidrs = ["192.168.0.0/24"]` + "\n"
+	config += `	ipv6_routing = true` + "\n"
+	config += `}` + "\n"
+
+	config += `
+		data "secureaccess_network_tunnel_group" "test" {
+			name = secureaccess_network_tunnel_group.test.name
 		}
 	`
 	return config

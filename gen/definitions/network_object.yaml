@@ -1,8 +1,12 @@
 ---
 name: Network Object
 rest_endpoint: /policies/v2/objects/networkObjects
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: results
+  total_path: count
 doc_category: Resources
-delay_on_delete: 4
+delay_on_delete: 6
 attributes:
   - model_name: name
     type: String

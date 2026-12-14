@@ -27,6 +27,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -57,7 +58,7 @@ type ServiceObjectGroupServiceObjects struct {
 
 type ServiceObjectGroupLiterals struct {
 	Protocol types.String `tfsdk:"protocol"`
-	Ports    types.List   `tfsdk:"ports"`
+	Ports    types.Set    `tfsdk:"ports"`
 }
 
 // End of section. //template:end types
@@ -66,6 +67,14 @@ type ServiceObjectGroupLiterals struct {
 
 func (data ServiceObjectGroup) getPath() string {
 	return "/policies/v2/objects/serviceObjectGroups"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorServiceObjectGroup = secureaccess.NewOffsetLimitKeyedPagination(secureaccess.WithItemsPath("results"), secureaccess.WithTotalPath("count"))
+
+func (data ServiceObjectGroup) getPaginator() secureaccess.Paginator {
+	return paginatorServiceObjectGroup
 }
 
 // End of section. //template:end getPath
@@ -212,9 +221,9 @@ func (data *ServiceObjectGroup) fromBody(ctx context.Context, res gjson.Result) 
 				data.Protocol = types.StringNull()
 			}
 			if value := res.Get("ports"); value.Exists() {
-				data.Ports = helpers.GetStringList(value.Array())
+				data.Ports = helpers.GetStringSet(value.Array())
 			} else {
-				data.Ports = types.ListNull(types.StringType)
+				data.Ports = types.SetNull(types.StringType)
 			}
 			(*parent).Literals = append((*parent).Literals, data)
 			return true
@@ -382,9 +391,9 @@ func (data *ServiceObjectGroup) fromBodyPartial(ctx context.Context, res gjson.R
 			data.Protocol = types.StringNull()
 		}
 		if value := res.Get("ports"); value.Exists() && !data.Ports.IsNull() {
-			data.Ports = helpers.GetStringList(value.Array())
+			data.Ports = helpers.GetStringSet(value.Array())
 		} else {
-			data.Ports = types.ListNull(types.StringType)
+			data.Ports = types.SetNull(types.StringType)
 		}
 		(*parent).Literals[i] = data
 	}

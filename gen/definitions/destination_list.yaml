@@ -1,10 +1,22 @@
 # Manual resource
 # -> multiple functions
+# Manual data source
+# Read() - lookup by `name` through getPaginator(), followed by a read by ID, as the list items do not include the destinations
+#        - Destination List read by ID, with `data` unwrapped from the response
+#        - destinations read from `/destinationlists/{id}/destinations` by destinationListReadDestinations() and added as `destinations`,
+#          as they are not part of the Destination List response
+# Manual model
+# paginatorDestinationListDestinations - PageLimitKeyedPagination with items in `data` and total in `meta.total`,
+#                                        reading all destinations, as the sub-endpoint has no generated getPaginator()
 # APIBEHAVIOUR: response JSON embeded into additional key ("data")
 # APIBEHAVIOUR: destinations need to be managed separately
 ---
 name: Destination List
 rest_endpoint: /policies/v2/destinationlists
+paginator:
+  type: PageLimitKeyedPagination
+  items_path: data
+  total_path: meta.total
 doc_category: Resources
 attributes:
   # API fixed values, all required by API
@@ -23,6 +35,7 @@ attributes:
     description: Name of the Destination List.
     example: my_destination_list
     mandatory: true
+    data_source_query: true
   - model_name: destinations
     type: Set
     description: List of destinations in the Destination List.

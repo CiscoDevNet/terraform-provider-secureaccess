@@ -26,5 +26,5 @@ resource "secureaccess_roaming_computer_web_security_override" "example" {
 
 ### Optional
 
-- `disabled_origin_ids` (List of Number) Origin IDs of the Roaming Computers with Secure Web Gateway always disabled.
-- `enabled_origin_ids` (List of Number) Origin IDs of the Roaming Computers with Secure Web Gateway always enabled.
+- `disabled_origin_ids` (Set of Number) Origin IDs of the Roaming Computers with Secure Web Gateway always disabled.
+- `enabled_origin_ids` (Set of Number) Origin IDs of the Roaming Computers with Secure Web Gateway always enabled.

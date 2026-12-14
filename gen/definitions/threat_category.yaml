@@ -1,15 +1,14 @@
-# Data source only: a Threat Category is found by its `id` or by its `name`
 # Manual model
 # -> adjustRead() - reads the five options that the API does not return as fields from `categoryBits`: Potentially Harmful Domains, Newly Seen Domains,
 #                   Dynamic DNS, DNS Tunneling VPN and Cryptomining (the `model_name` of these attributes is made up, they are `tf_only`)
-# APIBEHAVIOUR: the route is case sensitive, `/policies/v2/threatCategories` answers 200 and the lowercase spelling answers 404
-# APIBEHAVIOUR: the list ignores `page` and `limit`, GET by id also returns `categories` (a lookup by `name` uses the list item, which has no `categories`)
 # APIBEHAVIOUR: `categoryBits` is a hexadecimal string, bit N is `1 << N` of the whole number, the bit numbers are the ones of the Web UI and every other bit is ignored
 # Only the name and the options of the Web UI are exposed. Not exposed: `bundleTypeId`, `isDefault`, `isSwgDefault`, `superMalware`, `superBotnet` (the Web UI sets both from the options Malware and Command and Control Callbacks),
 #              `suspiciousResponseFiltering`, `ampScan`, `fileInspection`, `ipFiltering`, `malwareUrlProxy`, `urlProxyHttps`, `categories`, `categoryBits`, `organizationId`, `createdAt`, `modifiedAt` and `markedForDeletion`
 ---
 name: Threat Category
 rest_endpoint: /policies/v2/threatCategories
+paginator:
+  type: ListNoPagination
 doc_category: Secure
 no_resource: true
 no_import: true
@@ -18,9 +17,9 @@ ds_description: This data source reads a Threat Category, found by its `id` or b
 attributes:
   - model_name: name
     type: String
-    description: Name of the Threat Category.
+    description: Name of the Threat Category. The one that comes with the system is named `Default Web Settings`, the Web UI shows it as `System Provided`.
     data_source_query: true
-    example: My Threat Category
+    example: Default Web Settings
   - model_name: malwareProtection
     tf_name: malware
     type: Bool

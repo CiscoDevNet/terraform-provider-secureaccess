@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -42,6 +43,14 @@ type TenantControl struct {
 
 func (data TenantControl) getPath() string {
 	return "/policies/v2/enterpriseApplications"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorTenantControl = secureaccess.NewListNoPagination()
+
+func (data TenantControl) getPaginator() secureaccess.Paginator {
+	return paginatorTenantControl
 }
 
 // End of section. //template:end getPath

@@ -1,0 +1,41 @@
+# Manual resource
+# -> adjustBody() - drop `id`
+---
+name: Traffic Steering Bypass Secure Access
+rest_endpoint: /deployments/v2/internaldomains
+paginator:
+  type: PageLimitListPagination
+doc_category: Resources
+adjust_body: true
+attributes:
+  - model_name: domain
+    tf_name: destination
+    type: String
+    description: Destination name.
+    mandatory: true
+    example: example.com
+    data_source_query: true
+  - model_name: description
+    type: String
+    description: Description of the Internal Domain.
+    example: My Internal Domain
+  - model_name: includeAllMobileDevices
+    type: Bool
+    description: Specifies whether all mobile devices are included.
+    example: false
+  - model_name: includeAllVAs
+    tf_name: include_all_virtual_appliances
+    type: Bool
+    description: Specifies whether all virtual appliances are included.
+    example: false
+  - model_name: siteIds
+    type: Set
+    element_type: Int64
+    description: IDs of the associated Sites.
+    example: "123"
+    test_value: "[secureaccess_site.test.id]"
+
+test_prerequisites: |-
+  resource "secureaccess_site" "test" {
+    name = "my_traffic_steering_bypass_sa"
+  }

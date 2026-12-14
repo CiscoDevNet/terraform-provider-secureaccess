@@ -27,6 +27,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -64,6 +65,14 @@ type ResourceConnectorGroupDnsServers struct {
 
 func (data ResourceConnectorGroup) getPath() string {
 	return "/deployments/v2/connectorGroups"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorResourceConnectorGroup = secureaccess.NewOffsetLimitKeyedPagination(secureaccess.WithItemsPath("data"), secureaccess.WithTotalPath("total"))
+
+func (data ResourceConnectorGroup) getPaginator() secureaccess.Paginator {
+	return paginatorResourceConnectorGroup
 }
 
 // End of section. //template:end getPath

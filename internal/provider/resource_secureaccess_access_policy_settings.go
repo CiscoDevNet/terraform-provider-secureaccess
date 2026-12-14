@@ -118,7 +118,7 @@ func (r *AccessPolicySettingsResource) Schema(ctx context.Context, req resource.
 				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether global decryption is enabled.").String,
 				Optional:            true,
 			},
-			"decryption_disable_for_sources": schema.ListAttribute{
+			"decryption_disable_for_sources": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("List of sources for which decryption is disabled. Accepted formats include IP addresses and CIDR blocks.").String,
 				ElementType:         types.StringType,
 				Optional:            true,

@@ -27,6 +27,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -120,6 +121,14 @@ type DLPAIGuardrailsRuleApplicationCategoriesIncluded struct {
 
 func (data DLPAIGuardrailsRule) getPath() string {
 	return "/policies/v2/dlp/aiGuardrails/rules"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorDLPAIGuardrailsRule = secureaccess.NewOffsetLimitListPagination()
+
+func (data DLPAIGuardrailsRule) getPaginator() secureaccess.Paginator {
+	return paginatorDLPAIGuardrailsRule
 }
 
 // End of section. //template:end getPath

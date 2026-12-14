@@ -1,6 +1,10 @@
 ---
 name: Private Resource Group
 rest_endpoint: /policies/v2/privateResourceGroups
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: items
+  total_path: total
 doc_category: Resources
 resource_id_model_name: resourceGroupId
 attributes:

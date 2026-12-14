@@ -68,16 +68,8 @@ func (d *NotificationPageDataSource) Schema(ctx context.Context, req datasource.
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Notification Page.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Notification Page. The one that comes with the system is named `Default Settings`.").String,
 				Optional:            true,
-				Computed:            true,
-			},
-			"is_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Notification Page is the default one.").String,
-				Computed:            true,
-			},
-			"is_swg_default": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether the Notification Page is the default one for the secure web gateway (SWG).").String,
 				Computed:            true,
 			},
 			"contact_form": schema.BoolAttribute{
@@ -131,7 +123,7 @@ func (d *NotificationPageDataSource) Read(ctx context.Context, req datasource.Re
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

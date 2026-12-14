@@ -1,9 +1,11 @@
-# APIBEHAVIOUR: cursor/limit pagination, needs CursorLimitKeyedPagination for /deployments/v2/ztna/ in go-secureaccess
 # -> ConfigValidators() (At least one of `dns_servers`, `dns_domains` or `trusted_servers` must be specified.)
 # -> adjustBody() (`rev` from state is sent in the PUT body, API rejects updates with a stale revision with 409)
 ---
 name: ZTA Trusted Network
 rest_endpoint: /deployments/v2/ztna/trustedNetworks
+paginator:
+  type: CursorLimitKeyedPagination
+  items_path: items
 doc_category: Connect
 adjust_body: true
 resource_id_model_name: networkId

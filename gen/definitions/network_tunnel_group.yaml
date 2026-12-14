@@ -1,21 +1,28 @@
 # adjustBody appends the nat_source_csa_to_site_cidr source rule (sourceTranslation) to routing.data.routingRules
 # adjustRead reads nat_source_csa_to_site_cidr from that rule
 # ValidateConfig requires nat_source_csa_to_site_cidr when routing_type is nat
+# APIBEHAVIOUR: the list items have no `hubs[].datacenter.ip`/`ipv6` and no `routing.data.routingRules`, the data source reads
+#               the group by ID after the name lookup (`data_source_query_read_by_id`)
 ---
 name: Network Tunnel Group
 rest_endpoint: /deployments/v2/networktunnelgroups
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: data
+  total_path: total
+data_source_query_read_by_id: true
 doc_category: Connect
 skip_minimum_test: true
 adjust_body: true
 adjust_read: true
-delay_on_create: 4
+delay_on_create: 6
 attributes:
   - model_name: name
     type: String
     mandatory: true
     description: Name of the Network Tunnel Group. It cannot exceed 50 characters, and can only contain alphanumeric characters, spaces, and hyphens.
     example: my network tunnel group
-    #data_source_query: true
+    data_source_query: true
     string_min_length: 1
     string_max_length: 50
     string_patterns: ["^[a-zA-Z0-9 -]+$"]

@@ -254,12 +254,50 @@ func (d *{{camelCase .Name}}DataSource) Read(ctx context.Context, req datasource
 
 	{{- if hasDataSourceQuery .Attributes }}
 
-	// Object found by a query attribute, it is not retrieved again by ID
+	// Object found by a query attribute{{if .DataSourceQueryReadById}} is retrieved again by ID, as the list does not include all attributes{{else}}, it is not retrieved again by ID{{end}}
 	var res secureaccess.Res
+	{{- if .NoGetById}}
+	if !config.Id.IsNull() {
+		// The API has no route to get one object, it is found in the list by its ID
+		{{- if $.Paginator}}
+		// Client handles pagination and returns all items merged into a single list
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
+		{{- else}}
+		// Endpoint is not paginated, a single request returns all items
+		items, err := d.client.Get(ctx, config.getPath(), reqMods...)
+		{{- end}}
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
+			return
+		}
+		if !items.IsArray() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", items.Type))
+			return
+		}
+		items.ForEach(func(k, v gjson.Result) bool {
+			if v.Get("{{$.ResourceIdModelName}}").String() == config.Id.ValueString() {
+				res.Result = v
+				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with id in the list", config.Id.ValueString()))
+				return false
+			}
+			return true
+		})
+
+		if !res.Exists() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with id: %v", config.Id.ValueString()))
+			return
+		}
+	}
+	{{- end}}
 	{{- range $index, $dataSourceAttribute := $dataSourceAttributes }}
 	if config.Id.IsNull() && !config.{{toGoName $dataSourceAttribute.TfName}}.IsNull() {
+		{{- if $.Paginator}}
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
+		{{- else}}
+		// Endpoint is not paginated, a single request returns all items
+		items, err := d.client.Get(ctx, config.getPath(), reqMods...)
+		{{- end}}
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return
@@ -291,7 +329,9 @@ func (d *{{camelCase .Name}}DataSource) Read(ctx context.Context, req datasource
 	{{- end}}
 
 	{{if hasDataSourceQuery .Attributes}}
+	{{- if not .DataSourceQueryReadById}}
 	if !res.Exists() {
+	{{- end}}
 		urlPath := config.getPath()+"/"+url.QueryEscape(config.Id.ValueString())
 		var err error
 		res, err = d.client.Get(ctx, urlPath, reqMods...)
@@ -299,7 +339,9 @@ func (d *{{camelCase .Name}}DataSource) Read(ctx context.Context, req datasource
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 			return
 		}
+	{{- if not .DataSourceQueryReadById}}
 	}
+	{{- end}}
 	{{- else}}
 	{{- if or .NoId .SettingsList}}
 	urlPath := config.getPath()
@@ -307,8 +349,13 @@ func (d *{{camelCase .Name}}DataSource) Read(ctx context.Context, req datasource
 	urlPath := config.getPath()+"/"+url.QueryEscape(config.Id.ValueString())
 	{{- end}}
 	{{- if .IsBulk}}
+	{{- if .Paginator}}
 	// Client handles pagination and returns all items merged into a single list
-	res, err := d.client.GetAll(ctx, urlPath, reqMods...)
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
+	{{- else}}
+	// Endpoint is not paginated, a single request returns all items
+	res, err := d.client.Get(ctx, urlPath, reqMods...)
+	{{- end}}
 	{{- else}}
 	res, err := d.client.Get(ctx, urlPath, reqMods...)
 	{{- end}}

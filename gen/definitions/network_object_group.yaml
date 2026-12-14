@@ -4,6 +4,10 @@
 ---
 name: Network Object Group
 rest_endpoint: /policies/v2/objects/networkObjectGroups
+paginator:
+  type: OffsetLimitKeyedPagination
+  items_path: results
+  total_path: count
 adjust_body: true
 doc_category: Resources
 delay_on_delete: 4

@@ -1,9 +1,11 @@
-# APIBEHAVIOUR: cursor/limit pagination, needs CursorLimitKeyedPagination for /deployments/v2/ztna/ in go-secureaccess
 # APIBEHAVIOUR: lists only manually created destinations
 # -> adjustBody() (`id` is not part of the request body)
 ---
 name: ZTA Profile Private Access Steering Destination
 rest_endpoint: /deployments/v2/ztna/profiles/%v/privateSteering/destinations
+paginator:
+  type: CursorLimitKeyedPagination
+  items_path: items
 doc_category: Connect
 adjust_body: true
 attributes:

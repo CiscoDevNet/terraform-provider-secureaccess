@@ -1,9 +1,12 @@
 # Manual resource
 # adjustBody sends data identifier sets as [] instead of null, as null is ignored by PATCH
-# GET for all elements does not contain the full details of the DLP Custom Classification. Need to make separate GET with specific ID
+# APIBEHAVIOUR: the list of classifications has no full details, the data source reads the classification by ID after the name lookup (`data_source_query_read_by_id`)
 ---
 name: DLP Custom Classification
 rest_endpoint: /policies/v2/dlp/custom/classifications
+paginator:
+  type: ListNoPagination
+data_source_query_read_by_id: true
 doc_category: Secure
 adjust_body: true
 patch_update_merge: true

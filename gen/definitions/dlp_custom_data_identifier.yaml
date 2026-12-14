@@ -2,6 +2,8 @@
 ---
 name: DLP Custom Data Identifier
 rest_endpoint: /policies/v2/dlp/custom/dataIdentifiers
+paginator:
+  type: OffsetLikePageLimitListPagination
 patch_update_merge: true
 doc_category: Secure
 attributes:

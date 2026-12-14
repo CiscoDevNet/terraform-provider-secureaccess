@@ -1,6 +1,8 @@
 ---
 name: DLP AI Guardrails Data Identifier
 rest_endpoint: /policies/v2/dlp/aiGuardrails/dataIdentifiers
+paginator:
+  type: ListNoPagination
 doc_category: Secure
 no_resource: true
 attributes:

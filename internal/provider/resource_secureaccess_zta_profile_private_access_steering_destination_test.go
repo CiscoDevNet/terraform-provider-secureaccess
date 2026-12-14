@@ -32,6 +32,7 @@ import (
 func TestAccSecureAccessZTAProfilePrivateAccessSteeringDestination(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_zta_profile_private_access_steering_destination.test", "destination", "*.internal.example.com"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_zta_profile_private_access_steering_destination.test", "exclusions.*", "app.internal.example.com"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("secureaccess_zta_profile_private_access_steering_destination.test", "destination_type"))
 
 	var steps []resource.TestStep

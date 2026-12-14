@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -30,10 +31,9 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type ContentCategoryList struct {
-	Id        types.String `tfsdk:"id"`
-	Name      types.String `tfsdk:"name"`
-	Type      types.String `tfsdk:"type"`
-	IsDefault types.Bool   `tfsdk:"is_default"`
+	Id   types.String `tfsdk:"id"`
+	Name types.String `tfsdk:"name"`
+	Type types.String `tfsdk:"type"`
 }
 
 // End of section. //template:end types
@@ -42,6 +42,14 @@ type ContentCategoryList struct {
 
 func (data ContentCategoryList) getPath() string {
 	return "/policies/v2/categorySettings"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorContentCategoryList = secureaccess.NewOffsetLimitListPagination()
+
+func (data ContentCategoryList) getPaginator() secureaccess.Paginator {
+	return paginatorContentCategoryList
 }
 
 // End of section. //template:end getPath
@@ -62,11 +70,6 @@ func (data *ContentCategoryList) fromBody(ctx context.Context, res gjson.Result)
 		data.Type = types.StringValue(value.String())
 	} else {
 		data.Type = types.StringNull()
-	}
-	if value := res.Get("isDefault"); value.Exists() {
-		data.IsDefault = types.BoolValue(value.Bool())
-	} else {
-		data.IsDefault = types.BoolNull()
 	}
 }
 

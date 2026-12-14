@@ -1,6 +1,8 @@
 ---
 name: DLP Builtin Classification
 rest_endpoint: /policies/v2/dlp/builtIn/classifications
+paginator:
+  type: ListNoPagination
 doc_category: Secure
 no_resource: true
 attributes:

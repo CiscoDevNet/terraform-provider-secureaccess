@@ -34,7 +34,6 @@ func TestAccDataSourceSecureAccessServiceObjectGroup(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object_group.test", "name", "my_service_object_group"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object_group.test", "description", "This is my service object group."))
 	checks = append(checks, resource.TestMatchResourceAttr("data.secureaccess_service_object_group.test", "literals.0.protocol", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("TCP")+`$`)))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_service_object_group.test", "literals.0.ports.0", "8443"))
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

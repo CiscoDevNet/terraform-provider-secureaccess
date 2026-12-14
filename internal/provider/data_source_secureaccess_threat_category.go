@@ -68,7 +68,7 @@ func (d *ThreatCategoryDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"name": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Name of the Threat Category.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Name of the Threat Category. The one that comes with the system is named `Default Web Settings`, the Web UI shows it as `System Provided`.").String,
 				Optional:            true,
 				Computed:            true,
 			},
@@ -147,7 +147,7 @@ func (d *ThreatCategoryDataSource) Read(ctx context.Context, req datasource.Read
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

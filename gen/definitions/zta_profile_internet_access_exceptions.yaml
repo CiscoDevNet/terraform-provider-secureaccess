@@ -1,5 +1,4 @@
 # Manual resource
-# APIBEHAVIOUR: cursor/limit pagination, needs CursorLimitKeyedPagination for /deployments/v2/ztna/ in go-secureaccess
 # APIBEHAVIOUR: exclusions are changed with PATCH add/remove/replace operations, there is no POST/PUT/DELETE
 # APIBEHAVIOUR: exclusions are relevant only when the profile internet steering mode is 1 (all destinations)
 # APIBEHAVIOUR: exclusion IDs are assigned by the API, exclusions are matched by their destination
@@ -7,11 +6,14 @@
 # -> Create() / Update() (GET all current exclusions and revision, PATCH add/remove operations to match the plan, and replace
 #    operations for the descriptions of existing exclusions, see setMappings())
 # -> Delete() (GET all current exclusions and revision, PATCH remove operations for the exclusions in state, as removal needs the exclusion ID)
-# -> Read() (GetAll for the items, `rev` is read separately from a single page, as GetAll does not return it)
+# -> Read() (GetAllWithPaginator() with getPaginator() for the items, `rev` is read separately from a single page, as the merged pages do not include it)
 # -> ImportState() (import ID is the profile ID)
 ---
 name: ZTA Profile Internet Access Exceptions
 rest_endpoint: /deployments/v2/ztna/profiles/%v/internetSteering/exclusions
+paginator:
+  type: CursorLimitKeyedPagination
+  items_path: items
 doc_category: Connect
 no_data_source: true
 skip_minimum_test: true

@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -46,6 +47,14 @@ type RegisteredNetwork struct {
 
 func (data RegisteredNetwork) getPath() string {
 	return "/deployments/v2/networks"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorRegisteredNetwork = secureaccess.NewPageLimitListPagination()
+
+func (data RegisteredNetwork) getPaginator() secureaccess.Paginator {
+	return paginatorRegisteredNetwork
 }
 
 // End of section. //template:end getPath

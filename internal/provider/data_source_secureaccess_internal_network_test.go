@@ -41,6 +41,10 @@ func TestAccDataSourceSecureAccessInternalNetwork(t *testing.T) {
 				Config: testAccDataSourceSecureAccessInternalNetworkPrerequisitesConfig + testAccDataSourceSecureAccessInternalNetworkConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
+			{
+				Config: testAccDataSourceSecureAccessInternalNetworkPrerequisitesConfig + testAccNamedDataSourceSecureAccessInternalNetworkConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
 		},
 	})
 }
@@ -70,6 +74,22 @@ func testAccDataSourceSecureAccessInternalNetworkConfig() string {
 	config += `
 		data "secureaccess_internal_network" "test" {
 			id = secureaccess_internal_network.test.id
+		}
+	`
+	return config
+}
+
+func testAccNamedDataSourceSecureAccessInternalNetworkConfig() string {
+	config := `resource "secureaccess_internal_network" "test" {` + "\n"
+	config += `	name = "my_internal_network"` + "\n"
+	config += `	prefix = "10.1.1.0"` + "\n"
+	config += `	prefix_length = 24` + "\n"
+	config += `	site_id = secureaccess_site.test.id` + "\n"
+	config += `}` + "\n"
+
+	config += `
+		data "secureaccess_internal_network" "test" {
+			name = secureaccess_internal_network.test.name
 		}
 	`
 	return config

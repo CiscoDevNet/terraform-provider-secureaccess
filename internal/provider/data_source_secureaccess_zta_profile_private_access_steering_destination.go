@@ -128,7 +128,7 @@ func (d *ZTAProfilePrivateAccessSteeringDestinationDataSource) Read(ctx context.
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Destination.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

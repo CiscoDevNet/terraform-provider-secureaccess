@@ -1,5 +1,5 @@
 resource "secureaccess_access_rule" "example" {
-  name                                 = "my_internal_network"
+  name                                 = "my_access_rule"
   description                          = "Allows access to internal network"
   action                               = "allow"
   priority                             = 1

@@ -1,6 +1,8 @@
 ---
 name: DLP Builtin Data Identifiers
 rest_endpoint: /policies/v2/dlp/builtIn/dataIdentifiers
+paginator:
+  type: OffsetLikePageLimitListPagination
 doc_category: Secure
 no_resource: true
 no_import: true

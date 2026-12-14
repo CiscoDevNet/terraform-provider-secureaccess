@@ -37,6 +37,9 @@ func TestAccSecureAccessDLPCustomDataIdentifier(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_custom_data_identifier.test", "threshold_ranges.0.minimum", "1"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_custom_data_identifier.test", "threshold_ranges.0.maximum", "10"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_dlp_custom_data_identifier.test", "threshold_ranges.0.severity", "low"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_dlp_custom_data_identifier.test", "terms.*", "hello_term"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_dlp_custom_data_identifier.test", "patterns.*", "pattern"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_dlp_custom_data_identifier.test", "proximity.*", "hello_proximity"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {

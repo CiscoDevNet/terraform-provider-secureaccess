@@ -98,7 +98,7 @@ attributes:
     example: true
   - setting_name: global.setting.disableDecryptionSource
     tf_name: decryption_disable_for_sources
-    type: List
+    type: Set
     element_type: String
     description: List of sources for which decryption is disabled. Accepted formats include IP addresses and CIDR blocks.
     example: "10.10.0.0/24"

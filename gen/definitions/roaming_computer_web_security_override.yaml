@@ -18,14 +18,14 @@ no_id: true
 attributes:
   - tf_name: enabled_origin_ids
     tf_only: true
-    type: List
+    type: Set
     element_type: Int64
     description: Origin IDs of the Roaming Computers with Secure Web Gateway always enabled.
     example: 123456789
     test_value: "[data.secureaccess_roaming_computer.test.origin_id]"
   - tf_name: disabled_origin_ids
     tf_only: true
-    type: List
+    type: Set
     element_type: Int64
     description: Origin IDs of the Roaming Computers with Secure Web Gateway always disabled.
     example: 987654321

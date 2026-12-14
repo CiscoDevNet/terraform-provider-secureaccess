@@ -152,6 +152,20 @@ func (data {{camelCase .Name}}) getPath() string {
 		return "{{.RestEndpoint}}"
 	{{- end}}
 }
+{{- if .Paginator}}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginator{{camelCase .Name}} = secureaccess.New{{.Paginator.Type}}(
+	{{- if .Paginator.ItemsPath}}secureaccess.WithItemsPath({{printf "%q" .Paginator.ItemsPath}}), {{end}}
+	{{- if .Paginator.TotalPath}}secureaccess.WithTotalPath({{printf "%q" .Paginator.TotalPath}}), {{end}}
+	{{- if .Paginator.Limit}}secureaccess.WithLimit({{.Paginator.Limit}}), {{end -}}
+)
+
+func (data {{camelCase .Name}}) getPaginator() secureaccess.Paginator {
+	return paginator{{camelCase .Name}}
+}
+{{- end}}
 
 // End of section. //template:end getPath
 

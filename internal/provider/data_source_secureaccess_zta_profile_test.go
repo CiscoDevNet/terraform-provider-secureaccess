@@ -53,11 +53,11 @@ func TestAccDataSourceSecureAccessZTAProfile(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccDataSourceSecureAccessZTAProfileConfig(),
+				Config: testAccDataSourceSecureAccessZTAProfilePrerequisitesConfig + testAccDataSourceSecureAccessZTAProfileConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 			{
-				Config: testAccNamedDataSourceSecureAccessZTAProfileConfig(),
+				Config: testAccDataSourceSecureAccessZTAProfilePrerequisitesConfig + testAccNamedDataSourceSecureAccessZTAProfileConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -67,6 +67,19 @@ func TestAccDataSourceSecureAccessZTAProfile(t *testing.T) {
 // End of section. //template:end testAccDataSource
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
+
+const testAccDataSourceSecureAccessZTAProfilePrerequisitesConfig = `
+resource "secureaccess_zta_network_location" "test" {
+  name = "my ztna profile"
+  egress_addresses = [
+    {
+      source_type    = "manual"
+      manual_address = "10.0.113.10"
+    }
+  ]
+}
+`
+
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig

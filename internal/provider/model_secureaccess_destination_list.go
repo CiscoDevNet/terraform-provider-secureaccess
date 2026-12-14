@@ -58,6 +58,14 @@ func (data DestinationList) getPath() string {
 	return "/policies/v2/destinationlists"
 }
 
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorDestinationList = secureaccess.NewPageLimitKeyedPagination(secureaccess.WithItemsPath("data"), secureaccess.WithTotalPath("meta.total"))
+
+func (data DestinationList) getPaginator() secureaccess.Paginator {
+	return paginatorDestinationList
+}
+
 // End of section. //template:end getPath
 
 // maximum number of destinations per request (max is 499)
@@ -275,8 +283,12 @@ func destinationListDestinationsPath(id string) string {
 
 // destinationListReadDestinations retrieves all destinations, as those are not included in the main object response,
 // and returns them as a list.
+// Paginator reading all destinations of a Destination List from destinationListDestinationsPath(),
+// built once at package initialization, so that invalid options panic when the provider starts
+var paginatorDestinationListDestinations = secureaccess.NewPageLimitKeyedPagination(secureaccess.WithItemsPath("data"), secureaccess.WithTotalPath("meta.total"))
+
 func destinationListReadDestinations(ctx context.Context, client *secureaccess.Client, id string, reqMods ...func(*secureaccess.Req)) (gjson.Result, error) {
-	items, err := client.GetAll(ctx, destinationListDestinationsPath(id), reqMods...)
+	items, err := client.GetAllWithPaginator(ctx, destinationListDestinationsPath(id), paginatorDestinationListDestinations, reqMods...)
 	if err != nil {
 		return gjson.Result{}, fmt.Errorf("failed to retrieve destinations (GET): %w, %s", err, items.String())
 	}

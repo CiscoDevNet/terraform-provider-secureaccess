@@ -33,6 +33,7 @@ func TestAccSecureAccessNetworkTunnelGroup(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "name", "my network tunnel group"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "device_type", "ASA"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "routing_type", "static"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_network_tunnel_group.test", "static_network_cidrs.*", "192.168.0.0/24"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_network_tunnel_group.test", "ipv6_routing", "true"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("secureaccess_network_tunnel_group.test", "hubs.#"))
 	checks = append(checks, resource.TestCheckResourceAttrSet("secureaccess_network_tunnel_group.test", "hubs.0.id"))

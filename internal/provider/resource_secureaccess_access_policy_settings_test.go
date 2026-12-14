@@ -37,7 +37,7 @@ func TestAccSecureAccessAccessPolicySettings(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_policy_settings.test", "editing_session_extension", "6"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_policy_settings.test", "microsoft_365_compatibility", "true"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_policy_settings.test", "decryption_global", "true"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_policy_settings.test", "decryption_disable_for_sources.0", "10.10.0.0/24"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_access_policy_settings.test", "decryption_disable_for_sources.*", "10.10.0.0/24"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_policy_settings.test", "log_decrypted_internet_destinations", "true"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_access_policy_settings.test", "log_decrypted_private_resources", "true"))
 

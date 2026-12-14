@@ -80,8 +80,8 @@ func (d *ServiceObjectDataSource) Schema(ctx context.Context, req datasource.Sch
 				MarkdownDescription: helpers.NewAttributeDescription("Protocol of the Service Object.").String,
 				Computed:            true,
 			},
-			"ports": schema.ListAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("List of ports or port ranges of the Service Object.").String,
+			"ports": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Ports or port ranges of the Service Object.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -128,7 +128,7 @@ func (d *ServiceObjectDataSource) Read(ctx context.Context, req datasource.ReadR
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

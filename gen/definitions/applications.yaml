@@ -1,12 +1,9 @@
-# Manual data source
-# Read() - single Get() instead of GetAll(), items read from `data.applications`, keyed by `label`
-#        - warns about names in `items` not found, as fromBody() drops them silently
-# Manual model
-# fromBody() - items keyed by `label`
-# APIBEHAVIOUR: no pagination, single request returns all items
 ---
 name: Applications
 rest_endpoint: /reports/v2/applications
+paginator:
+  type: KeyedNoPagination
+  items_path: data.applications
 doc_category: Resources
 no_resource: true
 no_import: true
@@ -18,6 +15,7 @@ ds_description: >-
 attributes:
   - tf_name: items
     type: Map
+    map_key_model_name: label
     description: >-
       Map of Applications. The key of the map is the name of the individual Application.
     map_key_example: Cisco Webex Assistant

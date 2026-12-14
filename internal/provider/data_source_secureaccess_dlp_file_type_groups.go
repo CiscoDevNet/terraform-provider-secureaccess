@@ -86,6 +86,8 @@ func (d *DLPFileTypeGroupsDataSource) Configure(_ context.Context, req datasourc
 
 // End of section. //template:end model
 
+// Section below is generated&owned by "gen/generator.go". //template:begin read
+
 func (d *DLPFileTypeGroupsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config DLPFileTypeGroups
 
@@ -102,16 +104,14 @@ func (d *DLPFileTypeGroupsDataSource) Read(ctx context.Context, req datasource.R
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", "DLP File Type Groups"))
 
 	urlPath := config.getPath()
-	// Endpoint is not paginated, a single request returns all items
-	res, err := d.client.Get(ctx, urlPath, reqMods...)
+	// Client handles pagination and returns all items merged into a single list
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return
 	}
-	// Items are wrapped in {"fileTypes": [...], "fileTypeGroups": [...]}
-	resData := res.Get("fileTypeGroups")
-	if !resData.IsArray() {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", resData.Type))
+	if !res.IsArray() {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", res.Type))
 		return
 	}
 
@@ -125,7 +125,7 @@ func (d *DLPFileTypeGroupsDataSource) Read(ctx context.Context, req datasource.R
 	// Read all items if user did not provide any specific item names in the config
 	if len(config.Items) == 0 {
 		config.Items = map[string]DLPFileTypeGroupsItems{}
-		resData.ForEach(func(_, v gjson.Result) bool {
+		res.ForEach(func(_, v gjson.Result) bool {
 			if name := v.Get("name").String(); name != "" {
 				config.Items[name] = DLPFileTypeGroupsItems{}
 			}
@@ -133,10 +133,10 @@ func (d *DLPFileTypeGroupsDataSource) Read(ctx context.Context, req datasource.R
 		})
 	}
 
-	config.fromBody(ctx, resData)
+	config.fromBody(ctx, res.Result)
 	for _, name := range requestedNames {
 		if _, ok := config.Items[name]; !ok {
-			resp.Diagnostics.AddWarning("Item not found", fmt.Sprintf("%s: %q not found, removed from `items`.", "DLP File Type Groups", name))
+			resp.Diagnostics.AddWarning("Item not found", fmt.Sprintf("DLP File Type Groups: %q not found, removed from `items`.", name))
 		}
 	}
 
@@ -145,3 +145,5 @@ func (d *DLPFileTypeGroupsDataSource) Read(ctx context.Context, req datasource.R
 	diags = resp.State.Set(ctx, &config)
 	resp.Diagnostics.Append(diags...)
 }
+
+// End of section. //template:end read

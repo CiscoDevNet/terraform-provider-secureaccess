@@ -25,6 +25,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -46,6 +47,14 @@ type DLPAIGuardrailsDataIdentifiersItems struct {
 
 func (data DLPAIGuardrailsDataIdentifiers) getPath() string {
 	return "/policies/v2/dlp/aiGuardrails/dataIdentifiers"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorDLPAIGuardrailsDataIdentifiers = secureaccess.NewListNoPagination()
+
+func (data DLPAIGuardrailsDataIdentifiers) getPaginator() secureaccess.Paginator {
+	return paginatorDLPAIGuardrailsDataIdentifiers
 }
 
 // End of section. //template:end getPath

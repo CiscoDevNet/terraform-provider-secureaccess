@@ -52,10 +52,14 @@ func TestAccSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- range  .Attributes}}
 	{{- if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (not (isSet .)) (not .TfOnly) }}
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}", "{{.Example}}"))
+	{{- else if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (isSet .) (ne .ElementType "") (not .TfOnly) }}
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{$clist}}.0.{{.TfName}}.*", "{{.Example}}"))
 	{{- end}}
 	{{- end}}
 	{{- else if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (not (isSet .)) (not .TfOnly)}}
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{.TfName}}", "{{.Example}}"))
+	{{- else if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (isSet .) (ne .ElementType "") (not .TfOnly)}}
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.{{$map}}.{{.TfName}}.*", "{{.Example}}"))
 	{{- end}}
 	{{- end}}
 	{{- end}}
@@ -87,10 +91,26 @@ func TestAccSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- else}}
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}{{if isList .}}.0{{end}}", "{{.Example}}"))
 	{{- end}}
+	{{- else if and (not .WriteOnly) (not .ExcludeTest) (not .Value) (not .TestValue) (not .Computed) (isSet .) (ne .ElementType "")}}
+	{{- if len .TestTags}}
+	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
+		checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}.*", "{{.Example}}"))
+	}
+	{{- else}}
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{$cclist}}.0.{{.TfName}}.*", "{{.Example}}"))
+	{{- end}}
 	{{- end}}
 	{{- end}}
 	{{- if len .TestTags}}
 	}
+	{{- end}}
+	{{- else if and (isSet .) (ne .ElementType "")}}
+	{{- if len .TestTags}}
+	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
+		checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{.TfName}}.*", "{{.Example}}"))
+	}
+	{{- else}}
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{$clist}}.0.{{.TfName}}.*", "{{.Example}}"))
 	{{- end}}
 	{{- else if not (or (isSet .) (isNestedMap .))}}
 	{{- if len .TestTags}}
@@ -106,6 +126,14 @@ func TestAccSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- if len .TestTags}}
 	}
 	{{- end}}
+	{{- else if and (isSet .) (ne .ElementType "")}}
+	{{- if len .TestTags}}
+	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
+		checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{.TfName}}.*", "{{.Example}}"))
+	}
+	{{- else}}
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{$list}}.0.{{.TfName}}.*", "{{.Example}}"))
+	{{- end}}
 	{{- else if not (or (isSet .) (isNestedMap .))}}
 	{{- if len .TestTags}}
 	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
@@ -119,6 +147,14 @@ func TestAccSecureAccess{{camelCase .Name}}(t *testing.T) {
 	{{- end}}
 	{{- if len .TestTags}}
 	}
+	{{- end}}
+	{{- else if and (isSet .) (ne .ElementType "")}}
+	{{- if len .TestTags}}
+	if {{range $i, $e := .TestTags}}{{if $i}} || {{end}}os.Getenv("{{$e}}") != ""{{end}} {
+		checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{.TfName}}.*", "{{.Example}}"))
+	}
+	{{- else}}
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_{{snakeCase $name}}.test", "{{.TfName}}.*", "{{.Example}}"))
 	{{- end}}
 	{{- else if not (or (isSet .) (isNestedMap .))}}
 	{{- if len .TestTags}}

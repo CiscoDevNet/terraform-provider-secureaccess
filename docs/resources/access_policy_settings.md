@@ -37,7 +37,7 @@ resource "secureaccess_access_policy_settings" "example" {
 
 ### Optional
 
-- `decryption_disable_for_sources` (List of String) List of sources for which decryption is disabled. Accepted formats include IP addresses and CIDR blocks.
+- `decryption_disable_for_sources` (Set of String) List of sources for which decryption is disabled. Accepted formats include IP addresses and CIDR blocks.
 - `decryption_global` (Boolean) Specifies whether global decryption is enabled.
 - `editing_session_duration` (Number) How long an editing session lasts before it automatically expires.
   - Range: `1`-`60`

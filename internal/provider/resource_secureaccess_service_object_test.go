@@ -20,6 +20,7 @@ package provider
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -34,7 +35,7 @@ func TestAccSecureAccessServiceObject(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "name", "my_service_object"))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "description", "This is my service object."))
 	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "protocol", "TCP"))
-	checks = append(checks, resource.TestCheckResourceAttr("secureaccess_service_object.test", "ports.0", "8080"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_service_object.test", "ports.*", "8080"))
 
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
@@ -69,7 +70,7 @@ func testAccSecureAccessServiceObjectConfig_minimum() string {
 	config := `resource "secureaccess_service_object" "test" {` + "\n"
 	config += `	name = "my_service_object"` + "\n"
 	config += `	protocol = "TCP"` + "\n"
-	config += `	ports = ["8080"]` + "\n"
+	config += `	ports = ["8443"]` + "\n"
 	config += `}` + "\n"
 	return config
 }
@@ -89,3 +90,49 @@ func testAccSecureAccessServiceObjectConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Manual tests of the protocol/ports validation and of ICMP Service Objects, not covered by the generated tests
+
+func TestAccSecureAccessServiceObjectValidation(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `resource "secureaccess_service_object" "test" {
+  name     = "my_service_object_validation"
+  protocol = "TCP"
+}
+`,
+				PlanOnly: true,
+				// Any error that mentions ports, independent of the exact validator wording
+				ExpectError: regexp.MustCompile(`ports`),
+			},
+		},
+	})
+}
+
+func TestAccSecureAccessServiceObjectICMP(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `resource "secureaccess_service_object" "test" {
+  name     = "my_service_object_icmp"
+  protocol = "ICMP"
+}
+`,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("secureaccess_service_object.test", "name", "my_service_object_icmp"),
+					resource.TestCheckResourceAttr("secureaccess_service_object.test", "protocol", "ICMP"),
+					resource.TestCheckNoResourceAttr("secureaccess_service_object.test", "ports"),
+				),
+			},
+			{
+				ResourceName: "secureaccess_service_object.test",
+				ImportState:  true,
+			},
+		},
+	})
+}

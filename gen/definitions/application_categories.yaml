@@ -1,6 +1,8 @@
 ---
 name: Application Categories
 rest_endpoint: /policies/v2/applicationCategories?optionalFields=[\"applicationsCount\"]
+paginator:
+  type: PageLimitListPagination
 doc_category: Resources
 no_resource: true
 no_import: true
@@ -22,7 +24,3 @@ attributes:
         description: ID of the Application Category.
         exclude_example: true
         exclude_test: true
-      - model_name: type
-        type: String
-        description: Type of the Application Category.
-        example: mixed

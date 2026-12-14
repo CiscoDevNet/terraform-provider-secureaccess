@@ -1,6 +1,9 @@
 ---
 name: Content Categories
 rest_endpoint: /reports/v2/categories
+paginator:
+  type: KeyedNoPagination
+  items_path: data
 doc_category: Resources
 no_resource: true
 no_import: true
@@ -24,6 +27,10 @@ attributes:
         description: ID of the Content Category.
         exclude_example: true
         exclude_test: true
+      - model_name: legacyid
+        type: Int64
+        description: ID of the Content Category as the `secureaccess_do_not_decrypt_list` resource takes it in `content_categories`, where the `id` of this data source cannot be used.
+        computed: true
       - model_name: deprecated
         type: Bool
         description: Specifies whether the Content Category is deprecated.

@@ -1,10 +1,11 @@
 # Manual resource
-# APIBEHAVIOUR: pages/limit pagination
 # -> ConfigValidators() (Exactly one of `network_id`, `site_id`, or `network_tunnel_group_id` must be specified.)
 # -> ModifyPlan() (Switching between site_id / network_id / network_tunnel_group_id should trigger required_replace)
 ---
 name: Internal Network
 rest_endpoint: /deployments/v2/internalnetworks
+paginator:
+  type: PageLimitListPagination
 doc_category: Resources
 skip_minimum_test: true
 resource_id_model_name: originId
@@ -15,7 +16,7 @@ attributes:
     mandatory: true
     description: Name of the Internal Network.
     example: my_internal_network
-    # data_source_query: true
+    data_source_query: true
   - model_name: ipAddress
     tf_name: prefix
     type: String

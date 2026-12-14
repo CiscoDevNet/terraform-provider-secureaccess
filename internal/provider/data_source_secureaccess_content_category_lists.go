@@ -73,10 +73,6 @@ func (d *ContentCategoryListsDataSource) Schema(ctx context.Context, req datasou
 							MarkdownDescription: "Type of the Content Category List.",
 							Computed:            true,
 						},
-						"is_default": schema.BoolAttribute{
-							MarkdownDescription: "Specifies whether the Content Category List is the default one.",
-							Computed:            true,
-						},
 					},
 				},
 			},
@@ -113,7 +109,7 @@ func (d *ContentCategoryListsDataSource) Read(ctx context.Context, req datasourc
 
 	urlPath := config.getPath()
 	// Client handles pagination and returns all items merged into a single list
-	res, err := d.client.GetAll(ctx, urlPath, reqMods...)
+	res, err := d.client.GetAllWithPaginator(ctx, urlPath, config.getPaginator(), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
 		return

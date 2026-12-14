@@ -23,12 +23,15 @@ import (
 	"fmt"
 	"net/url"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
+	"github.com/tidwall/gjson"
 )
 
 // End of section. //template:end imports
@@ -61,10 +64,12 @@ func (d *PrivateResourceDataSource) Schema(ctx context.Context, req datasource.S
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "Id of the object",
-				Required:            true,
+				Optional:            true,
+				Computed:            true,
 			},
 			"name": schema.StringAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Name of the Private Resource.").String,
+				Optional:            true,
 				Computed:            true,
 			},
 			"description": schema.StringAttribute{
@@ -97,6 +102,10 @@ func (d *PrivateResourceDataSource) Schema(ctx context.Context, req datasource.S
 							MarkdownDescription: "External fully qualified domain name (FQDN) prefix.",
 							Computed:            true,
 						},
+						"browser_external_fqdn": schema.StringAttribute{
+							MarkdownDescription: "External fully qualified domain name (FQDN).",
+							Computed:            true,
+						},
 						"browser_protocol": schema.StringAttribute{
 							MarkdownDescription: "Protocol that is used for the communication between the proxy and the Private Resource.",
 							Computed:            true,
@@ -117,7 +126,7 @@ func (d *PrivateResourceDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"addresses": schema.ListAttribute{
+						"addresses": schema.SetAttribute{
 							MarkdownDescription: "IPv4 addresses, CIDRs, FQDNs, or wildcard FQDN destinations.",
 							ElementType:         types.StringType,
 							Computed:            true,
@@ -142,6 +151,14 @@ func (d *PrivateResourceDataSource) Schema(ctx context.Context, req datasource.S
 				},
 			},
 		},
+	}
+}
+func (d *PrivateResourceDataSource) ConfigValidators(ctx context.Context) []datasource.ConfigValidator {
+	return []datasource.ConfigValidator{
+		datasourcevalidator.ExactlyOneOf(
+			path.MatchRoot("id"),
+			path.MatchRoot("name"),
+		),
 	}
 }
 
@@ -172,11 +189,43 @@ func (d *PrivateResourceDataSource) Read(ctx context.Context, req datasource.Rea
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", config.Id.String()))
 
-	urlPath := config.getPath() + "/" + url.QueryEscape(config.Id.ValueString())
-	res, err := d.client.Get(ctx, urlPath, reqMods...)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
-		return
+	// Object found by a query attribute, it is not retrieved again by ID
+	var res secureaccess.Res
+	if config.Id.IsNull() && !config.Name.IsNull() {
+		// Client handles pagination and returns all items merged into a single list
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
+			return
+		}
+		if !items.IsArray() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, expected a list, got: %s", items.Type))
+			return
+		}
+		items.ForEach(func(k, v gjson.Result) bool {
+			if config.Name.ValueString() == v.Get("name").String() {
+				config.Id = types.StringValue(v.Get("resourceId").String())
+				res.Result = v
+				tflog.Debug(ctx, fmt.Sprintf("%s: Found object with name '%v', id: %v", config.Id.ValueString(), config.Name.ValueString(), config.Id.ValueString()))
+				return false
+			}
+			return true
+		})
+
+		if config.Id.IsNull() {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to find object with name: %v", config.Name.ValueString()))
+			return
+		}
+	}
+
+	if !res.Exists() {
+		urlPath := config.getPath() + "/" + url.QueryEscape(config.Id.ValueString())
+		var err error
+		res, err = d.client.Get(ctx, urlPath, reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object, got error: %s", err))
+			return
+		}
 	}
 
 	config.fromBody(ctx, res.Result)

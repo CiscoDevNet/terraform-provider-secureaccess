@@ -3,12 +3,12 @@
 page_title: "secureaccess_content_category_list Data Source - terraform-provider-secureaccess"
 subcategory: "Resources"
 description: |-
-  This data source reads the Content Category List.
+  This data source reads a Content Category List, found by its id or by its name.
 ---
 
 # secureaccess_content_category_list (Data Source)
 
-This data source reads the Content Category List.
+This data source reads a Content Category List, found by its `id` or by its `name`.
 
 ## Example Usage
 
@@ -24,9 +24,8 @@ data "secureaccess_content_category_list" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `name` (String) Name of the Content Category List.
+- `name` (String) Name of the Content Category List. The one that comes with the system is named `Default Web Settings`.
 
 ### Read-Only
 
-- `is_default` (Boolean) Specifies whether the Content Category List is the default one.
 - `type` (String) Type of the Content Category List.

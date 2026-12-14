@@ -65,7 +65,7 @@ attributes:
     type: String
     mandatory: true
     description: Name of the Access Rule.
-    example: my_internal_network
+    example: my_access_rule
     string_min_length: 2
     string_max_length: 50
     # data_source_query: true

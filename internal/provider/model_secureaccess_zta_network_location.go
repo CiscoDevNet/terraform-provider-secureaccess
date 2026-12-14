@@ -26,6 +26,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -36,29 +37,29 @@ import (
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
 type ZTANetworkLocation struct {
-	Id                      types.String                                `tfsdk:"id"`
-	Name                    types.String                                `tfsdk:"name"`
-	EgressCriteria          []ZTANetworkLocationEgressCriteria          `tfsdk:"egress_criteria"`
-	EgressExclusionCriteria []ZTANetworkLocationEgressExclusionCriteria `tfsdk:"egress_exclusion_criteria"`
-	PrivateSubnetCriteria   []ZTANetworkLocationPrivateSubnetCriteria   `tfsdk:"private_subnet_criteria"`
-	Revision                types.Int64                                 `tfsdk:"revision"`
+	Id                     types.String                               `tfsdk:"id"`
+	Name                   types.String                               `tfsdk:"name"`
+	Revision               types.Int64                                `tfsdk:"revision"`
+	EgressAddresses        []ZTANetworkLocationEgressAddresses        `tfsdk:"egress_addresses"`
+	EgressExclusions       []ZTANetworkLocationEgressExclusions       `tfsdk:"egress_exclusions"`
+	PrivateSubnetAddresses []ZTANetworkLocationPrivateSubnetAddresses `tfsdk:"private_subnet_addresses"`
 }
 
-type ZTANetworkLocationEgressCriteria struct {
+type ZTANetworkLocationEgressAddresses struct {
 	SourceType           types.String `tfsdk:"source_type"`
 	ManualAddress        types.String `tfsdk:"manual_address"`
 	NetworkObjectId      types.String `tfsdk:"network_object_id"`
 	NetworkObjectGroupId types.String `tfsdk:"network_object_group_id"`
 }
 
-type ZTANetworkLocationEgressExclusionCriteria struct {
+type ZTANetworkLocationEgressExclusions struct {
 	SourceType           types.String `tfsdk:"source_type"`
 	ManualAddress        types.String `tfsdk:"manual_address"`
 	NetworkObjectId      types.String `tfsdk:"network_object_id"`
 	NetworkObjectGroupId types.String `tfsdk:"network_object_group_id"`
 }
 
-type ZTANetworkLocationPrivateSubnetCriteria struct {
+type ZTANetworkLocationPrivateSubnetAddresses struct {
 	SourceType           types.String `tfsdk:"source_type"`
 	ManualAddress        types.String `tfsdk:"manual_address"`
 	NetworkObjectId      types.String `tfsdk:"network_object_id"`
@@ -73,6 +74,14 @@ func (data ZTANetworkLocation) getPath() string {
 	return "/deployments/v2/ztna/networkLocations"
 }
 
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorZTANetworkLocation = secureaccess.NewCursorLimitKeyedPagination()
+
+func (data ZTANetworkLocation) getPaginator() secureaccess.Paginator {
+	return paginatorZTANetworkLocation
+}
+
 // End of section. //template:end getPath
 
 // Section below is generated&owned by "gen/generator.go". //template:begin toBody
@@ -85,10 +94,10 @@ func (data ZTANetworkLocation) toBody(ctx context.Context, state ZTANetworkLocat
 	if !data.Name.IsNull() {
 		body, _ = sjson.Set(body, "networkLocationName", data.Name.ValueString())
 	}
-	if len(data.EgressCriteria) > 0 {
-		var egressCriteriaBody strings.Builder
-		egressCriteriaBody.WriteString("[")
-		for _, item := range data.EgressCriteria {
+	if len(data.EgressAddresses) > 0 {
+		var egressAddressesBody strings.Builder
+		egressAddressesBody.WriteString("[")
+		for _, item := range data.EgressAddresses {
 			itemBody := ""
 			if !item.SourceType.IsNull() {
 				itemBody, _ = sjson.Set(itemBody, "sourceType", item.SourceType.ValueString())
@@ -103,19 +112,19 @@ func (data ZTANetworkLocation) toBody(ctx context.Context, state ZTANetworkLocat
 				itemBody, _ = sjson.Set(itemBody, "networkObjectGroupId", item.NetworkObjectGroupId.ValueString())
 			}
 			if itemBody != "" {
-				if egressCriteriaBody.Len() > 1 {
-					egressCriteriaBody.WriteString(",")
+				if egressAddressesBody.Len() > 1 {
+					egressAddressesBody.WriteString(",")
 				}
-				egressCriteriaBody.WriteString(itemBody)
+				egressAddressesBody.WriteString(itemBody)
 			}
 		}
-		egressCriteriaBody.WriteString("]")
-		body, _ = sjson.SetRaw(body, "egressCriteria", egressCriteriaBody.String())
+		egressAddressesBody.WriteString("]")
+		body, _ = sjson.SetRaw(body, "egressCriteria", egressAddressesBody.String())
 	}
-	if len(data.EgressExclusionCriteria) > 0 {
-		var egressExclusionCriteriaBody strings.Builder
-		egressExclusionCriteriaBody.WriteString("[")
-		for _, item := range data.EgressExclusionCriteria {
+	if len(data.EgressExclusions) > 0 {
+		var egressExclusionsBody strings.Builder
+		egressExclusionsBody.WriteString("[")
+		for _, item := range data.EgressExclusions {
 			itemBody := ""
 			if !item.SourceType.IsNull() {
 				itemBody, _ = sjson.Set(itemBody, "sourceType", item.SourceType.ValueString())
@@ -130,19 +139,19 @@ func (data ZTANetworkLocation) toBody(ctx context.Context, state ZTANetworkLocat
 				itemBody, _ = sjson.Set(itemBody, "networkObjectGroupId", item.NetworkObjectGroupId.ValueString())
 			}
 			if itemBody != "" {
-				if egressExclusionCriteriaBody.Len() > 1 {
-					egressExclusionCriteriaBody.WriteString(",")
+				if egressExclusionsBody.Len() > 1 {
+					egressExclusionsBody.WriteString(",")
 				}
-				egressExclusionCriteriaBody.WriteString(itemBody)
+				egressExclusionsBody.WriteString(itemBody)
 			}
 		}
-		egressExclusionCriteriaBody.WriteString("]")
-		body, _ = sjson.SetRaw(body, "egressExclusionCriteria", egressExclusionCriteriaBody.String())
+		egressExclusionsBody.WriteString("]")
+		body, _ = sjson.SetRaw(body, "egressExclusionCriteria", egressExclusionsBody.String())
 	}
-	if len(data.PrivateSubnetCriteria) > 0 {
-		var privateSubnetCriteriaBody strings.Builder
-		privateSubnetCriteriaBody.WriteString("[")
-		for _, item := range data.PrivateSubnetCriteria {
+	if len(data.PrivateSubnetAddresses) > 0 {
+		var privateSubnetAddressesBody strings.Builder
+		privateSubnetAddressesBody.WriteString("[")
+		for _, item := range data.PrivateSubnetAddresses {
 			itemBody := ""
 			if !item.SourceType.IsNull() {
 				itemBody, _ = sjson.Set(itemBody, "sourceType", item.SourceType.ValueString())
@@ -157,14 +166,14 @@ func (data ZTANetworkLocation) toBody(ctx context.Context, state ZTANetworkLocat
 				itemBody, _ = sjson.Set(itemBody, "networkObjectGroupId", item.NetworkObjectGroupId.ValueString())
 			}
 			if itemBody != "" {
-				if privateSubnetCriteriaBody.Len() > 1 {
-					privateSubnetCriteriaBody.WriteString(",")
+				if privateSubnetAddressesBody.Len() > 1 {
+					privateSubnetAddressesBody.WriteString(",")
 				}
-				privateSubnetCriteriaBody.WriteString(itemBody)
+				privateSubnetAddressesBody.WriteString(itemBody)
 			}
 		}
-		privateSubnetCriteriaBody.WriteString("]")
-		body, _ = sjson.SetRaw(body, "privateSubnetCriteria", privateSubnetCriteriaBody.String())
+		privateSubnetAddressesBody.WriteString("]")
+		body, _ = sjson.SetRaw(body, "privateSubnetCriteria", privateSubnetAddressesBody.String())
 	}
 	return body
 }
@@ -179,97 +188,97 @@ func (data *ZTANetworkLocation) fromBody(ctx context.Context, res gjson.Result) 
 	} else {
 		data.Name = types.StringNull()
 	}
-	if value := res.Get("egressCriteria"); value.Exists() {
-		data.EgressCriteria = make([]ZTANetworkLocationEgressCriteria, 0, int(value.Get("#").Int()))
-		value.ForEach(func(k, res gjson.Result) bool {
-			parent := &data
-			data := ZTANetworkLocationEgressCriteria{}
-			if value := res.Get("sourceType"); value.Exists() {
-				data.SourceType = types.StringValue(value.String())
-			} else {
-				data.SourceType = types.StringNull()
-			}
-			if value := res.Get("address"); value.Exists() {
-				data.ManualAddress = types.StringValue(value.String())
-			} else {
-				data.ManualAddress = types.StringNull()
-			}
-			if value := res.Get("networkObjectId"); value.Exists() {
-				data.NetworkObjectId = types.StringValue(value.String())
-			} else {
-				data.NetworkObjectId = types.StringNull()
-			}
-			if value := res.Get("networkObjectGroupId"); value.Exists() {
-				data.NetworkObjectGroupId = types.StringValue(value.String())
-			} else {
-				data.NetworkObjectGroupId = types.StringNull()
-			}
-			(*parent).EgressCriteria = append((*parent).EgressCriteria, data)
-			return true
-		})
-	}
-	if value := res.Get("egressExclusionCriteria"); value.Exists() {
-		data.EgressExclusionCriteria = make([]ZTANetworkLocationEgressExclusionCriteria, 0, int(value.Get("#").Int()))
-		value.ForEach(func(k, res gjson.Result) bool {
-			parent := &data
-			data := ZTANetworkLocationEgressExclusionCriteria{}
-			if value := res.Get("sourceType"); value.Exists() {
-				data.SourceType = types.StringValue(value.String())
-			} else {
-				data.SourceType = types.StringNull()
-			}
-			if value := res.Get("address"); value.Exists() {
-				data.ManualAddress = types.StringValue(value.String())
-			} else {
-				data.ManualAddress = types.StringNull()
-			}
-			if value := res.Get("networkObjectId"); value.Exists() {
-				data.NetworkObjectId = types.StringValue(value.String())
-			} else {
-				data.NetworkObjectId = types.StringNull()
-			}
-			if value := res.Get("networkObjectGroupId"); value.Exists() {
-				data.NetworkObjectGroupId = types.StringValue(value.String())
-			} else {
-				data.NetworkObjectGroupId = types.StringNull()
-			}
-			(*parent).EgressExclusionCriteria = append((*parent).EgressExclusionCriteria, data)
-			return true
-		})
-	}
-	if value := res.Get("privateSubnetCriteria"); value.Exists() {
-		data.PrivateSubnetCriteria = make([]ZTANetworkLocationPrivateSubnetCriteria, 0, int(value.Get("#").Int()))
-		value.ForEach(func(k, res gjson.Result) bool {
-			parent := &data
-			data := ZTANetworkLocationPrivateSubnetCriteria{}
-			if value := res.Get("sourceType"); value.Exists() {
-				data.SourceType = types.StringValue(value.String())
-			} else {
-				data.SourceType = types.StringNull()
-			}
-			if value := res.Get("address"); value.Exists() {
-				data.ManualAddress = types.StringValue(value.String())
-			} else {
-				data.ManualAddress = types.StringNull()
-			}
-			if value := res.Get("networkObjectId"); value.Exists() {
-				data.NetworkObjectId = types.StringValue(value.String())
-			} else {
-				data.NetworkObjectId = types.StringNull()
-			}
-			if value := res.Get("networkObjectGroupId"); value.Exists() {
-				data.NetworkObjectGroupId = types.StringValue(value.String())
-			} else {
-				data.NetworkObjectGroupId = types.StringNull()
-			}
-			(*parent).PrivateSubnetCriteria = append((*parent).PrivateSubnetCriteria, data)
-			return true
-		})
-	}
 	if value := res.Get("rev"); value.Exists() {
 		data.Revision = types.Int64Value(value.Int())
 	} else {
 		data.Revision = types.Int64Null()
+	}
+	if value := res.Get("egressCriteria"); value.Exists() {
+		data.EgressAddresses = make([]ZTANetworkLocationEgressAddresses, 0, int(value.Get("#").Int()))
+		value.ForEach(func(k, res gjson.Result) bool {
+			parent := &data
+			data := ZTANetworkLocationEgressAddresses{}
+			if value := res.Get("sourceType"); value.Exists() {
+				data.SourceType = types.StringValue(value.String())
+			} else {
+				data.SourceType = types.StringNull()
+			}
+			if value := res.Get("address"); value.Exists() {
+				data.ManualAddress = types.StringValue(value.String())
+			} else {
+				data.ManualAddress = types.StringNull()
+			}
+			if value := res.Get("networkObjectId"); value.Exists() {
+				data.NetworkObjectId = types.StringValue(value.String())
+			} else {
+				data.NetworkObjectId = types.StringNull()
+			}
+			if value := res.Get("networkObjectGroupId"); value.Exists() {
+				data.NetworkObjectGroupId = types.StringValue(value.String())
+			} else {
+				data.NetworkObjectGroupId = types.StringNull()
+			}
+			(*parent).EgressAddresses = append((*parent).EgressAddresses, data)
+			return true
+		})
+	}
+	if value := res.Get("egressExclusionCriteria"); value.Exists() {
+		data.EgressExclusions = make([]ZTANetworkLocationEgressExclusions, 0, int(value.Get("#").Int()))
+		value.ForEach(func(k, res gjson.Result) bool {
+			parent := &data
+			data := ZTANetworkLocationEgressExclusions{}
+			if value := res.Get("sourceType"); value.Exists() {
+				data.SourceType = types.StringValue(value.String())
+			} else {
+				data.SourceType = types.StringNull()
+			}
+			if value := res.Get("address"); value.Exists() {
+				data.ManualAddress = types.StringValue(value.String())
+			} else {
+				data.ManualAddress = types.StringNull()
+			}
+			if value := res.Get("networkObjectId"); value.Exists() {
+				data.NetworkObjectId = types.StringValue(value.String())
+			} else {
+				data.NetworkObjectId = types.StringNull()
+			}
+			if value := res.Get("networkObjectGroupId"); value.Exists() {
+				data.NetworkObjectGroupId = types.StringValue(value.String())
+			} else {
+				data.NetworkObjectGroupId = types.StringNull()
+			}
+			(*parent).EgressExclusions = append((*parent).EgressExclusions, data)
+			return true
+		})
+	}
+	if value := res.Get("privateSubnetCriteria"); value.Exists() {
+		data.PrivateSubnetAddresses = make([]ZTANetworkLocationPrivateSubnetAddresses, 0, int(value.Get("#").Int()))
+		value.ForEach(func(k, res gjson.Result) bool {
+			parent := &data
+			data := ZTANetworkLocationPrivateSubnetAddresses{}
+			if value := res.Get("sourceType"); value.Exists() {
+				data.SourceType = types.StringValue(value.String())
+			} else {
+				data.SourceType = types.StringNull()
+			}
+			if value := res.Get("address"); value.Exists() {
+				data.ManualAddress = types.StringValue(value.String())
+			} else {
+				data.ManualAddress = types.StringNull()
+			}
+			if value := res.Get("networkObjectId"); value.Exists() {
+				data.NetworkObjectId = types.StringValue(value.String())
+			} else {
+				data.NetworkObjectId = types.StringNull()
+			}
+			if value := res.Get("networkObjectGroupId"); value.Exists() {
+				data.NetworkObjectGroupId = types.StringValue(value.String())
+			} else {
+				data.NetworkObjectGroupId = types.StringNull()
+			}
+			(*parent).PrivateSubnetAddresses = append((*parent).PrivateSubnetAddresses, data)
+			return true
+		})
 	}
 }
 
@@ -287,184 +296,184 @@ func (data *ZTANetworkLocation) fromBodyPartial(ctx context.Context, res gjson.R
 	} else {
 		data.Name = types.StringNull()
 	}
-	egressCriteriaArray := res.Get("egressCriteria")
-	for i := 0; i < len(data.EgressCriteria); i++ {
-		keys := [...]string{"sourceType", "address", "networkObjectId", "networkObjectGroupId"}
-		keyValues := [...]string{data.EgressCriteria[i].SourceType.ValueString(), data.EgressCriteria[i].ManualAddress.ValueString(), data.EgressCriteria[i].NetworkObjectId.ValueString(), data.EgressCriteria[i].NetworkObjectGroupId.ValueString()}
-
-		parent := &data
-		data := (*parent).EgressCriteria[i]
-		var res gjson.Result
-
-		egressCriteriaArray.ForEach(
-			func(_, v gjson.Result) bool {
-				found := false
-				for ik := range keys {
-					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
-						found = false
-						break
-					}
-					found = true
-				}
-				if found {
-					res = v
-					return false
-				}
-				return true
-			},
-		)
-		if !res.Exists() {
-			tflog.Debug(ctx, fmt.Sprintf("removing EgressCriteria[%d] = %+v",
-				i,
-				(*parent).EgressCriteria[i],
-			))
-			(*parent).EgressCriteria = slices.Delete((*parent).EgressCriteria, i, i+1)
-			i--
-
-			continue
-		}
-		if value := res.Get("sourceType"); value.Exists() && !data.SourceType.IsNull() {
-			data.SourceType = types.StringValue(value.String())
-		} else {
-			data.SourceType = types.StringNull()
-		}
-		if value := res.Get("address"); value.Exists() && !data.ManualAddress.IsNull() {
-			data.ManualAddress = types.StringValue(value.String())
-		} else {
-			data.ManualAddress = types.StringNull()
-		}
-		if value := res.Get("networkObjectId"); value.Exists() && !data.NetworkObjectId.IsNull() {
-			data.NetworkObjectId = types.StringValue(value.String())
-		} else {
-			data.NetworkObjectId = types.StringNull()
-		}
-		if value := res.Get("networkObjectGroupId"); value.Exists() && !data.NetworkObjectGroupId.IsNull() {
-			data.NetworkObjectGroupId = types.StringValue(value.String())
-		} else {
-			data.NetworkObjectGroupId = types.StringNull()
-		}
-		(*parent).EgressCriteria[i] = data
-	}
-	egressExclusionCriteriaArray := res.Get("egressExclusionCriteria")
-	for i := 0; i < len(data.EgressExclusionCriteria); i++ {
-		keys := [...]string{"sourceType", "address", "networkObjectId", "networkObjectGroupId"}
-		keyValues := [...]string{data.EgressExclusionCriteria[i].SourceType.ValueString(), data.EgressExclusionCriteria[i].ManualAddress.ValueString(), data.EgressExclusionCriteria[i].NetworkObjectId.ValueString(), data.EgressExclusionCriteria[i].NetworkObjectGroupId.ValueString()}
-
-		parent := &data
-		data := (*parent).EgressExclusionCriteria[i]
-		var res gjson.Result
-
-		egressExclusionCriteriaArray.ForEach(
-			func(_, v gjson.Result) bool {
-				found := false
-				for ik := range keys {
-					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
-						found = false
-						break
-					}
-					found = true
-				}
-				if found {
-					res = v
-					return false
-				}
-				return true
-			},
-		)
-		if !res.Exists() {
-			tflog.Debug(ctx, fmt.Sprintf("removing EgressExclusionCriteria[%d] = %+v",
-				i,
-				(*parent).EgressExclusionCriteria[i],
-			))
-			(*parent).EgressExclusionCriteria = slices.Delete((*parent).EgressExclusionCriteria, i, i+1)
-			i--
-
-			continue
-		}
-		if value := res.Get("sourceType"); value.Exists() && !data.SourceType.IsNull() {
-			data.SourceType = types.StringValue(value.String())
-		} else {
-			data.SourceType = types.StringNull()
-		}
-		if value := res.Get("address"); value.Exists() && !data.ManualAddress.IsNull() {
-			data.ManualAddress = types.StringValue(value.String())
-		} else {
-			data.ManualAddress = types.StringNull()
-		}
-		if value := res.Get("networkObjectId"); value.Exists() && !data.NetworkObjectId.IsNull() {
-			data.NetworkObjectId = types.StringValue(value.String())
-		} else {
-			data.NetworkObjectId = types.StringNull()
-		}
-		if value := res.Get("networkObjectGroupId"); value.Exists() && !data.NetworkObjectGroupId.IsNull() {
-			data.NetworkObjectGroupId = types.StringValue(value.String())
-		} else {
-			data.NetworkObjectGroupId = types.StringNull()
-		}
-		(*parent).EgressExclusionCriteria[i] = data
-	}
-	privateSubnetCriteriaArray := res.Get("privateSubnetCriteria")
-	for i := 0; i < len(data.PrivateSubnetCriteria); i++ {
-		keys := [...]string{"sourceType", "address", "networkObjectId", "networkObjectGroupId"}
-		keyValues := [...]string{data.PrivateSubnetCriteria[i].SourceType.ValueString(), data.PrivateSubnetCriteria[i].ManualAddress.ValueString(), data.PrivateSubnetCriteria[i].NetworkObjectId.ValueString(), data.PrivateSubnetCriteria[i].NetworkObjectGroupId.ValueString()}
-
-		parent := &data
-		data := (*parent).PrivateSubnetCriteria[i]
-		var res gjson.Result
-
-		privateSubnetCriteriaArray.ForEach(
-			func(_, v gjson.Result) bool {
-				found := false
-				for ik := range keys {
-					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
-						found = false
-						break
-					}
-					found = true
-				}
-				if found {
-					res = v
-					return false
-				}
-				return true
-			},
-		)
-		if !res.Exists() {
-			tflog.Debug(ctx, fmt.Sprintf("removing PrivateSubnetCriteria[%d] = %+v",
-				i,
-				(*parent).PrivateSubnetCriteria[i],
-			))
-			(*parent).PrivateSubnetCriteria = slices.Delete((*parent).PrivateSubnetCriteria, i, i+1)
-			i--
-
-			continue
-		}
-		if value := res.Get("sourceType"); value.Exists() && !data.SourceType.IsNull() {
-			data.SourceType = types.StringValue(value.String())
-		} else {
-			data.SourceType = types.StringNull()
-		}
-		if value := res.Get("address"); value.Exists() && !data.ManualAddress.IsNull() {
-			data.ManualAddress = types.StringValue(value.String())
-		} else {
-			data.ManualAddress = types.StringNull()
-		}
-		if value := res.Get("networkObjectId"); value.Exists() && !data.NetworkObjectId.IsNull() {
-			data.NetworkObjectId = types.StringValue(value.String())
-		} else {
-			data.NetworkObjectId = types.StringNull()
-		}
-		if value := res.Get("networkObjectGroupId"); value.Exists() && !data.NetworkObjectGroupId.IsNull() {
-			data.NetworkObjectGroupId = types.StringValue(value.String())
-		} else {
-			data.NetworkObjectGroupId = types.StringNull()
-		}
-		(*parent).PrivateSubnetCriteria[i] = data
-	}
 	if value := res.Get("rev"); value.Exists() && !data.Revision.IsNull() {
 		data.Revision = types.Int64Value(value.Int())
 	} else {
 		data.Revision = types.Int64Null()
+	}
+	egressAddressesArray := res.Get("egressCriteria")
+	for i := 0; i < len(data.EgressAddresses); i++ {
+		keys := [...]string{"sourceType", "address", "networkObjectId", "networkObjectGroupId"}
+		keyValues := [...]string{data.EgressAddresses[i].SourceType.ValueString(), data.EgressAddresses[i].ManualAddress.ValueString(), data.EgressAddresses[i].NetworkObjectId.ValueString(), data.EgressAddresses[i].NetworkObjectGroupId.ValueString()}
+
+		parent := &data
+		data := (*parent).EgressAddresses[i]
+		var res gjson.Result
+
+		egressAddressesArray.ForEach(
+			func(_, v gjson.Result) bool {
+				found := false
+				for ik := range keys {
+					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
+						found = false
+						break
+					}
+					found = true
+				}
+				if found {
+					res = v
+					return false
+				}
+				return true
+			},
+		)
+		if !res.Exists() {
+			tflog.Debug(ctx, fmt.Sprintf("removing EgressAddresses[%d] = %+v",
+				i,
+				(*parent).EgressAddresses[i],
+			))
+			(*parent).EgressAddresses = slices.Delete((*parent).EgressAddresses, i, i+1)
+			i--
+
+			continue
+		}
+		if value := res.Get("sourceType"); value.Exists() && !data.SourceType.IsNull() {
+			data.SourceType = types.StringValue(value.String())
+		} else {
+			data.SourceType = types.StringNull()
+		}
+		if value := res.Get("address"); value.Exists() && !data.ManualAddress.IsNull() {
+			data.ManualAddress = types.StringValue(value.String())
+		} else {
+			data.ManualAddress = types.StringNull()
+		}
+		if value := res.Get("networkObjectId"); value.Exists() && !data.NetworkObjectId.IsNull() {
+			data.NetworkObjectId = types.StringValue(value.String())
+		} else {
+			data.NetworkObjectId = types.StringNull()
+		}
+		if value := res.Get("networkObjectGroupId"); value.Exists() && !data.NetworkObjectGroupId.IsNull() {
+			data.NetworkObjectGroupId = types.StringValue(value.String())
+		} else {
+			data.NetworkObjectGroupId = types.StringNull()
+		}
+		(*parent).EgressAddresses[i] = data
+	}
+	egressExclusionsArray := res.Get("egressExclusionCriteria")
+	for i := 0; i < len(data.EgressExclusions); i++ {
+		keys := [...]string{"sourceType", "address", "networkObjectId", "networkObjectGroupId"}
+		keyValues := [...]string{data.EgressExclusions[i].SourceType.ValueString(), data.EgressExclusions[i].ManualAddress.ValueString(), data.EgressExclusions[i].NetworkObjectId.ValueString(), data.EgressExclusions[i].NetworkObjectGroupId.ValueString()}
+
+		parent := &data
+		data := (*parent).EgressExclusions[i]
+		var res gjson.Result
+
+		egressExclusionsArray.ForEach(
+			func(_, v gjson.Result) bool {
+				found := false
+				for ik := range keys {
+					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
+						found = false
+						break
+					}
+					found = true
+				}
+				if found {
+					res = v
+					return false
+				}
+				return true
+			},
+		)
+		if !res.Exists() {
+			tflog.Debug(ctx, fmt.Sprintf("removing EgressExclusions[%d] = %+v",
+				i,
+				(*parent).EgressExclusions[i],
+			))
+			(*parent).EgressExclusions = slices.Delete((*parent).EgressExclusions, i, i+1)
+			i--
+
+			continue
+		}
+		if value := res.Get("sourceType"); value.Exists() && !data.SourceType.IsNull() {
+			data.SourceType = types.StringValue(value.String())
+		} else {
+			data.SourceType = types.StringNull()
+		}
+		if value := res.Get("address"); value.Exists() && !data.ManualAddress.IsNull() {
+			data.ManualAddress = types.StringValue(value.String())
+		} else {
+			data.ManualAddress = types.StringNull()
+		}
+		if value := res.Get("networkObjectId"); value.Exists() && !data.NetworkObjectId.IsNull() {
+			data.NetworkObjectId = types.StringValue(value.String())
+		} else {
+			data.NetworkObjectId = types.StringNull()
+		}
+		if value := res.Get("networkObjectGroupId"); value.Exists() && !data.NetworkObjectGroupId.IsNull() {
+			data.NetworkObjectGroupId = types.StringValue(value.String())
+		} else {
+			data.NetworkObjectGroupId = types.StringNull()
+		}
+		(*parent).EgressExclusions[i] = data
+	}
+	privateSubnetAddressesArray := res.Get("privateSubnetCriteria")
+	for i := 0; i < len(data.PrivateSubnetAddresses); i++ {
+		keys := [...]string{"sourceType", "address", "networkObjectId", "networkObjectGroupId"}
+		keyValues := [...]string{data.PrivateSubnetAddresses[i].SourceType.ValueString(), data.PrivateSubnetAddresses[i].ManualAddress.ValueString(), data.PrivateSubnetAddresses[i].NetworkObjectId.ValueString(), data.PrivateSubnetAddresses[i].NetworkObjectGroupId.ValueString()}
+
+		parent := &data
+		data := (*parent).PrivateSubnetAddresses[i]
+		var res gjson.Result
+
+		privateSubnetAddressesArray.ForEach(
+			func(_, v gjson.Result) bool {
+				found := false
+				for ik := range keys {
+					if helpers.GetKeyValue(v.Get(keys[ik])) != keyValues[ik] {
+						found = false
+						break
+					}
+					found = true
+				}
+				if found {
+					res = v
+					return false
+				}
+				return true
+			},
+		)
+		if !res.Exists() {
+			tflog.Debug(ctx, fmt.Sprintf("removing PrivateSubnetAddresses[%d] = %+v",
+				i,
+				(*parent).PrivateSubnetAddresses[i],
+			))
+			(*parent).PrivateSubnetAddresses = slices.Delete((*parent).PrivateSubnetAddresses, i, i+1)
+			i--
+
+			continue
+		}
+		if value := res.Get("sourceType"); value.Exists() && !data.SourceType.IsNull() {
+			data.SourceType = types.StringValue(value.String())
+		} else {
+			data.SourceType = types.StringNull()
+		}
+		if value := res.Get("address"); value.Exists() && !data.ManualAddress.IsNull() {
+			data.ManualAddress = types.StringValue(value.String())
+		} else {
+			data.ManualAddress = types.StringNull()
+		}
+		if value := res.Get("networkObjectId"); value.Exists() && !data.NetworkObjectId.IsNull() {
+			data.NetworkObjectId = types.StringValue(value.String())
+		} else {
+			data.NetworkObjectId = types.StringNull()
+		}
+		if value := res.Get("networkObjectGroupId"); value.Exists() && !data.NetworkObjectGroupId.IsNull() {
+			data.NetworkObjectGroupId = types.StringValue(value.String())
+		} else {
+			data.NetworkObjectGroupId = types.StringNull()
+		}
+		(*parent).PrivateSubnetAddresses[i] = data
 	}
 }
 

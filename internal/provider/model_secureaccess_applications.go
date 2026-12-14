@@ -25,6 +25,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -50,11 +51,21 @@ func (data Applications) getPath() string {
 	return "/reports/v2/applications"
 }
 
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorApplications = secureaccess.NewKeyedNoPagination(secureaccess.WithItemsPath("data.applications"))
+
+func (data Applications) getPaginator() secureaccess.Paginator {
+	return paginatorApplications
+}
+
 // End of section. //template:end getPath
 
 // Section below is generated&owned by "gen/generator.go". //template:begin toBody
 
 // End of section. //template:end toBody
+
+// Section below is generated&owned by "gen/generator.go". //template:begin fromBody
 
 func (data *Applications) fromBody(ctx context.Context, res gjson.Result) {
 	// Build lookup map for O(1) access
@@ -93,6 +104,8 @@ func (data *Applications) fromBody(ctx context.Context, res gjson.Result) {
 		(*parent).Items[k] = data
 	}
 }
+
+// End of section. //template:end fromBody
 
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBodyPartial
 

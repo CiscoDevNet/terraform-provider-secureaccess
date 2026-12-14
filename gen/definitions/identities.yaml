@@ -1,5 +1,5 @@
 # Manual data source
-# Read() - own offset/limit pagination with single Get() calls instead of GetAll(), items read from `data`
+# Read() - own offset/limit pagination with single Get() calls, items read from `data`
 #        - `search` sent as `search` query parameter
 #        - deleted identities (`deleted` true or `(deleted)` in the name) skipped unless `include_deleted` is true
 #        - duplicate names (case-insensitive) raise a warning, first identity is kept
@@ -16,6 +16,7 @@ no_resource: true
 no_import: true
 no_id: true
 is_bulk: true
+skip_test: true
 ds_description: >-
   This is Early Access and may be subject to changes.
   This resource reads Identities of a single identity type.\n

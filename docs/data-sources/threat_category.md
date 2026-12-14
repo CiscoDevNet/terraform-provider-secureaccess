@@ -24,7 +24,7 @@ data "secureaccess_threat_category" "example" {
 ### Optional
 
 - `id` (String) Id of the object
-- `name` (String) Name of the Threat Category.
+- `name` (String) Name of the Threat Category. The one that comes with the system is named `Default Web Settings`, the Web UI shows it as `System Provided`.
 
 ### Read-Only
 

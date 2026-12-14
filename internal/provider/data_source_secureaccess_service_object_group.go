@@ -117,7 +117,7 @@ func (d *ServiceObjectGroupDataSource) Schema(ctx context.Context, req datasourc
 							MarkdownDescription: "Protocol of the Service Object.",
 							Computed:            true,
 						},
-						"ports": schema.ListAttribute{
+						"ports": schema.SetAttribute{
 							MarkdownDescription: "List of ports or port ranges of the Service Object.",
 							ElementType:         types.StringType,
 							Computed:            true,
@@ -168,7 +168,7 @@ func (d *ServiceObjectGroupDataSource) Read(ctx context.Context, req datasource.
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return

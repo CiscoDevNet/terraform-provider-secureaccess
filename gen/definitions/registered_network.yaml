@@ -1,6 +1,8 @@
 ---
 name: Registered Network
 rest_endpoint: /deployments/v2/networks
+paginator:
+  type: PageLimitListPagination
 doc_category: Resources
 res_description: This resource manages a Registered Network. Please note that you cannot create a Registered Network using Terraform unless the prefix is pre-registered with support. Currently only /32 prefixes are supported.
 ds_description: This data source reads the Registered Network.

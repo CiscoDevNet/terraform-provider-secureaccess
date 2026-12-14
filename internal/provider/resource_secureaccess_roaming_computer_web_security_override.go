@@ -61,12 +61,12 @@ func (r *RoamingComputerWebSecurityOverrideResource) Schema(ctx context.Context,
 		MarkdownDescription: helpers.NewAttributeDescription("This resource manages Secure Web Gateway override settings of Roaming Computers.\n Roaming Computers are referenced by their origin ID. Only the listed Roaming Computers are managed, on destroy their override setting is removed.").String,
 
 		Attributes: map[string]schema.Attribute{
-			"enabled_origin_ids": schema.ListAttribute{
+			"enabled_origin_ids": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Origin IDs of the Roaming Computers with Secure Web Gateway always enabled.").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
 			},
-			"disabled_origin_ids": schema.ListAttribute{
+			"disabled_origin_ids": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Origin IDs of the Roaming Computers with Secure Web Gateway always disabled.").String,
 				ElementType:         types.Int64Type,
 				Optional:            true,
@@ -99,7 +99,7 @@ func (r *RoamingComputerWebSecurityOverrideResource) ConfigValidators(ctx contex
 	}
 }
 
-// ValidateConfig ensures an origin ID is listed only once across both lists.
+// ValidateConfig ensures an origin ID is not part of both sets.
 func (r *RoamingComputerWebSecurityOverrideResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config RoamingComputerWebSecurityOverride
 
@@ -108,29 +108,26 @@ func (r *RoamingComputerWebSecurityOverrideResource) ValidateConfig(ctx context.
 		return
 	}
 
-	// Lists might contain unknown values (e.g. references to resources not yet created)
+	// Sets might contain unknown values (e.g. references to resources not yet created)
 	seen := map[int64]string{}
-	for _, list := range []struct {
+	for _, set := range []struct {
 		name  string
-		value types.List
+		value types.Set
 	}{
 		{"enabled_origin_ids", config.EnabledOriginIds},
 		{"disabled_origin_ids", config.DisabledOriginIds},
 	} {
-		for _, v := range list.value.Elements() {
+		for _, v := range set.value.Elements() {
 			id, ok := v.(types.Int64)
 			if !ok || id.IsUnknown() || id.IsNull() {
 				continue
 			}
 			if other, found := seen[id.ValueInt64()]; found {
-				detail := fmt.Sprintf("Origin ID %d is listed more than once in %s.", id.ValueInt64(), list.name)
-				if other != list.name {
-					detail = fmt.Sprintf("Origin ID %d cannot be part of both %s and %s.", id.ValueInt64(), other, list.name)
-				}
-				resp.Diagnostics.AddAttributeError(path.Root(list.name), "Invalid Attribute Combination", detail)
+				detail := fmt.Sprintf("Origin ID %d cannot be part of both %s and %s.", id.ValueInt64(), other, set.name)
+				resp.Diagnostics.AddAttributeError(path.Root(set.name), "Invalid Attribute Combination", detail)
 				continue
 			}
-			seen[id.ValueInt64()] = list.name
+			seen[id.ValueInt64()] = set.name
 		}
 	}
 }

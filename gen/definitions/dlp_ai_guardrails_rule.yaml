@@ -1,11 +1,14 @@
 # Manual resource
-# Get return list of rules, with no details, so Data source need to read by ID
+# APIBEHAVIOUR: the list of rules has no details, the data source reads the rule by ID after the name lookup (`data_source_query_read_by_id`)
 # adjustBody sends empty file type (group) sets as [] instead of null, as null is ignored by PATCH
 # ValidateConfig requires all file_size_* with RANGE and none with ALL
 # adjustRead reads file_size_* as null with ALL, as CSA returns its defaults then
 ---
 name: DLP AI Guardrails Rule
 rest_endpoint: /policies/v2/dlp/aiGuardrails/rules
+paginator:
+  type: OffsetLimitListPagination
+data_source_query_read_by_id: true
 adjust_body: true
 adjust_read: true
 patch_update_merge: true
@@ -121,7 +124,7 @@ attributes:
         type: Int64
         description: ID of the file type.
         example: 250
-        # test_value: data.secureaccess_dlp_file_types.all.items["cdr"].id
+        test_value: data.secureaccess_dlp_file_types.all.items["cdr"].id
       - model_name: name
         type: String
         description: Name of the file type.
@@ -138,7 +141,7 @@ attributes:
         type: Int64
         description: ID of the file type group.
         example: 6
-        # test_value: data.secureaccess_dlp_file_type_groups.all.items["Documents"].id
+        test_value: data.secureaccess_dlp_file_type_groups.all.items["Documents"].id
       - model_name: name
         type: String
         description: Name of the file type group.
@@ -156,7 +159,7 @@ attributes:
         type: Int64
         description: ID of the file type.
         example: 156
-        # test_value: data.secureaccess_dlp_file_types.all.items["dbf"].id
+        test_value: data.secureaccess_dlp_file_types.all.items["dbf"].id
       - model_name: name
         type: String
         description: Name of the file type.
@@ -173,7 +176,7 @@ attributes:
         type: Int64
         description: ID of the file type group.
         example: 2
-        # test_value: data.secureaccess_dlp_file_type_groups.all.items["Compressed files"].id
+        test_value: data.secureaccess_dlp_file_type_groups.all.items["Compressed files"].id
       - model_name: name
         type: String
         description: Name of the file type group.
@@ -330,5 +333,5 @@ test_prerequisites: |-
   data "secureaccess_dlp_builtin_classification" "test" {
     name = "Privacy Guardrail"
   }
-  # data "secureaccess_dlp_file_types" "all" {}
-  # data "secureaccess_dlp_file_type_groups" "all" {}
+  data "secureaccess_dlp_file_types" "all" {}
+  data "secureaccess_dlp_file_type_groups" "all" {}

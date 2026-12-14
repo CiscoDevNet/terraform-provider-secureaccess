@@ -249,7 +249,7 @@ func (r *NetworkObjectResource) Delete(ctx context.Context, req resource.DeleteR
 		return
 	}
 
-	time.Sleep(4 * time.Second)
+	time.Sleep(6 * time.Second)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Delete finished successfully", state.Id.ValueString()))
 

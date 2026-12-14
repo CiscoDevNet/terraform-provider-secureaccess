@@ -42,6 +42,10 @@ func TestAccDataSourceSecureAccessDestinationList(t *testing.T) {
 				Config: testAccDataSourceSecureAccessDestinationListConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
+			{
+				Config: testAccNamedDataSourceSecureAccessDestinationListConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
 		},
 	})
 }
@@ -66,6 +70,24 @@ func testAccDataSourceSecureAccessDestinationListConfig() string {
 	config += `
 		data "secureaccess_destination_list" "test" {
 			id = secureaccess_destination_list.test.id
+		}
+	`
+	return config
+}
+
+func testAccNamedDataSourceSecureAccessDestinationListConfig() string {
+	config := `resource "secureaccess_destination_list" "test" {` + "\n"
+	config += `	name = "my_destination_list"` + "\n"
+	config += `	destinations = [{` + "\n"
+	config += `		destination = "example.com"` + "\n"
+	config += `		comment = "This is a comment for the destination."` + "\n"
+	config += `		type = "domain"` + "\n"
+	config += `	}]` + "\n"
+	config += `}` + "\n"
+
+	config += `
+		data "secureaccess_destination_list" "test" {
+			name = secureaccess_destination_list.test.name
 		}
 	`
 	return config

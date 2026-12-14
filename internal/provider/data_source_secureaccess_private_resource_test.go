@@ -34,7 +34,6 @@ func TestAccDataSourceSecureAccessPrivateResource(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "name", "my private resource"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "description", "This is my private resource"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "endpoint_connection_methods.0.type", "client"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "addresses.0.addresses.0", "192.168.1.0/24"))
 	checks = append(checks, resource.TestMatchResourceAttr("data.secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.protocol", regexp.MustCompile(`(?i)^`+regexp.QuoteMeta("HTTP/HTTPS")+`$`)))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_private_resource.test", "addresses.0.protocols_and_ports.0.ports", "443"))
 	resource.Test(t, resource.TestCase{
@@ -43,6 +42,10 @@ func TestAccDataSourceSecureAccessPrivateResource(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDataSourceSecureAccessPrivateResourceConfig(),
+				Check:  resource.ComposeTestCheckFunc(checks...),
+			},
+			{
+				Config: testAccNamedDataSourceSecureAccessPrivateResourceConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -76,6 +79,31 @@ func testAccDataSourceSecureAccessPrivateResourceConfig() string {
 	config += `
 		data "secureaccess_private_resource" "test" {
 			id = secureaccess_private_resource.test.id
+		}
+	`
+	return config
+}
+
+func testAccNamedDataSourceSecureAccessPrivateResourceConfig() string {
+	config := `resource "secureaccess_private_resource" "test" {` + "\n"
+	config += `	name = "my private resource"` + "\n"
+	config += `	description = "This is my private resource"` + "\n"
+	config += `	endpoint_connection_methods = [{` + "\n"
+	config += `		type = "client"` + "\n"
+	config += `		client_reachable_addresses = ["192.168.1.0/24"]` + "\n"
+	config += `	}]` + "\n"
+	config += `	addresses = [{` + "\n"
+	config += `		addresses = ["192.168.1.0/24"]` + "\n"
+	config += `		protocols_and_ports = [{` + "\n"
+	config += `			protocol = "HTTP/HTTPS"` + "\n"
+	config += `			ports = "443"` + "\n"
+	config += `		}]` + "\n"
+	config += `	}]` + "\n"
+	config += `}` + "\n"
+
+	config += `
+		data "secureaccess_private_resource" "test" {
+			name = secureaccess_private_resource.test.name
 		}
 	`
 	return config

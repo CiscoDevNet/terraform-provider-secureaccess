@@ -25,6 +25,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 )
 
@@ -48,6 +49,14 @@ type RegionsItems struct {
 
 func (data Regions) getPath() string {
 	return "/deployments/v2/regions"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorRegions = secureaccess.NewKeyedNoPagination(secureaccess.WithItemsPath("regions"))
+
+func (data Regions) getPaginator() secureaccess.Paginator {
+	return paginatorRegions
 }
 
 // End of section. //template:end getPath

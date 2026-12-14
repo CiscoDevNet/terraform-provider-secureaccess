@@ -63,7 +63,7 @@ Required:
 
 Optional:
 
-- `ports` (List of String) List of ports or port ranges of the Service Object.
+- `ports` (Set of String) List of ports or port ranges of the Service Object.
 
 
 <a id="nestedatt--service_object_groups"></a>

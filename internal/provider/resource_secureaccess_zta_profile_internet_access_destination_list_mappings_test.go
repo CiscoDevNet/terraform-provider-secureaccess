@@ -31,6 +31,7 @@ import (
 func TestAccSecureAccessZTAProfileInternetAccessDestinationListMappings(t *testing.T) {
 	var checks []resource.TestCheckFunc
 	checks = append(checks, resource.TestCheckResourceAttrSet("secureaccess_zta_profile_internet_access_destination_list_mappings.test", "revision"))
+	checks = append(checks, resource.TestCheckTypeSetElemAttr("secureaccess_zta_profile_internet_access_destination_list_mappings.test", "destination_lists.0.exclusions.*", "www.example.com"))
 
 	var steps []resource.TestStep
 	steps = append(steps, resource.TestStep{

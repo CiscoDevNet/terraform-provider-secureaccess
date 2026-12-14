@@ -43,7 +43,7 @@ type AccessPolicySettings struct {
 	TenantControlProfileId           types.Int64  `tfsdk:"tenant_control_profile_id"`
 	Microsoft365Compatibility        types.Bool   `tfsdk:"microsoft_365_compatibility"`
 	DecryptionGlobal                 types.Bool   `tfsdk:"decryption_global"`
-	DecryptionDisableForSources      types.List   `tfsdk:"decryption_disable_for_sources"`
+	DecryptionDisableForSources      types.Set    `tfsdk:"decryption_disable_for_sources"`
 	LogDecryptedInternetDestinations types.Bool   `tfsdk:"log_decrypted_internet_destinations"`
 	LogDecryptedPrivateResources     types.Bool   `tfsdk:"log_decrypted_private_resources"`
 }
@@ -163,9 +163,9 @@ func (data *AccessPolicySettings) fromBody(ctx context.Context, res gjson.Result
 		data.DecryptionGlobal = types.BoolNull()
 	}
 	if value, ok := settings["global.setting.disableDecryptionSource"]; ok {
-		data.DecryptionDisableForSources = helpers.GetStringList(value.Array())
+		data.DecryptionDisableForSources = helpers.GetStringSet(value.Array())
 	} else {
-		data.DecryptionDisableForSources = types.ListNull(types.StringType)
+		data.DecryptionDisableForSources = types.SetNull(types.StringType)
 	}
 	if value, ok := settings["sse.decryption.logInternet"]; ok {
 		data.LogDecryptedInternetDestinations = types.BoolValue(value.Bool())
@@ -240,9 +240,9 @@ func (data *AccessPolicySettings) fromBodyPartial(ctx context.Context, res gjson
 		data.DecryptionGlobal = types.BoolNull()
 	}
 	if value, ok := settings["global.setting.disableDecryptionSource"]; ok && !data.DecryptionDisableForSources.IsNull() {
-		data.DecryptionDisableForSources = helpers.GetStringList(value.Array())
+		data.DecryptionDisableForSources = helpers.GetStringSet(value.Array())
 	} else {
-		data.DecryptionDisableForSources = types.ListNull(types.StringType)
+		data.DecryptionDisableForSources = types.SetNull(types.StringType)
 	}
 	if value, ok := settings["sse.decryption.logInternet"]; ok && !data.LogDecryptedInternetDestinations.IsNull() {
 		data.LogDecryptedInternetDestinations = types.BoolValue(value.Bool())

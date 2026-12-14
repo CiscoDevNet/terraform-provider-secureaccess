@@ -22,6 +22,7 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/netascode/go-secureaccess"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -44,6 +45,14 @@ type NetworkObject struct {
 
 func (data NetworkObject) getPath() string {
 	return "/policies/v2/objects/networkObjects"
+}
+
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorNetworkObject = secureaccess.NewOffsetLimitKeyedPagination(secureaccess.WithItemsPath("results"), secureaccess.WithTotalPath("count"))
+
+func (data NetworkObject) getPaginator() secureaccess.Paginator {
+	return paginatorNetworkObject
 }
 
 // End of section. //template:end getPath

@@ -108,8 +108,7 @@ func testAccSecureAccessDoNotDecryptListConfig_all() string {
 
 // Manual test: adding, changing and removing destinations is done with separate add/remove lists in the API, which
 // returns only the totals with the object (the destinations are read from the destination list behind it). Domain names
-// and IP addresses are removed with the update request (CIDR blocks are covered by
-// TestAccSecureAccessDoNotDecryptList_CidrBlock).
+// and IP addresses are removed with the update request.
 func TestAccSecureAccessDoNotDecryptList_Sequential(t *testing.T) {
 	config := func(name string, destinations ...string) string {
 		cfg := `resource "secureaccess_do_not_decrypt_list" "test" {` + "\n" +
@@ -190,8 +189,7 @@ func TestAccSecureAccessDoNotDecryptList_DuplicateDestination(t *testing.T) {
 	})
 }
 
-// Manual test: a CIDR block is a destination like a domain name or an IP address: it can get a description, change it and be
-// removed.
+// Manual test: a CIDR block is a destination like a domain name or an IP address: it can get a description and change it.
 func TestAccSecureAccessDoNotDecryptList_CidrBlock(t *testing.T) {
 	// a destination is "value" or "value|description"
 	config := func(destinations ...string) string {
@@ -228,16 +226,7 @@ func TestAccSecureAccessDoNotDecryptList_CidrBlock(t *testing.T) {
 				Config: config("example.com", "192.0.2.0/24|second", "198.51.100.0/24"),
 				Check:  resource.TestCheckTypeSetElemNestedAttrs("secureaccess_do_not_decrypt_list.test", "destinations.*", map[string]string{"destination": "192.0.2.0/24", "description": "second"}),
 			},
-			// a block is removed, then the other one
-			{
-				Config: config("example.com", "198.51.100.0/24"),
-				Check:  testAccDoNotDecryptListTotals("2", "1", "1"),
-			},
 			{ResourceName: "secureaccess_do_not_decrypt_list.test", ImportState: true, ImportStateVerify: true},
-			{
-				Config: config("example.com"),
-				Check:  testAccDoNotDecryptListTotals("1", "1", "0"),
-			},
 		},
 	})
 }

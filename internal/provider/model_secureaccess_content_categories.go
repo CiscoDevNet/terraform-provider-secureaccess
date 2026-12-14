@@ -39,6 +39,7 @@ type ContentCategories struct {
 
 type ContentCategoriesItems struct {
 	Id         types.Int64  `tfsdk:"id"`
+	Legacyid   types.Int64  `tfsdk:"legacyid"`
 	Deprecated types.Bool   `tfsdk:"deprecated"`
 	Type       types.String `tfsdk:"type"`
 }
@@ -90,6 +91,11 @@ func (data *ContentCategories) fromBody(ctx context.Context, res gjson.Result) {
 			data.Id = types.Int64Value(value.Int())
 		} else {
 			data.Id = types.Int64Null()
+		}
+		if value := res.Get("legacyid"); value.Exists() {
+			data.Legacyid = types.Int64Value(value.Int())
+		} else {
+			data.Legacyid = types.Int64Null()
 		}
 		if value := res.Get("deprecated"); value.Exists() {
 			data.Deprecated = types.BoolValue(value.Bool())

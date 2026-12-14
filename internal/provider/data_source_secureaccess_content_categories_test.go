@@ -42,6 +42,7 @@ func TestAccDataSourceSecureAccessContentCategories(t *testing.T) {
 	var checksOne []resource.TestCheckFunc
 	checksOne = append(checksOne, resource.TestCheckResourceAttr("data.secureaccess_content_categories.one", "items.%", "1"))
 	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_content_categories.one", "items.Animals and Pets.id"))
+	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_content_categories.one", "items.Animals and Pets.legacyid"))
 	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_content_categories.one", "items.Animals and Pets.deprecated"))
 	checksOne = append(checksOne, resource.TestCheckResourceAttrSet("data.secureaccess_content_categories.one", "items.Animals and Pets.type"))
 	resource.Test(t, resource.TestCase{

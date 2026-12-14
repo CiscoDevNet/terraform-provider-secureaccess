@@ -72,81 +72,81 @@ func (d *ZTANetworkLocationDataSource) Schema(ctx context.Context, req datasourc
 				Optional:            true,
 				Computed:            true,
 			},
-			"egress_criteria": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Egress criteria evaluated against the source IP observed by Secure Access cloud.").String,
-				Computed:            true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"source_type": schema.StringAttribute{
-							MarkdownDescription: "Type of the criterion.",
-							Computed:            true,
-						},
-						"manual_address": schema.StringAttribute{
-							MarkdownDescription: "Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.",
-							Computed:            true,
-						},
-						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
-							Computed:            true,
-						},
-						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
-							Computed:            true,
-						},
-					},
-				},
-			},
-			"egress_exclusion_criteria": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Egress criteria that exclude matching source IPs from the Network Location.").String,
-				Computed:            true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"source_type": schema.StringAttribute{
-							MarkdownDescription: "Type of the criterion.",
-							Computed:            true,
-						},
-						"manual_address": schema.StringAttribute{
-							MarkdownDescription: "Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.",
-							Computed:            true,
-						},
-						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
-							Computed:            true,
-						},
-						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
-							Computed:            true,
-						},
-					},
-				},
-			},
-			"private_subnet_criteria": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Private or internal subnet criteria.").String,
-				Computed:            true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"source_type": schema.StringAttribute{
-							MarkdownDescription: "Type of the criterion.",
-							Computed:            true,
-						},
-						"manual_address": schema.StringAttribute{
-							MarkdownDescription: "Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.",
-							Computed:            true,
-						},
-						"network_object_id": schema.StringAttribute{
-							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
-							Computed:            true,
-						},
-						"network_object_group_id": schema.StringAttribute{
-							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
-							Computed:            true,
-						},
-					},
-				},
-			},
 			"revision": schema.Int64Attribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Revision of the configuration.").String,
 				Computed:            true,
+			},
+			"egress_addresses": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Public IP addresses that your network uses to communicate with the internet.").String,
+				Computed:            true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"source_type": schema.StringAttribute{
+							MarkdownDescription: "Type of the criterion.",
+							Computed:            true,
+						},
+						"manual_address": schema.StringAttribute{
+							MarkdownDescription: "Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.",
+							Computed:            true,
+						},
+						"network_object_id": schema.StringAttribute{
+							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
+							Computed:            true,
+						},
+						"network_object_group_id": schema.StringAttribute{
+							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
+							Computed:            true,
+						},
+					},
+				},
+			},
+			"egress_exclusions": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("IP addresses to exclude from egress IP matching.").String,
+				Computed:            true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"source_type": schema.StringAttribute{
+							MarkdownDescription: "Type of the criterion.",
+							Computed:            true,
+						},
+						"manual_address": schema.StringAttribute{
+							MarkdownDescription: "Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.",
+							Computed:            true,
+						},
+						"network_object_id": schema.StringAttribute{
+							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
+							Computed:            true,
+						},
+						"network_object_group_id": schema.StringAttribute{
+							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
+							Computed:            true,
+						},
+					},
+				},
+			},
+			"private_subnet_addresses": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Private subnet addresses assigned to devices on your corporate network.").String,
+				Computed:            true,
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"source_type": schema.StringAttribute{
+							MarkdownDescription: "Type of the criterion.",
+							Computed:            true,
+						},
+						"manual_address": schema.StringAttribute{
+							MarkdownDescription: "Single IPv4 or IPv6 address, or IPv4 or IPv6 CIDR. Address ranges are not accepted. Required when `source_type` is `manual`.",
+							Computed:            true,
+						},
+						"network_object_id": schema.StringAttribute{
+							MarkdownDescription: "ID of the Network Object. Required when `source_type` is `networkObject`.",
+							Computed:            true,
+						},
+						"network_object_group_id": schema.StringAttribute{
+							MarkdownDescription: "ID of the Network Object Group. Required when `source_type` is `networkObjectGroup`.",
+							Computed:            true,
+						},
+					},
+				},
 			},
 		},
 	}

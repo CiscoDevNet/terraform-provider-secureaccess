@@ -69,6 +69,10 @@ func (d *ContentCategoriesDataSource) Schema(ctx context.Context, req datasource
 							MarkdownDescription: "ID of the Content Category.",
 							Computed:            true,
 						},
+						"legacyid": schema.Int64Attribute{
+							MarkdownDescription: "ID of the Content Category as the `secureaccess_do_not_decrypt_list` resource takes it in `content_categories`, where the `id` of this data source cannot be used.",
+							Computed:            true,
+						},
 						"deprecated": schema.BoolAttribute{
 							MarkdownDescription: "Specifies whether the Content Category is deprecated.",
 							Computed:            true,

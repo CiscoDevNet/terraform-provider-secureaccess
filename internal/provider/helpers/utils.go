@@ -19,6 +19,7 @@ package helpers
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -135,6 +136,19 @@ func DifferenceStringSet(ctx context.Context, a basetypes.SetValue, b basetypes.
 	}
 
 	return types.SetValueMust(types.StringType, diff)
+}
+
+// DifferenceInt64 returns the values that are present in `a`, but not in `b`, in the order of `a`.
+// Mind the argument order: DifferenceStringSet returns the elements that are present in its second argument.
+func DifferenceInt64(a, b []int64) []int64 {
+	var diff []int64
+	for _, v := range a {
+		if !slices.Contains(b, v) {
+			diff = append(diff, v)
+		}
+	}
+
+	return diff
 }
 
 // GetKeyValue returns a canonical string of a gjson value for matching list elements by their id attributes.

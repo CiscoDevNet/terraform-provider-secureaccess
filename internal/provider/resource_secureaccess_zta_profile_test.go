@@ -53,11 +53,11 @@ func TestAccSecureAccessZTAProfile(t *testing.T) {
 	var steps []resource.TestStep
 	if os.Getenv("SKIP_MINIMUM_TEST") == "" {
 		steps = append(steps, resource.TestStep{
-			Config: testAccSecureAccessZTAProfileConfig_minimum(),
+			Config: testAccSecureAccessZTAProfilePrerequisitesConfig + testAccSecureAccessZTAProfileConfig_minimum(),
 		})
 	}
 	steps = append(steps, resource.TestStep{
-		Config: testAccSecureAccessZTAProfileConfig_all(),
+		Config: testAccSecureAccessZTAProfilePrerequisitesConfig + testAccSecureAccessZTAProfileConfig_all(),
 		Check:  resource.ComposeTestCheckFunc(checks...),
 	})
 	steps = append(steps, resource.TestStep{
@@ -75,6 +75,19 @@ func TestAccSecureAccessZTAProfile(t *testing.T) {
 // End of section. //template:end testAcc
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
+
+const testAccSecureAccessZTAProfilePrerequisitesConfig = `
+resource "secureaccess_zta_network_location" "test" {
+  name = "my ztna profile"
+  egress_addresses = [
+    {
+      source_type    = "manual"
+      manual_address = "10.0.113.10"
+    }
+  ]
+}
+`
+
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccConfigMinimal

@@ -1,0 +1,207 @@
+# Manual resource
+# -> ValidateConfig() - the Web UI locks: Single Sign-On (SSO) needs Enable Decryption, the Do Not Decrypt list only exists under Enable Decryption and Malware Analytics needs File Inspection. Also: list and file type ids above 0.
+#                       The type decides which attributes apply: `internet` needs `threat_category_id` and `notification_page_id`, `private` only has `name`, `file_inspection`, `malware_analytics` and `blocked_file_type_ids`
+# -> Create(), Read(), Update() - POST, then PUTs for the options that the POST rejects (planSecurityProfileSettings() plans them from a GET of what the API stores), Read is a GET with `optionalFields`
+# Manual model
+# -> adjustBody() - removes `id` and, in an Update, the attributes with a fixed `value` from the body (the generated toBody() writes them into every body). In a Create it adds `aupSettingGroupId` 9 if `content_category_list_id` is not set.
+#                   For `private` it sets `bundleTypeId` 5 and `landerSettingGroupId` 4, and Create adds `securitySettingGroupId`: the system default Threat Category (`isSwgDefault`), like the Web UI
+# -> adjustRead() - reads the `tf_only` options from the embedded `policySetting` and `fileInspectionSetting` and from `settingGroupBypassInspectionGroupId`, see securityProfileStateFromBody() in helpers_security_profile.go. `decryption` is made up, the three AI Supply Chain Blocking options are the bits of one `aiSupplyChainCategories`
+#                   Reads `type` from `bundleTypeId`, see securityProfileTypeOf() in helpers_security_profile.go. `type` is made up too. For `private` only File Inspection, Malware Analytics and File Type Blocking are read
+# An option that is not set is not managed (securityProfileManaged): it is null in the state, nothing is written for it and the value that the API stores stays. A full read (import) reads every option, a partial read the ones that are set
+# APIBEHAVIOUR: `policySetting` and `fileInspectionSetting` are only embedded in a GET with `optionalFields=["policySetting","fileInspectionSetting"]`. A POST rejects the options (`saml`, `safeSearch`, `fileEngines`,
+#               `swgDisplayBlockPage`, `settingGroupBypassInspectionGroupId`: "is not an allowed field"), so they are written with PUTs after it. A PUT is a partial update. A new profile has Single Sign-On off, SafeSearch off,
+#               File Inspection off, AI Semantic Inspection off, AI Supply Chain Blocking off (`0`), Disable Decryption and the list None
+# APIBEHAVIOUR: `priority` is a position in the one list of all Security Profiles: a new profile goes to that position and the others move down. The Web UI sends 0 (the top), so it is a fixed value, sent on create only
+# APIBEHAVIOUR: the system-provided Content Category List 9 is accepted by a POST but no list or lookup returns it, so a Create without `content_category_list_id` sends 9 like the Web UI. A POST with the name of an existing profile
+#               is rejected (400), although existing profiles can share a name
+# APIBEHAVIOUR: Decryption is `intelligentProxyHttps` (read only), `swgDisplayBlockPage` and the list `settingGroupBypassInspectionGroupId`. `saml` 1 alone does not switch Decryption on, although the API accepts it. A change can take
+#               two PUTs (Enable Decryption to Disable Decryption), see planSecurityProfileSettings(). Enable Decryption with the list None ({settingGroupBypassInspectionGroupId: 0}) is answered with 403 although the API applies the
+#               body, the resource accepts that 403
+# APIBEHAVIOUR: Malware Analytics is `tgSandbox` and File Inspection is `fileEngines`, they are sent together
+# APIBEHAVIOUR: a Private Access profile (`bundleTypeId` 5) is a POST like an Internet one, with the same ids as the Web UI (Threat Category: the system default, `aupSettingGroupId` 9, `landerSettingGroupId` 4). The type cannot be changed
+#               later, and the API stores the options of both types the same way. The Web UI of a Private Access profile only offers File Inspection, Malware Analytics and File Type Blocking
+# APIBEHAVIOUR: the API sorts the file type ids and changes a duplicate into another id, so they are a set. AI Supply Chain Blocking is one string `aiSupplyChainCategories`: `0`, or 54 hexadecimal digits of which the first adds
+#               up 2 (Prohibited Suppliers), 4 (Code Execution) and 8 (Copyleft License). `mcpSemanticInspection` (AI Semantic Inspection) is a boolean of the policy setting, writable (seen on int on 2026-12-12, not tried on production)
+# No data source: existing Security Profiles can share a name, so a lookup by name is ambiguous
+# Not exposed: `priority` (fixed value 0), `restrictionSettingId`, `isDefault`, `isSwgDefault`, `isFwaasDefault`, `policySettingGroupId`,
+#              `fileInspectionSettingGroupId`, `applicationAupSettingGroupId`, `fileTypeControlStatus` (part of `blocked_file_type_ids`), `fileTypeBlockedForUpload`,
+#              `intelligentProxy`, `intelligentProxyHttps`, `swgDisplayBlockPage` (part of `decryption`), `upIntelligentProxy`, `upIntelligentProxyHttps`, `ipFiltering`, `httpHeaderConstraints`, `httpHeaderContentLength`,
+#              `cdrDownload`, `exceptiondomainlistId`, `decryptExceptionCategories`, `reporting`, `disableLogging`, `disableReporting`, `whitelistOnly`, `trafficDirection`, `fileHashObjectId`, `restriction`, `organizationId`,
+#              `createdAt`, `modifiedAt` and `frontendModifiedAt`.
+---
+name: Security Profile
+rest_endpoint: /policies/v2/securityProfiles
+doc_category: Secure
+no_data_source: true
+# The minimum configuration is not valid: `internet` needs `threat_category_id` and `notification_page_id`, validated by the type
+skip_minimum_test: true
+adjust_body: true
+adjust_read: true
+res_description: >-
+  This resource manages an Internet or a Private Access Security Profile, see `type`.\n
+  An option that is not set is not managed, the Security Profile keeps its value.
+attributes:
+  # API fixed values
+  # `bundleTypeId` 2 is `type` `internet`, a `private` profile has 5 (set in adjustBody())
+  - model_name: bundleTypeId
+    type: Int64
+    value: 2
+  - model_name: priority
+    type: Int64
+    value: 0
+  # Parameters
+  - model_name: name
+    type: String
+    mandatory: true
+    write_changes_only: true
+    string_patterns: ["^.+$"]
+    description: Name of the Security Profile (Web UI Profile name).
+    example: my_security_profile
+  - model_name: type
+    type: String
+    tf_only: true
+    mandatory: true
+    requires_replace: true
+    enum_values: ["internet", "private"]
+    description: >-
+      Type of the Security Profile. A Security Profile of the type `internet` is an Internet Security Profile, one of the type `private` is a Private Access Security Profile.
+      A `private` Security Profile only has `name`, `file_inspection`, `malware_analytics` and `blocked_file_type_ids`, it uses the system default Threat Category.
+      A change of the type replaces the Security Profile.
+    example: internet
+    test_value: '"internet"'
+  - model_name: securitySettingGroupId
+    tf_name: threat_category_id
+    type: Int64
+    write_changes_only: true
+    description: >-
+      ID of the Threat Category of the Security Profile (Web UI Security and Acceptable Use Controls, Threat Categories). Can be looked up with the `secureaccess_threat_category` data source.
+      Required for `internet`, not available for `private`.
+    example: 123456
+    test_value: data.secureaccess_threat_category.test.id
+  - model_name: aupSettingGroupId
+    tf_name: content_category_list_id
+    type: Int64
+    write_changes_only: true
+    description: >-
+      ID of the Content Category List of the Security Profile. Can be looked up with the `secureaccess_content_category_list` data source.
+      If it is not set, a new Security Profile gets the system-provided Content Category List and an existing one keeps its list. Not available for `private`.
+    example: 234567
+    test_value: data.secureaccess_content_category_list.test.id
+  - model_name: landerSettingGroupId
+    tf_name: notification_page_id
+    type: Int64
+    write_changes_only: true
+    description: >-
+      ID of the Notification Page of the Security Profile (Web UI End-User Notifications, Notification page). Can be looked up with the `secureaccess_notification_page` data source.
+      Required for `internet`, not available for `private`.
+    example: 345678
+    test_value: data.secureaccess_notification_page.test.id
+  # The options below are read by adjustRead() and written by planSecurityProfileSettings(), see the header
+  - model_name: saml
+    tf_name: single_sign_on
+    type: Bool
+    tf_only: true
+    description: 'Specifies whether Single Sign-On (SSO) is enabled (Web UI SSO Authentication, Single Sign-On (SSO)). Requires `decryption = \"enabled\"`. Not available for `private`.'
+    example: true
+    test_value: false
+  - model_name: decryption
+    tf_name: decryption
+    type: String
+    tf_only: true
+    enum_values: ["enabled", "end_user_notification_only", "disabled"]
+    description: >-
+      Decryption of the Security Profile (Web UI Decryption).
+      With `enabled`, the Do Not Decrypt list is `do_not_decrypt_list_id`, or None if it is not set. Not available for `private`.
+    example: enabled
+    test_value: '"end_user_notification_only"'
+  - model_name: settingGroupBypassInspectionGroupId
+    tf_name: do_not_decrypt_list_id
+    type: Int64
+    tf_only: true
+    description: >-
+      ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list), the `id` of a `secureaccess_do_not_decrypt_list` resource, converted with `tonumber()`.
+      It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None. Not available for `private`.
+    example: 567890
+    exclude_test: true
+  - model_name: safeSearch
+    tf_name: safe_search
+    type: Bool
+    tf_only: true
+    description: Specifies whether SafeSearch is enabled (Web UI Security and Acceptable Use Controls, SafeSearch). Not available for `private`.
+    example: true
+  - model_name: fileEngines
+    tf_name: file_inspection
+    type: Bool
+    tf_only: true
+    description: Specifies whether File Inspection is enabled (Web UI Security and Acceptable Use Controls, File Inspection).
+    example: true
+  - model_name: tgSandbox
+    tf_name: malware_analytics
+    type: Bool
+    tf_only: true
+    description: >-
+      Specifies whether Cisco Secure Malware Analytics is enabled (Web UI Security and Acceptable Use Controls, File Inspection, Cisco Secure Malware Analytics).
+      It requires `file_inspection`.
+    example: true
+    exclude_test: true
+  - model_name: fileTypeBlockedForDownload
+    tf_name: blocked_file_type_ids
+    type: Set
+    element_type: Int64
+    tf_only: true
+    description: >-
+      IDs of the file types that are blocked (Web UI Security and Acceptable Use Controls, File Type Blocking, Select file types).
+      Can be looked up with the `secureaccess_security_profile_file_types` data source, the `id` of an item is the ID of the file type.
+    example: 16
+    test_value: '[data.secureaccess_security_profile_file_types.test.items["avi"].id, data.secureaccess_security_profile_file_types.test.items["mpa"].id]'
+  # The three options below are the bits of `aiSupplyChainCategories`, see the header. The Web UI of the int environment does not offer them
+  - model_name: aiSupplyChainProhibitedSuppliers
+    tf_name: ai_supply_chain_prohibited_suppliers
+    type: Bool
+    tf_only: true
+    description: >-
+      Specifies whether blocking of Prohibited Suppliers is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Prohibited Suppliers). Not available for `private`.
+    exclude_example: true
+    exclude_test: true
+  - model_name: aiSupplyChainCodeExecution
+    tf_name: ai_supply_chain_code_execution
+    type: Bool
+    tf_only: true
+    description: >-
+      Specifies whether blocking of Code Execution is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Code Execution). Not available for `private`.
+    exclude_example: true
+    exclude_test: true
+  - model_name: aiSupplyChainCopyleftLicense
+    tf_name: ai_supply_chain_copyleft_license
+    type: Bool
+    tf_only: true
+    description: >-
+      Specifies whether blocking of Copyleft License is enabled (Web UI Security and Acceptable Use Controls, AI Supply Chain Blocking, Copyleft License). Not available for `private`.
+    exclude_example: true
+    exclude_test: true
+  - model_name: mcpSemanticInspection
+    tf_name: ai_semantic_inspection
+    type: Bool
+    tf_only: true
+    description: Specifies whether AI Semantic Inspection is enabled (Web UI Security and Acceptable Use Controls, AI Semantic Inspection). Not available for `private`.
+    example: true
+
+test_prerequisites: |-
+  data "secureaccess_threat_category" "test" {
+    name = "Default Web Settings"
+  }
+
+  data "secureaccess_content_category_list" "test" {
+    name = "Default Web Settings"
+  }
+
+  data "secureaccess_notification_page" "test" {
+    name = "Default Settings"
+  }
+
+  data "secureaccess_security_profile_file_types" "test" {
+    items = {
+      "avi" = {}
+      "mpa" = {}
+    }
+  }

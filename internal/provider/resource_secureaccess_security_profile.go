@@ -116,7 +116,7 @@ func (r *SecurityProfileResource) Schema(ctx context.Context, req resource.Schem
 				},
 			},
 			"do_not_decrypt_list_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list). It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None. Not available for `private`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the Do Not Decrypt list of the Security Profile (Web UI Decryption, Enable Decryption, Do Not Decrypt list), the `id` of a `secureaccess_do_not_decrypt_list` resource, converted with `tonumber()`. It can only be set if `decryption` is `enabled`, like in the Web UI, where the list is only offered with Enable Decryption. With `decryption` set to `enabled`, a list that is not set is the list None. Not available for `private`.").String,
 				Optional:            true,
 			},
 			"safe_search": schema.BoolAttribute{

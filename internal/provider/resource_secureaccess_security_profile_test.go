@@ -19,7 +19,6 @@ package provider
 
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
-	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -128,7 +127,6 @@ type testAccSecureAccessSecurityProfileOptions struct {
 	fileTypes        string // list of IDs from the data source, for example [avi, mpa]
 	fileTypeCount    string // number of IDs in fileTypes
 	list             string // expression of the Do Not Decrypt list, empty for none and "-" to leave it out
-	listId           string // value of the expression, to check
 
 	// Content Category List: "default" sets the one of the data source, an empty field leaves it out of the configuration (it is not managed and not in the state)
 	contentCategory string
@@ -227,10 +225,10 @@ func (o testAccSecureAccessSecurityProfileOptions) checks(extra ...resource.Test
 			checks = append(checks, resource.TestCheckResourceAttr(name, ai.name, ai.value))
 		}
 	}
-	if o.listId == "" || o.list == "-" {
+	if o.list == "" || o.list == "-" {
 		checks = append(checks, resource.TestCheckNoResourceAttr(name, "do_not_decrypt_list_id"))
 	} else {
-		checks = append(checks, resource.TestCheckResourceAttr(name, "do_not_decrypt_list_id", o.listId))
+		checks = append(checks, resource.TestCheckResourceAttrPair(name, "do_not_decrypt_list_id", "secureaccess_do_not_decrypt_list.test", "id"))
 	}
 	if o.contentCategory == "default" {
 		checks = append(checks, resource.TestCheckResourceAttrPair(name, "content_category_list_id", "data.secureaccess_content_category_list.test", "id"))
@@ -311,19 +309,15 @@ func TestAccSecureAccessSecurityProfile_Sequential(t *testing.T) {
 	})
 }
 
-// Manual test with a Do Not Decrypt list: it needs the ID of an existing list, set the environment variable TF_VAR_do_not_decrypt_list_id.
-//
-// TODO: the test is skipped while no list ID is given, because the resource `secureaccess_do_not_decrypt_list` is not merged yet. Once it is, add
-// the list to the prerequisites of this test, so that it creates its own list, and drop the environment variable.
+// Manual test with a Do Not Decrypt list, which the test creates.
 func TestAccSecureAccessSecurityProfile_DoNotDecryptListSequential(t *testing.T) {
-	listId := os.Getenv("TF_VAR_do_not_decrypt_list_id")
-	if listId == "" {
-		t.Skip("skipping test, set environment variable TF_VAR_do_not_decrypt_list_id (to be replaced by a list created in the test once the secureaccess_do_not_decrypt_list resource is merged)")
-	}
 	const prerequisites = `
-variable "do_not_decrypt_list_id" { type = number } // tests will set $TF_VAR_do_not_decrypt_list_id
+resource "secureaccess_do_not_decrypt_list" "test" {
+  name         = "my_do_not_decrypt_list_sp"
+  destinations = [{ destination = "example.com" }]
+}
 `
-	list := "var.do_not_decrypt_list_id"
+	list := "tonumber(secureaccess_do_not_decrypt_list.test.id)"
 	step := func(o testAccSecureAccessSecurityProfileOptions) resource.TestStep {
 		return resource.TestStep{Config: o.config(prerequisites), Check: o.checks()}
 	}
@@ -333,17 +327,17 @@ variable "do_not_decrypt_list_id" { type = number } // tests will set $TF_VAR_do
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			// step 1: a new Security Profile with Enable Decryption and the list
-			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", list: list, listId: listId}),
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", list: list}),
 			// step 2: Single Sign-On on, the list stays
-			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", singleSignOn: "true", list: list, listId: listId}),
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", singleSignOn: "true", list: list}),
 			// step 3: the list is removed, Enable Decryption stays
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", singleSignOn: "true"}),
 			// step 4: the list and SafeSearch go in the same request
-			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", singleSignOn: "true", safeSearch: "true", list: list, listId: listId}),
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", singleSignOn: "true", safeSearch: "true", list: list}),
 			// step 5: End-User Notification Only, the API clears the list
 			step(testAccSecureAccessSecurityProfileOptions{decryption: "end_user_notification_only", safeSearch: "true"}),
 			// step 6: Enable Decryption with the list, from End-User Notification Only
-			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", safeSearch: "true", list: list, listId: listId}),
+			step(testAccSecureAccessSecurityProfileOptions{decryption: "enabled", safeSearch: "true", list: list}),
 			// step 7: Disable Decryption, the list is gone
 			step(testAccSecureAccessSecurityProfileOptions{}),
 		},

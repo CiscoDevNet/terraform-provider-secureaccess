@@ -97,7 +97,7 @@ func testAccSecureAccessSecurityProfileClient(t *testing.T) *secureaccess.Client
 // Decryption is on. The Update puts the options back and says so. The id 999999999 is not a list, so the test needs no Do Not Decrypt list.
 func TestAccSecureAccessSecurityProfile_RejectedListOnUpdateSequential(t *testing.T) {
 	start := testAccSecureAccessSecurityProfileOptions{decryption: "end_user_notification_only", safeSearch: "true"}
-	rejected := testAccSecureAccessSecurityProfileOptions{decryption: "enabled", safeSearch: "true", list: "999999999", listId: "999999999"}
+	rejected := testAccSecureAccessSecurityProfileOptions{decryption: "enabled", safeSearch: "true", list: "999999999"}
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -123,7 +123,7 @@ func TestAccSecureAccessSecurityProfile_RejectedListOnUpdateSequential(t *testin
 // A new Security Profile with a list that does not exist: the POST works, the request for the options is rejected. The Security Profile stays in
 // the state, tainted, and the next apply replaces it.
 func TestAccSecureAccessSecurityProfile_RejectedListOnCreateSequential(t *testing.T) {
-	rejected := testAccSecureAccessSecurityProfileOptions{decryption: "enabled", list: "999999999", listId: "999999999"}
+	rejected := testAccSecureAccessSecurityProfileOptions{decryption: "enabled", list: "999999999"}
 	valid := testAccSecureAccessSecurityProfileOptions{decryption: "end_user_notification_only"}
 
 	resource.Test(t, resource.TestCase{

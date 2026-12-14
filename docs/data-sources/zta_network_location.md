@@ -28,13 +28,13 @@ data "secureaccess_zta_network_location" "example" {
 
 ### Read-Only
 
-- `egress_criteria` (Attributes Set) Egress criteria evaluated against the source IP observed by Secure Access cloud. (see [below for nested schema](#nestedatt--egress_criteria))
-- `egress_exclusion_criteria` (Attributes Set) Egress criteria that exclude matching source IPs from the Network Location. (see [below for nested schema](#nestedatt--egress_exclusion_criteria))
-- `private_subnet_criteria` (Attributes Set) Private or internal subnet criteria. (see [below for nested schema](#nestedatt--private_subnet_criteria))
+- `egress_addresses` (Attributes Set) Public IP addresses that your network uses to communicate with the internet. (see [below for nested schema](#nestedatt--egress_addresses))
+- `egress_exclusions` (Attributes Set) IP addresses to exclude from egress IP matching. (see [below for nested schema](#nestedatt--egress_exclusions))
+- `private_subnet_addresses` (Attributes Set) Private subnet addresses assigned to devices on your corporate network. (see [below for nested schema](#nestedatt--private_subnet_addresses))
 - `revision` (Number) Revision of the configuration.
 
-<a id="nestedatt--egress_criteria"></a>
-### Nested Schema for `egress_criteria`
+<a id="nestedatt--egress_addresses"></a>
+### Nested Schema for `egress_addresses`
 
 Read-Only:
 
@@ -44,8 +44,8 @@ Read-Only:
 - `source_type` (String) Type of the criterion.
 
 
-<a id="nestedatt--egress_exclusion_criteria"></a>
-### Nested Schema for `egress_exclusion_criteria`
+<a id="nestedatt--egress_exclusions"></a>
+### Nested Schema for `egress_exclusions`
 
 Read-Only:
 
@@ -55,8 +55,8 @@ Read-Only:
 - `source_type` (String) Type of the criterion.
 
 
-<a id="nestedatt--private_subnet_criteria"></a>
-### Nested Schema for `private_subnet_criteria`
+<a id="nestedatt--private_subnet_addresses"></a>
+### Nested Schema for `private_subnet_addresses`
 
 Read-Only:
 

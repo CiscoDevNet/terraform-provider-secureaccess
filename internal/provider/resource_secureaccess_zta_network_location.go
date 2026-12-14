@@ -83,8 +83,15 @@ func (r *ZTANetworkLocationResource) Schema(ctx context.Context, req resource.Sc
 					stringvalidator.RegexMatches(regexp.MustCompile(`^[a-zA-Z0-9 ]+$`), ""),
 				},
 			},
-			"egress_criteria": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Egress criteria evaluated against the source IP observed by Secure Access cloud.").String,
+			"revision": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Revision of the configuration.").String,
+				Computed:            true,
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
+				},
+			},
+			"egress_addresses": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Public IP addresses that your network uses to communicate with the internet.").String,
 				Required:            true,
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
@@ -122,8 +129,8 @@ func (r *ZTANetworkLocationResource) Schema(ctx context.Context, req resource.Sc
 					},
 				},
 			},
-			"egress_exclusion_criteria": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Egress criteria that exclude matching source IPs from the Network Location.").String,
+			"egress_exclusions": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("IP addresses to exclude from egress IP matching.").String,
 				Optional:            true,
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
@@ -161,8 +168,8 @@ func (r *ZTANetworkLocationResource) Schema(ctx context.Context, req resource.Sc
 					},
 				},
 			},
-			"private_subnet_criteria": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Private or internal subnet criteria.").String,
+			"private_subnet_addresses": schema.SetNestedAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("Private subnet addresses assigned to devices on your corporate network.").String,
 				Optional:            true,
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
@@ -198,13 +205,6 @@ func (r *ZTANetworkLocationResource) Schema(ctx context.Context, req resource.Sc
 							},
 						},
 					},
-				},
-			},
-			"revision": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Revision of the configuration.").String,
-				Computed:            true,
-				PlanModifiers: []planmodifier.Int64{
-					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 		},

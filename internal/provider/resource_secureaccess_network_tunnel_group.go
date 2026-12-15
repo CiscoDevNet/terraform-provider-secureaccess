@@ -148,6 +148,9 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 			"bgp_as_number": schema.StringAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").String,
 				Optional:            true,
+				Validators: []validator.String{
+					stringvalidator.RegexMatches(regexp.MustCompile(`^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-6])$`), ""),
+				},
 			},
 			"bgp_multihop_count": schema.Int64Attribute{
 				MarkdownDescription: helpers.NewAttributeDescription("BGP hop count for the Network Tunnel Group.").AddIntegerRangeDescription(1, 64).String,
@@ -160,6 +163,10 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				MarkdownDescription: helpers.NewAttributeDescription("Public and private address ranges used internally by your organization for BGP multihop configuration.").String,
 				ElementType:         types.StringType,
 				Optional:            true,
+				Validators: []validator.Set{
+					setvalidator.SizeAtLeast(1),
+					setvalidator.SizeAtMost(20),
+				},
 			},
 			"bgp_peering_types": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("BGP peering types for the Network Tunnel Group.").AddStringEnumDescription("ipv4", "ipv6").String,

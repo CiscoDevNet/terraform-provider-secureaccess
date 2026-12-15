@@ -1,5 +1,5 @@
 resource "secureaccess_dlp_saas_api_rule" "example" {
-  name                                   = "my_saas_api_rule"
+  name                                   = "my_dlp_saas_api_rule"
   description                            = "My SaaS API rule"
   severity                               = "CRITICAL"
   enabled                                = true
@@ -13,7 +13,7 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
   platform                             = "spark"
   platform_instance_id                 = 12345
   platform_instance_application_labels = ["spark"]
-  file_mip_and_titus_labels            = ["Confidential"]
+  file_labels                          = ["Confidential"]
   file_size_configuration_type         = "RANGE"
   file_size_from                       = 1024
   file_size_from_unit                  = "KB"

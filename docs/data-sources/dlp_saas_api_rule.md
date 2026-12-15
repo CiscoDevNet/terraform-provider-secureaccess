@@ -36,10 +36,10 @@ data "secureaccess_dlp_saas_api_rule" "example" {
 - `email_notify_actor` (Boolean) Specifies whether email notifications are sent to the actor.
 - `email_notify_actors_manager` (Boolean) Specifies whether email notifications are sent to the actor's manager.
 - `email_notify_custom_recipients` (Set of String) Email addresses of custom recipients of email notifications.
-- `email_notify_owner` (Boolean) Specifies whether email notifications are sent to the owner.
+- `email_notify_owner` (Boolean) Specifies whether email notifications are sent to the file owner.
 - `enabled` (Boolean) Specifies whether the DLP SaaS API Rule is enabled.
 - `exposures_included` (Attributes List) File sharing exposures to consider in addition to the other settings of the DLP SaaS API Rule. (see [below for nested schema](#nestedatt--exposures_included))
-- `file_mip_and_titus_labels` (Set of String) Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
+- `file_labels` (Set of String) Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
 - `file_owner_email_addresses` (Set of String) Email addresses of the file owners to scan.
 - `file_size_configuration_type` (String) Configuration type for file size control. With `RANGE`, all `file_size_*` attributes are required. With `ALL`, none of them can be set.
 - `file_size_from` (Number) Minimum file size for file control. Required with `file_size_configuration_type` `RANGE`.
@@ -52,11 +52,11 @@ data "secureaccess_dlp_saas_api_rule" "example" {
 - `file_types_included` (Attributes Set) File types included for file control. (see [below for nested schema](#nestedatt--file_types_included))
 - `identities_excluded` (Attributes Set) Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_excluded))
 - `identities_included` (Attributes Set) Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_included))
-- `platform` (String) SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.
-- `platform_instance_application_labels` (Set of String) Application labels for the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).
-- `platform_instance_id` (Number) ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.
+- `platform` (String) Platform of the platform instance, see `platform` of the items of the `secureaccess_platform_instances` data source. `spark` is Webex and `gcs` is Google Cloud Storage.
+- `platform_instance_application_labels` (Set of String) Application labels of the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).
+- `platform_instance_id` (Number) ID of the platform instance, see `id` of the items of the `secureaccess_platform_instances` data source.
 - `severity` (String) Severity of the DLP SaaS API Rule.
-- `unclassified_files_scan` (Boolean) Specifies whether files with no labels are scanned and logged. Applicable only when `file_mip_and_titus_labels` is unset.
+- `unclassified_files_scan` (Boolean) Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.
 - `user_domain_destinations` (Set of String) User domain destinations to scan.
 
 <a id="nestedatt--data_classifications"></a>
@@ -73,9 +73,9 @@ Read-Only:
 
 Read-Only:
 
-- `domains` (Set of String) Specific domains to consider for this exposure.
-- `type` (String) Type of exposure.
-- `users` (Set of String) Specific users to consider for this exposure.
+- `domains` (Set of String) Domains to consider for the exposure.
+- `type` (String) Type of the exposure.
+- `users` (Set of String) Users to consider for the exposure.
 
 
 <a id="nestedatt--file_type_groups_excluded"></a>

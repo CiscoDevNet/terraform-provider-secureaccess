@@ -123,18 +123,18 @@ func (r *DLPSaaSAPIRuleResource) Schema(ctx context.Context, req resource.Schema
 				},
 			},
 			"platform": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.").AddStringEnumDescription("office365", "google", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Platform of the platform instance, see `platform` of the items of the `secureaccess_platform_instances` data source. `spark` is Webex and `gcs` is Google Cloud Storage.").AddStringEnumDescription("office365", "google", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs").String,
 				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf("office365", "google", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs"),
 				},
 			},
 			"platform_instance_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the platform instance, see `id` of the items of the `secureaccess_platform_instances` data source.").String,
 				Required:            true,
 			},
 			"platform_instance_application_labels": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Application labels for the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).").AddStringEnumDescription("onedrive", "sharepoint", "outlook", "drive", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Application labels of the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).").AddStringEnumDescription("onedrive", "sharepoint", "outlook", "drive", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs").String,
 				ElementType:         types.StringType,
 				Required:            true,
 				Validators: []validator.Set{
@@ -143,7 +143,7 @@ func (r *DLPSaaSAPIRuleResource) Schema(ctx context.Context, req resource.Schema
 					),
 				},
 			},
-			"file_mip_and_titus_labels": schema.SetAttribute{
+			"file_labels": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
 				ElementType:         types.StringType,
 				Optional:            true,
@@ -247,7 +247,7 @@ func (r *DLPSaaSAPIRuleResource) Schema(ctx context.Context, req resource.Schema
 				},
 			},
 			"unclassified_files_scan": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether files with no labels are scanned and logged. Applicable only when `file_mip_and_titus_labels` is unset.").AddDefaultValueDescription("false").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.").AddDefaultValueDescription("false").String,
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(false),
@@ -300,19 +300,19 @@ func (r *DLPSaaSAPIRuleResource) Schema(ctx context.Context, req resource.Schema
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"type": schema.StringAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Type of exposure.").AddStringEnumDescription("EXTERNAL", "INTERNAL", "SPECIFIC", "PUBLIC", "DOMAIN").String,
+							MarkdownDescription: helpers.NewAttributeDescription("Type of the exposure.").AddStringEnumDescription("EXTERNAL", "INTERNAL", "SPECIFIC", "PUBLIC", "DOMAIN").String,
 							Required:            true,
 							Validators: []validator.String{
 								stringvalidator.OneOf("EXTERNAL", "INTERNAL", "SPECIFIC", "PUBLIC", "DOMAIN"),
 							},
 						},
 						"users": schema.SetAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Specific users to consider for this exposure.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("Users to consider for the exposure.").String,
 							ElementType:         types.StringType,
 							Optional:            true,
 						},
 						"domains": schema.SetAttribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Specific domains to consider for this exposure.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("Domains to consider for the exposure.").String,
 							ElementType:         types.StringType,
 							Optional:            true,
 						},
@@ -327,7 +327,7 @@ func (r *DLPSaaSAPIRuleResource) Schema(ctx context.Context, req resource.Schema
 				},
 			},
 			"email_notify_owner": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the owner.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the file owner.").String,
 				Optional:            true,
 			},
 			"email_notify_actor": schema.BoolAttribute{

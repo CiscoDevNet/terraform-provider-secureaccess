@@ -106,19 +106,19 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				},
 			},
 			"platform": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Platform of the platform instance, see `platform` of the items of the `secureaccess_platform_instances` data source. `spark` is Webex and `gcs` is Google Cloud Storage.").String,
 				Computed:            true,
 			},
 			"platform_instance_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the platform instance, see `id` of the items of the `secureaccess_platform_instances` data source.").String,
 				Computed:            true,
 			},
 			"platform_instance_application_labels": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Application labels for the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Application labels of the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
-			"file_mip_and_titus_labels": schema.SetAttribute{
+			"file_labels": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
@@ -208,7 +208,7 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				},
 			},
 			"unclassified_files_scan": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether files with no labels are scanned and logged. Applicable only when `file_mip_and_titus_labels` is unset.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.").String,
 				Computed:            true,
 			},
 			"identities_included": schema.SetNestedAttribute{
@@ -259,16 +259,16 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"type": schema.StringAttribute{
-							MarkdownDescription: "Type of exposure.",
+							MarkdownDescription: "Type of the exposure.",
 							Computed:            true,
 						},
 						"users": schema.SetAttribute{
-							MarkdownDescription: "Specific users to consider for this exposure.",
+							MarkdownDescription: "Users to consider for the exposure.",
 							ElementType:         types.StringType,
 							Computed:            true,
 						},
 						"domains": schema.SetAttribute{
-							MarkdownDescription: "Specific domains to consider for this exposure.",
+							MarkdownDescription: "Domains to consider for the exposure.",
 							ElementType:         types.StringType,
 							Computed:            true,
 						},
@@ -280,7 +280,7 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"email_notify_owner": schema.BoolAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the owner.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Specifies whether email notifications are sent to the file owner.").String,
 				Computed:            true,
 			},
 			"email_notify_actor": schema.BoolAttribute{
@@ -322,6 +322,8 @@ func (d *DLPSaaSAPIRuleDataSource) Configure(_ context.Context, req datasource.C
 
 // End of section. //template:end model
 
+// Section below is generated&owned by "gen/generator.go". //template:begin read
+
 func (d *DLPSaaSAPIRuleDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config DLPSaaSAPIRule
 
@@ -337,11 +339,11 @@ func (d *DLPSaaSAPIRuleDataSource) Read(ctx context.Context, req datasource.Read
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", config.Id.String()))
 
-	// Object found by a query attribute, it is not retrieved again by ID
+	// Object found by a query attribute is retrieved again by ID, as the list does not include all attributes
 	var res secureaccess.Res
 	if config.Id.IsNull() && !config.Name.IsNull() {
 		// Client handles pagination and returns all items merged into a single list
-		items, err := d.client.GetAll(ctx, config.getPath(), reqMods...)
+		items, err := d.client.GetAllWithPaginator(ctx, config.getPath(), config.getPaginator(), reqMods...)
 		if err != nil {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve objects, got error: %s", err))
 			return
@@ -381,3 +383,5 @@ func (d *DLPSaaSAPIRuleDataSource) Read(ctx context.Context, req datasource.Read
 	diags = resp.State.Set(ctx, &config)
 	resp.Diagnostics.Append(diags...)
 }
+
+// End of section. //template:end read

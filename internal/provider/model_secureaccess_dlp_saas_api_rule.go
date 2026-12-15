@@ -27,6 +27,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -47,7 +48,7 @@ type DLPSaaSAPIRule struct {
 	Platform                            types.String                           `tfsdk:"platform"`
 	PlatformInstanceId                  types.Int64                            `tfsdk:"platform_instance_id"`
 	PlatformInstanceApplicationLabels   types.Set                              `tfsdk:"platform_instance_application_labels"`
-	FileMipAndTitusLabels               types.Set                              `tfsdk:"file_mip_and_titus_labels"`
+	FileLabels                          types.Set                              `tfsdk:"file_labels"`
 	FileSizeConfigurationType           types.String                           `tfsdk:"file_size_configuration_type"`
 	FileSizeFrom                        types.Int64                            `tfsdk:"file_size_from"`
 	FileSizeFromUnit                    types.String                           `tfsdk:"file_size_from_unit"`
@@ -120,6 +121,14 @@ func (data DLPSaaSAPIRule) getPath() string {
 	return "/policies/v2/dlp/saasApi/rules"
 }
 
+// Paginator reading all objects from getPath(), built once at package
+// initialization, so that invalid options panic when the provider starts
+var paginatorDLPSaaSAPIRule = secureaccess.NewOffsetLimitListPagination()
+
+func (data DLPSaaSAPIRule) getPaginator() secureaccess.Paginator {
+	return paginatorDLPSaaSAPIRule
+}
+
 // End of section. //template:end getPath
 
 // Section below is generated&owned by "gen/generator.go". //template:begin toBody
@@ -178,9 +187,9 @@ func (data DLPSaaSAPIRule) toBody(ctx context.Context, state DLPSaaSAPIRule) str
 		data.PlatformInstanceApplicationLabels.ElementsAs(ctx, &values, false)
 		body, _ = sjson.Set(body, "incrementalConfig.platforms.0.instances.0.applicationLabels", values)
 	}
-	if !data.FileMipAndTitusLabels.IsNull() {
+	if !data.FileLabels.IsNull() {
 		var values []string
-		data.FileMipAndTitusLabels.ElementsAs(ctx, &values, false)
+		data.FileLabels.ElementsAs(ctx, &values, false)
 		body, _ = sjson.Set(body, "mipTags", values)
 	}
 	if !data.FileSizeConfigurationType.IsNull() {
@@ -662,9 +671,9 @@ func (data *DLPSaaSAPIRule) fromBody(ctx context.Context, res gjson.Result) {
 		data.PlatformInstanceApplicationLabels = types.SetNull(types.StringType)
 	}
 	if value := res.Get("mipTags"); value.Exists() && len(value.Array()) > 0 {
-		data.FileMipAndTitusLabels = helpers.GetStringSet(value.Array())
+		data.FileLabels = helpers.GetStringSet(value.Array())
 	} else {
-		data.FileMipAndTitusLabels = types.SetNull(types.StringType)
+		data.FileLabels = types.SetNull(types.StringType)
 	}
 	if value := res.Get("fileSizeConfigType"); value.Exists() {
 		data.FileSizeConfigurationType = types.StringValue(value.String())
@@ -975,10 +984,10 @@ func (data *DLPSaaSAPIRule) fromBodyPartial(ctx context.Context, res gjson.Resul
 	} else {
 		data.PlatformInstanceApplicationLabels = types.SetNull(types.StringType)
 	}
-	if value := res.Get("mipTags"); value.Exists() && !data.FileMipAndTitusLabels.IsNull() {
-		data.FileMipAndTitusLabels = helpers.GetStringSet(value.Array())
+	if value := res.Get("mipTags"); value.Exists() && !data.FileLabels.IsNull() {
+		data.FileLabels = helpers.GetStringSet(value.Array())
 	} else {
-		data.FileMipAndTitusLabels = types.SetNull(types.StringType)
+		data.FileLabels = types.SetNull(types.StringType)
 	}
 	if value := res.Get("fileSizeConfigType"); value.Exists() && !data.FileSizeConfigurationType.IsNull() {
 		data.FileSizeConfigurationType = types.StringValue(value.String())

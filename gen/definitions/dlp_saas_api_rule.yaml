@@ -1,25 +1,28 @@
 # Manual resource
-# Get return list of rules, with no details, so Data source need to read by ID
+# APIBEHAVIOUR: the list of rules has no details, the data source reads the rule by ID after the name lookup (`data_source_query_read_by_id`)
 # adjustBody sends empty file type (group) sets as [] instead of null, as null is ignored by PATCH
 # ValidateConfig requires all file_size_* with RANGE and none with ALL
 # adjustRead reads file_size_* as null with ALL, as CSA returns its defaults then
-# Tests need an existing SaaS API platform instance, set $TF_VAR_saas_api_platform_id
+# Tests need an existing SaaS API platform instance, set $TF_VAR_saas_api_platform_and_instance_name
 # ValidateConfig checks platform_instance_application_labels against platform (map from dlp_platform_application_mapping.json)
 # adjustBody adds the default notification template with email_notify_actor or email_notify_owner, as the API requires one
 ---
 name: DLP SaaS API Rule
 rest_endpoint: /policies/v2/dlp/saasApi/rules
+paginator:
+  type: OffsetLimitListPagination
+data_source_query_read_by_id: true
 adjust_body: true
 adjust_read: true
 patch_update_merge: true
-test_tags: ["TF_VAR_saas_api_platform_and_name"]
+test_tags: ["TF_VAR_saas_api_platform_and_instance_name"]
 doc_category: Secure
 attributes:
   - model_name: name
     type: String
     mandatory: true
     description: Name of the DLP SaaS API Rule.
-    example: my_saas_api_rule
+    example: my_dlp_saas_api_rule
     data_source_query: true
   - model_name: description
     empty_as_null: true
@@ -77,19 +80,19 @@ attributes:
     tf_name: platform
     mandatory: true
     type: String
-    description: SaaS API platform of the platform instance, e.g. `platform` of an item of `secureaccess_platform_instances`. `spark` is Webex and `gcs` is Google Cloud Storage.
+    description: Platform of the platform instance, see `platform` of the items of the `secureaccess_platform_instances` data source. `spark` is Webex and `gcs` is Google Cloud Storage.
     enum_values: ["office365", "google", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs"]
     example: spark
-    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].platform
+    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_instance_name].platform
   - model_name: id
     data_path: ["incrementalConfig", "platforms.0", "instances.0"]
     tf_name: platform_instance_id
     type: Int64
     mandatory: true
-    description: ID of the platform instance, e.g. `id` of an item of `secureaccess_platform_instances`.
+    description: ID of the platform instance, see `id` of the items of the `secureaccess_platform_instances` data source.
     example: 12345
-    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].id
-    minimum_test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].id
+    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_instance_name].id
+    minimum_test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_instance_name].id
   - model_name: applicationLabels
     data_path: ["incrementalConfig", "platforms.0", "instances.0"]
     tf_name: platform_instance_application_labels
@@ -97,7 +100,7 @@ attributes:
     mandatory: true
     element_type: String
     description: >-
-      Application labels for the platform instance. Allowed labels depend on `platform`:
+      Application labels of the platform instance. Allowed labels depend on `platform`:
       `office365`: `onedrive`, `sharepoint`, `outlook`;
       `google`: `drive`;
       any other platform: the platform name itself (e.g. `spark` for `spark`).
@@ -121,12 +124,12 @@ attributes:
       - azure_storage
       - gcs
     example: spark
-    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_name].platform
+    test_value: "[data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_instance_name].platform]"
 
   # Files Control
   - model_name: mipTags
     empty_as_null: true
-    tf_name: file_mip_and_titus_labels
+    tf_name: file_labels
     type: Set
     element_type: String
     description: Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
@@ -177,6 +180,7 @@ attributes:
         type: Int64
         description: ID of the file type.
         example: 250
+        test_value: data.secureaccess_dlp_file_types.all.items["cdr"].id
       - model_name: name
         type: String
         description: Name of the file type.
@@ -193,6 +197,7 @@ attributes:
         type: Int64
         description: ID of the file type group.
         example: 6
+        test_value: data.secureaccess_dlp_file_type_groups.all.items["Documents"].id
       - model_name: name
         type: String
         description: Name of the file type group.
@@ -210,6 +215,7 @@ attributes:
         type: Int64
         description: ID of the file type.
         example: 156
+        test_value: data.secureaccess_dlp_file_types.all.items["dbf"].id
       - model_name: name
         type: String
         description: Name of the file type.
@@ -226,6 +232,7 @@ attributes:
         type: Int64
         description: ID of the file type group.
         example: 2
+        test_value: data.secureaccess_dlp_file_type_groups.all.items["Compressed files"].id
       - model_name: name
         type: String
         description: Name of the file type group.
@@ -234,7 +241,7 @@ attributes:
     default_value: false
     tf_name: unclassified_files_scan
     type: Bool
-    description: Specifies whether files with no labels are scanned and logged. Applicable only when `file_mip_and_titus_labels` is unset.
+    description: Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.
     example: false
   
   # Identities
@@ -312,20 +319,20 @@ attributes:
         type: String
         mandatory: true
         enum_values: ["EXTERNAL", "INTERNAL", "SPECIFIC", "PUBLIC", "DOMAIN"]
-        description: Type of exposure.
+        description: Type of the exposure.
         example: INTERNAL
       - model_name: users
         empty_as_null: true
         exclude_test: true
         type: Set
         element_type: String
-        description: Specific users to consider for this exposure.
+        description: Users to consider for the exposure.
       - model_name: domains
         empty_as_null: true
         exclude_test: true
         type: Set
         element_type: String
-        description: Specific domains to consider for this exposure.
+        description: Domains to consider for the exposure.
 
   # Action
   - model_name: action
@@ -340,7 +347,7 @@ attributes:
     empty_as_null: true
     tf_name: email_notify_owner
     type: Bool
-    description: Specifies whether email notifications are sent to the owner.
+    description: Specifies whether email notifications are sent to the file owner.
     example: true
   - model_name: notifyActor
     empty_as_null: true
@@ -374,14 +381,16 @@ attributes:
     exclude_test: true
 
 test_prerequisites: |-
-  variable "saas_api_platform_and_name" { default = null } // tests will set $TF_VAR_saas_api_platform_and_name
+  variable "saas_api_platform_and_instance_name" { default = null } // tests will set $TF_VAR_saas_api_platform_and_instance_name
 
   data "secureaccess_dlp_builtin_classification" "test" {
     name = "Built-in PCI Classification"
   }
+  data "secureaccess_dlp_file_types" "all" {}
+  data "secureaccess_dlp_file_type_groups" "all" {}
 
   data "secureaccess_platform_instances" "test" {
-    items = [
-      var.saas_api_platform_and_name = {}
-    ]
+    items = {
+      (var.saas_api_platform_and_instance_name) = {}
+    }
   }

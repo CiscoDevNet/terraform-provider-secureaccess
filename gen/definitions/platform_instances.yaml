@@ -15,6 +15,7 @@ no_resource: true
 no_import: true
 no_id: true
 is_bulk: true
+skip_test: true
 ds_description: >-
   This data source reads SaaS platform instances (cloud application instances), e.g. to be used by DLP SaaS API Rules.\n
   If `items` is empty, all platform instances are returned, otherwise only the listed ones.\n

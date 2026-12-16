@@ -187,6 +187,60 @@ func (r *PrivateResourceResource) Configure(_ context.Context, req resource.Conf
 
 // End of section. //template:end model
 
+var _ resource.ResourceWithValidateConfig = &PrivateResourceResource{}
+
+var browserRestrictedProtocols = map[string]struct{}{
+	"HTTP/HTTPS": {},
+	"SSH":        {},
+	"RDP-TCP":    {},
+}
+
+func hasBrowserEndpointConnectionMethod(ecms []PrivateResourceEndpointConnectionMethods) bool {
+	for _, ecm := range ecms {
+		if ecm.Type.IsNull() || ecm.Type.IsUnknown() {
+			continue
+		}
+		if ecm.Type.ValueString() == "browser" {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidateConfig is a placeholder for custom plan-time validation.
+func (r *PrivateResourceResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var config PrivateResource
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// If endpoint_connection_methods contains an entry with type "browser", then
+	// every addresses.protocols_and_ports.protocol value is restricted.
+	if !hasBrowserEndpointConnectionMethod(config.EndpointConnectionMethods) {
+		return
+	}
+
+	for addressIndex, address := range config.Addresses {
+		for protocolIndex, protocolAndPort := range address.ProtocolsAndPorts {
+			if protocolAndPort.Protocol.IsNull() || protocolAndPort.Protocol.IsUnknown() {
+				continue
+			}
+
+			protocol := protocolAndPort.Protocol.ValueString()
+			if _, ok := browserRestrictedProtocols[protocol]; ok {
+				continue
+			}
+
+			resp.Diagnostics.AddAttributeError(
+				path.Root("addresses").AtListIndex(addressIndex).AtName("protocols_and_ports").AtListIndex(protocolIndex).AtName("protocol"),
+				"Invalid Protocol for Browser Endpoint Connection Method",
+				fmt.Sprintf("When endpoint_connection_methods contains an entry with type \"browser\", protocol must be one of: HTTP/HTTPS, SSH, or RDP-TCP. Found: %q.", protocol),
+			)
+		}
+	}
+}
+
 // Section below is generated&owned by "gen/generator.go". //template:begin create
 
 func (r *PrivateResourceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

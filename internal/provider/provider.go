@@ -310,6 +310,7 @@ func (p *SecureAccessProvider) Resources(ctx context.Context) []func() resource.
 		NewResourceConnectorGroupResource,
 		NewRoamingComputerResource,
 		NewRoamingComputerWebSecurityOverrideResource,
+		NewSecurityProfileResource,
 		NewServiceObjectResource,
 		NewServiceObjectGroupResource,
 		NewSiteResource,

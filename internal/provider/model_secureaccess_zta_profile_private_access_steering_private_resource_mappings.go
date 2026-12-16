@@ -96,27 +96,6 @@ func (data ZTAProfilePrivateAccessSteeringPrivateResourceMappings) toBody(ctx co
 
 // End of section. //template:end toBody
 
-// toBodyPatch builds the PATCH body with the add/remove operations which change the current mappings into the
-// desired ones, and the revision the current mappings are based on. Returns an empty string if there is nothing to change.
-func (data ZTAProfilePrivateAccessSteeringPrivateResourceMappings) toBodyPatch(current, desired []string, rev int64) string {
-	body := ""
-	for _, id := range desired {
-		if !slices.Contains(current, id) {
-			body, _ = sjson.Set(body, "operations.-1", map[string]any{"op": "add", "path": "/items", "value": map[string]any{"id": id}})
-		}
-	}
-	for _, id := range current {
-		if !slices.Contains(desired, id) {
-			body, _ = sjson.Set(body, "operations.-1", map[string]any{"op": "remove", "path": "/items", "value": map[string]any{"id": id}})
-		}
-	}
-	if body == "" {
-		return ""
-	}
-	body, _ = sjson.Set(body, "rev", rev)
-	return body
-}
-
 // privateResourceIds returns the IDs of the mapped private resources.
 func (data ZTAProfilePrivateAccessSteeringPrivateResourceMappings) privateResourceIds() []string {
 	var ids []string

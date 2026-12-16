@@ -95,3 +95,65 @@ func testAccSecureAccessZTAProfilePrivateAccessSteeringPrivateResourceMappingsCo
 }
 
 // End of section. //template:end testAccConfigAll
+
+// TestAccSecureAccessZTAProfilePrivateAccessSteeringPrivateResourceMappings_202mappings changes more mappings at once
+// than a single PATCH request accepts (100 operations), see issue #41: 202 private resources are created upfront,
+// then 101 mapped, 101 more mapped, the first 101 unmapped, and the last 101 unmapped on destroy.
+// High-volume test (about 7 minutes), only run with SECUREACCESS_TEST_HIGH_VOLUME set.
+func TestAccSecureAccessZTAProfilePrivateAccessSteeringPrivateResourceMappings_202mappings(t *testing.T) {
+	testAccSkipUnlessHighVolume(t)
+
+	prerequisites := `
+resource "secureaccess_zta_profile" "test" {
+  name     = "my ztna profile 202 private resource mappings"
+  priority = 1
+}
+
+resource "secureaccess_private_resource" "test" {
+  count = 202
+  name  = "my ztna profile private resource mapping ${count.index}"
+  endpoint_connection_methods = [
+    {
+      type                       = "client"
+      client_reachable_addresses = ["10.242.${count.index}.0/24"]
+    }
+  ]
+  addresses = [
+    {
+      addresses = ["10.242.${count.index}.0/24"]
+      protocols_and_ports = [
+        {
+          protocol = "ANY"
+          ports    = "1-65535"
+        }
+      ]
+    }
+  ]
+}
+`
+	config := func(from, to string) string {
+		return prerequisites +
+			`resource "secureaccess_zta_profile_private_access_steering_private_resource_mappings" "test" {` + "\n" +
+			`	zta_profile_id    = secureaccess_zta_profile.test.id` + "\n" +
+			`	private_resources = [for r in slice(secureaccess_private_resource.test, ` + from + `, ` + to + `) : { id = r.id }]` + "\n" +
+			`}` + "\n"
+	}
+	check := func(count string) resource.TestCheckFunc {
+		return resource.TestCheckResourceAttr("secureaccess_zta_profile_private_access_steering_private_resource_mappings.test", "private_resources.#", count)
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			// Create the profile and 202 private resources
+			{Config: prerequisites},
+			// Map 101 private resources
+			{Config: config("0", "101"), Check: check("101")},
+			// Map 101 more private resources
+			{Config: config("0", "202"), Check: check("202")},
+			// Unmap the first 101 private resources
+			{Config: config("101", "202"), Check: check("101")},
+		},
+	})
+}

@@ -1,9 +1,11 @@
 # Manual resource
 # APIBEHAVIOUR: mappings are changed with PATCH add/remove operations, there is no POST/PUT/DELETE
-# -> Create() / Update() (GET all current mappings and revision, PATCH add/remove operations to match the plan, see setMappings())
+# APIBEHAVIOUR: a single PATCH accepts at most 100 operations (400 otherwise)
+# -> all PATCH requests are sent in chunks of up to 100 operations, each with the revision returned by the previous one, see ztaProfilePatchOperations() in utils_zta_profile.go
+# -> Create() / Update() (GET all current mappings and revision, PATCH add/remove operations to match the plan, see ztaProfileSetIdMappings() in utils_zta_profile.go)
 #    API rejects adding an already mapped or removing a not mapped trusted network (400), the whole PATCH is then rejected
-# -> Delete() (PATCH remove operations for the trusted networks in state, with the revision from state)
-# -> Read() (GetAllWithPaginator() with getPaginator() for the items, `rev` is read separately from a single page, as the merged pages do not include it)
+# -> Delete() (GET all current mappings and revision, as the revision in state is outdated after an Update(), PATCH remove operations for the trusted networks in state which are still mapped, see ztaProfileDeleteIdMappings() in utils_zta_profile.go)
+# -> Read() (GetAllWithPaginator() with getPaginator() for the items, `rev` is read separately from a single page, as the merged pages do not include it, see ztaProfileGetMappings() in utils_zta_profile.go)
 # -> ImportState() (import ID is the profile ID)
 ---
 name: ZTA Profile Internet Access Trusted Network Mappings

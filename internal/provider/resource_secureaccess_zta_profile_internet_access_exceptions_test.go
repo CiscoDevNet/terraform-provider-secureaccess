@@ -78,3 +78,40 @@ func testAccSecureAccessZTAProfileInternetAccessExceptionsConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// TestAccSecureAccessZTAProfileInternetAccessExceptions_300exceptions changes more exceptions at once than a single
+// PATCH request accepts (100 operations): 150 created, 150 added, the first 150 removed, the last 150 removed on destroy.
+// High-volume test, only run with SECUREACCESS_TEST_HIGH_VOLUME set.
+func TestAccSecureAccessZTAProfileInternetAccessExceptions_300exceptions(t *testing.T) {
+	testAccSkipUnlessHighVolume(t)
+
+	config := func(from, to string) string {
+		return testAccSecureAccessZTAProfileInternetAccessExceptionsPrerequisitesConfig +
+			`resource "secureaccess_zta_profile_internet_access_exceptions" "test" {` + "\n" +
+			`	zta_profile_id = secureaccess_zta_profile.test.id` + "\n" +
+			`	exceptions = [for i in range(` + from + `, ` + to + `) : {` + "\n" +
+			`		destination = "exception-${i}.example.com"` + "\n" +
+			`		description = "Exception ${i}"` + "\n" +
+			`	}]` + "\n" +
+			`}` + "\n"
+	}
+	check := func(count, first string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr("secureaccess_zta_profile_internet_access_exceptions.test", "exceptions.#", count),
+			resource.TestCheckResourceAttr("secureaccess_zta_profile_internet_access_exceptions.test", "exceptions.0.destination", "exception-"+first+".example.com"),
+		)
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			// Create 150 exceptions
+			{Config: config("0", "150"), Check: check("150", "0")},
+			// Add 150 exceptions
+			{Config: config("0", "300"), Check: check("300", "0")},
+			// Remove the first 150 exceptions
+			{Config: config("150", "300"), Check: check("150", "150")},
+		},
+	})
+}

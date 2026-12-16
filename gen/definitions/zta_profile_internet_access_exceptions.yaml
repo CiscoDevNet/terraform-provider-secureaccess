@@ -3,10 +3,12 @@
 # APIBEHAVIOUR: exclusions are relevant only when the profile internet steering mode is 1 (all destinations)
 # APIBEHAVIOUR: exclusion IDs are assigned by the API, exclusions are matched by their destination
 # APIBEHAVIOUR: system defined (global) exclusions are returned only with `includeGlobal=true`, they are never read
+# APIBEHAVIOUR: a single PATCH accepts at most 100 operations (400 otherwise)
+# -> all PATCH requests are sent in chunks of up to 100 operations, each with the revision returned by the previous one, see ztaProfilePatchOperations() in utils_zta_profile.go
 # -> Create() / Update() (GET all current exclusions and revision, PATCH add/remove operations to match the plan, and replace
 #    operations for the descriptions of existing exclusions, see setMappings())
 # -> Delete() (GET all current exclusions and revision, PATCH remove operations for the exclusions in state, as removal needs the exclusion ID)
-# -> Read() (GetAllWithPaginator() with getPaginator() for the items, `rev` is read separately from a single page, as the merged pages do not include it)
+# -> Read() (GetAllWithPaginator() with getPaginator() for the items, `rev` is read separately from a single page, as the merged pages do not include it, see ztaProfileGetMappings() in utils_zta_profile.go)
 # -> ImportState() (import ID is the profile ID)
 ---
 name: ZTA Profile Internet Access Exceptions

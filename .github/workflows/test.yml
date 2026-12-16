@@ -107,7 +107,7 @@ jobs:
           TF_ACC: "1"
           SECUREACCESS_API_KEY: ${{ secrets.SECUREACCESS_API_KEY }}
           SECUREACCESS_API_KEY_SECRET: ${{ secrets.SECUREACCESS_API_KEY_SECRET }}
-          SECUREACCESS_TEST_HIGH_VOLUME: false
+          # SECUREACCESS_TEST_HIGH_VOLUME: true
         run: |
           if [[ "${{ needs.detect-changes.outputs.run_all }}" == "true" ]]; then
             echo "Running all tests..."

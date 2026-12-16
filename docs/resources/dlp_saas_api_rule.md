@@ -61,13 +61,12 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
   unclassified_files_scan = false
   identities_included = [
     {
-      id      = 1442790899
-      type_id = 7
+      type_id = 3
     }
   ]
   identities_excluded = [
     {
-      type_id = 40
+      type_id = 7
     }
   ]
   user_domain_destinations   = ["example.com"]
@@ -131,8 +130,8 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
 - `file_type_groups_included` (Attributes Set) File type groups included for file control. (see [below for nested schema](#nestedatt--file_type_groups_included))
 - `file_types_excluded` (Attributes Set) File types excluded from file control. (see [below for nested schema](#nestedatt--file_types_excluded))
 - `file_types_included` (Attributes Set) File types included for file control. (see [below for nested schema](#nestedatt--file_types_included))
-- `identities_excluded` (Attributes Set) Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_excluded))
-- `identities_included` (Attributes Set) Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_included))
+- `identities_excluded` (Attributes Set) Identities excluded from scanning. (see [below for nested schema](#nestedatt--identities_excluded))
+- `identities_included` (Attributes Set) Identities included for scanning. (see [below for nested schema](#nestedatt--identities_included))
 - `unclassified_files_scan` (Boolean) Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.
   - Default value: `false`
 - `user_domain_destinations` (Set of String) User domain destinations to scan.
@@ -220,11 +219,7 @@ Optional:
 
 Required:
 
-- `type_id` (Number) Type ID of the identity.
-
-Optional:
-
-- `id` (Number) ID of the identity.
+- `type_id` (Number) Type ID of the identity, `3` for AD Groups or `7` for AD Users.
 
 
 <a id="nestedatt--identities_included"></a>
@@ -232,11 +227,7 @@ Optional:
 
 Required:
 
-- `type_id` (Number) Type ID of the identity.
-
-Optional:
-
-- `id` (Number) ID of the identity.
+- `type_id` (Number) Type ID of the identity, `3` for AD Groups or `7` for AD Users.
 
 ## Import
 

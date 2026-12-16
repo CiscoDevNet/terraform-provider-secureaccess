@@ -46,13 +46,12 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
   unclassified_files_scan = false
   identities_included = [
     {
-      id      = 1442790899
-      type_id = 7
+      type_id = 3
     }
   ]
   identities_excluded = [
     {
-      type_id = 40
+      type_id = 7
     }
   ]
   user_domain_destinations   = ["example.com"]

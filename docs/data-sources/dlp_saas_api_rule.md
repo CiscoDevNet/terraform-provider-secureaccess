@@ -50,8 +50,8 @@ data "secureaccess_dlp_saas_api_rule" "example" {
 - `file_type_groups_included` (Attributes Set) File type groups included for file control. (see [below for nested schema](#nestedatt--file_type_groups_included))
 - `file_types_excluded` (Attributes Set) File types excluded from file control. (see [below for nested schema](#nestedatt--file_types_excluded))
 - `file_types_included` (Attributes Set) File types included for file control. (see [below for nested schema](#nestedatt--file_types_included))
-- `identities_excluded` (Attributes Set) Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_excluded))
-- `identities_included` (Attributes Set) Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`. (see [below for nested schema](#nestedatt--identities_included))
+- `identities_excluded` (Attributes Set) Identities excluded from scanning. (see [below for nested schema](#nestedatt--identities_excluded))
+- `identities_included` (Attributes Set) Identities included for scanning. (see [below for nested schema](#nestedatt--identities_included))
 - `platform` (String) Platform of the platform instance, see `platform` of the items of the `secureaccess_platform_instances` data source. `spark` is Webex and `gcs` is Google Cloud Storage.
 - `platform_instance_application_labels` (Set of String) Application labels of the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).
 - `platform_instance_id` (Number) ID of the platform instance, see `id` of the items of the `secureaccess_platform_instances` data source.
@@ -119,8 +119,7 @@ Read-Only:
 
 Read-Only:
 
-- `id` (Number) ID of the identity.
-- `type_id` (Number) Type ID of the identity.
+- `type_id` (Number) Type ID of the identity, `3` for AD Groups or `7` for AD Users.
 
 
 <a id="nestedatt--identities_included"></a>
@@ -128,5 +127,4 @@ Read-Only:
 
 Read-Only:
 
-- `id` (Number) ID of the identity.
-- `type_id` (Number) Type ID of the identity.
+- `type_id` (Number) Type ID of the identity, `3` for AD Groups or `7` for AD Users.

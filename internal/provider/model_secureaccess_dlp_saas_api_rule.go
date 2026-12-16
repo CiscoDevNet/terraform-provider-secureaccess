@@ -98,12 +98,10 @@ type DLPSaaSAPIRuleFileTypeGroupsExcluded struct {
 }
 
 type DLPSaaSAPIRuleIdentitiesIncluded struct {
-	Id     types.Int64 `tfsdk:"id"`
 	TypeId types.Int64 `tfsdk:"type_id"`
 }
 
 type DLPSaaSAPIRuleIdentitiesExcluded struct {
-	Id     types.Int64 `tfsdk:"id"`
 	TypeId types.Int64 `tfsdk:"type_id"`
 }
 
@@ -299,9 +297,6 @@ func (data DLPSaaSAPIRule) toBody(ctx context.Context, state DLPSaaSAPIRule) str
 		identitiesIncludedBody.WriteString("[")
 		for _, item := range data.IdentitiesIncluded {
 			itemBody := ""
-			if !item.Id.IsNull() {
-				itemBody, _ = sjson.Set(itemBody, "originId", item.Id.ValueInt64())
-			}
 			if !item.TypeId.IsNull() {
 				itemBody, _ = sjson.Set(itemBody, "originTypeId", item.TypeId.ValueInt64())
 			}
@@ -320,9 +315,6 @@ func (data DLPSaaSAPIRule) toBody(ctx context.Context, state DLPSaaSAPIRule) str
 		identitiesExcludedBody.WriteString("[")
 		for _, item := range data.IdentitiesExcluded {
 			itemBody := ""
-			if !item.Id.IsNull() {
-				itemBody, _ = sjson.Set(itemBody, "originId", item.Id.ValueInt64())
-			}
 			if !item.TypeId.IsNull() {
 				itemBody, _ = sjson.Set(itemBody, "originTypeId", item.TypeId.ValueInt64())
 			}
@@ -786,11 +778,6 @@ func (data *DLPSaaSAPIRule) fromBody(ctx context.Context, res gjson.Result) {
 		value.ForEach(func(k, res gjson.Result) bool {
 			parent := &data
 			data := DLPSaaSAPIRuleIdentitiesIncluded{}
-			if value := res.Get("originId"); value.Exists() && value.Type != gjson.Null && value.Int() != 0 {
-				data.Id = types.Int64Value(value.Int())
-			} else {
-				data.Id = types.Int64Null()
-			}
 			if value := res.Get("originTypeId"); value.Exists() {
 				data.TypeId = types.Int64Value(value.Int())
 			} else {
@@ -805,11 +792,6 @@ func (data *DLPSaaSAPIRule) fromBody(ctx context.Context, res gjson.Result) {
 		value.ForEach(func(k, res gjson.Result) bool {
 			parent := &data
 			data := DLPSaaSAPIRuleIdentitiesExcluded{}
-			if value := res.Get("originId"); value.Exists() && value.Type != gjson.Null && value.Int() != 0 {
-				data.Id = types.Int64Value(value.Int())
-			} else {
-				data.Id = types.Int64Null()
-			}
 			if value := res.Get("originTypeId"); value.Exists() {
 				data.TypeId = types.Int64Value(value.Int())
 			} else {
@@ -1247,11 +1229,6 @@ func (data *DLPSaaSAPIRule) fromBodyPartial(ctx context.Context, res gjson.Resul
 
 			continue
 		}
-		if value := res.Get("originId"); value.Exists() && !data.Id.IsNull() {
-			data.Id = types.Int64Value(value.Int())
-		} else {
-			data.Id = types.Int64Null()
-		}
 		if value := res.Get("originTypeId"); value.Exists() && !data.TypeId.IsNull() {
 			data.TypeId = types.Int64Value(value.Int())
 		} else {
@@ -1294,11 +1271,6 @@ func (data *DLPSaaSAPIRule) fromBodyPartial(ctx context.Context, res gjson.Resul
 			i--
 
 			continue
-		}
-		if value := res.Get("originId"); value.Exists() && !data.Id.IsNull() {
-			data.Id = types.Int64Value(value.Int())
-		} else {
-			data.Id = types.Int64Null()
 		}
 		if value := res.Get("originTypeId"); value.Exists() && !data.TypeId.IsNull() {
 			data.TypeId = types.Int64Value(value.Int())
@@ -1418,6 +1390,23 @@ func (data *DLPSaaSAPIRule) fromBodyUnknowns(ctx context.Context, res gjson.Resu
 
 // End of section. //template:end toBodyPutDelete
 
+// dlpSaaSAPIRuleIdentityTypeDetails maps the identity type IDs allowed in `identities_included`/`identities_excluded` to their `details`.
+var dlpSaaSAPIRuleIdentityTypeDetails = map[int64]string{
+	3: `{"id":3,"name":"directory_group","label":"AD Groups","description":"Active Directory group"}`,
+	7: `{"id":7,"name":"directory_user","label":"AD Users","description":"Active Directory user"}`,
+}
+
+// identityTypeIds returns the `type_id` values of `identities_included` and `identities_excluded`.
+func (data DLPSaaSAPIRule) identityTypeIds() (included, excluded []types.Int64) {
+	for _, item := range data.IdentitiesIncluded {
+		included = append(included, item.TypeId)
+	}
+	for _, item := range data.IdentitiesExcluded {
+		excluded = append(excluded, item.TypeId)
+	}
+	return included, excluded
+}
+
 func (data DLPSaaSAPIRule) adjustBody(ctx context.Context, req string) string {
 
 	if len(data.ExposuresIncluded) > 0 {
@@ -1426,6 +1415,25 @@ func (data DLPSaaSAPIRule) adjustBody(ctx context.Context, req string) string {
 
 	if (data.EmailNotifyActor.ValueBool() || data.EmailNotifyOwner.ValueBool()) && data.EmailNotificationTemplateId.IsNull() {
 		req, _ = sjson.Set(req, "notificationTemplateUuid", "00000000-0000-0000-0000-000000000000")
+	}
+
+	// Identities are whole identity types, sent with `originId` 0 and the type `details` JSON string
+	included, excluded := data.identityTypeIds()
+	for _, identities := range []struct {
+		path  string
+		items []types.Int64
+	}{{"identities", included}, {"excludedIdentities", excluded}} {
+		if !gjson.Get(req, identities.path).Exists() {
+			continue
+		}
+		body := "[]"
+		for _, typeId := range identities.items {
+			item, _ := sjson.Set("", "originId", 0)
+			item, _ = sjson.Set(item, "originTypeId", typeId.ValueInt64())
+			item, _ = sjson.Set(item, "details", dlpSaaSAPIRuleIdentityTypeDetails[typeId.ValueInt64()])
+			body, _ = sjson.SetRaw(body, "-1", item)
+		}
+		req, _ = sjson.SetRaw(req, identities.path, body)
 	}
 
 	req, _ = sjson.Delete(req, "classifications")

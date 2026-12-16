@@ -253,32 +253,24 @@ func (r *DLPSaaSAPIRuleResource) Schema(ctx context.Context, req resource.Schema
 				Default:             booldefault.StaticBool(false),
 			},
 			"identities_included": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Identities included for scanning.").String,
 				Optional:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id": schema.Int64Attribute{
-							MarkdownDescription: helpers.NewAttributeDescription("ID of the identity.").String,
-							Optional:            true,
-						},
 						"type_id": schema.Int64Attribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Type ID of the identity.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("Type ID of the identity, `3` for AD Groups or `7` for AD Users.").String,
 							Required:            true,
 						},
 					},
 				},
 			},
 			"identities_excluded": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Identities excluded from scanning.").String,
 				Optional:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id": schema.Int64Attribute{
-							MarkdownDescription: helpers.NewAttributeDescription("ID of the identity.").String,
-							Optional:            true,
-						},
 						"type_id": schema.Int64Attribute{
-							MarkdownDescription: helpers.NewAttributeDescription("Type ID of the identity.").String,
+							MarkdownDescription: helpers.NewAttributeDescription("Type ID of the identity, `3` for AD Groups or `7` for AD Users.").String,
 							Required:            true,
 						},
 					},
@@ -384,7 +376,8 @@ var dlpSaaSAPIPlatformApplications = map[string][]string{
 var _ resource.ResourceWithValidateConfig = &DLPSaaSAPIRuleResource{}
 
 // ValidateConfig requires all file size attributes with `RANGE` and none of them with `ALL` (the default),
-// and `platform_instance_application_labels` to be valid application labels of `platform`.
+// `platform_instance_application_labels` to be valid application labels of `platform`,
+// and identity `type_id` values to be `3` or `7`.
 func (r *DLPSaaSAPIRuleResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config DLPSaaSAPIRule
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
@@ -410,6 +403,19 @@ func (r *DLPSaaSAPIRuleResource) ValidateConfig(ctx context.Context, req resourc
 				resp.Diagnostics.AddAttributeError(path.Root(name), "Missing Attribute", fmt.Sprintf("`%s` is required when `file_size_configuration_type` is `RANGE`.", name))
 			} else if !isRange && !fileSize.isNull {
 				resp.Diagnostics.AddAttributeError(path.Root(name), "Invalid Attribute Combination", fmt.Sprintf("`%s` cannot be set unless `file_size_configuration_type` is `RANGE`.", name))
+			}
+		}
+	}
+
+	// Identity types
+	included, excluded := config.identityTypeIds()
+	for name, typeIds := range map[string][]types.Int64{"identities_included": included, "identities_excluded": excluded} {
+		for _, typeId := range typeIds {
+			if typeId.IsNull() || typeId.IsUnknown() {
+				continue
+			}
+			if _, ok := dlpSaaSAPIRuleIdentityTypeDetails[typeId.ValueInt64()]; !ok {
+				resp.Diagnostics.AddAttributeError(path.Root(name), "Invalid Attribute Value", fmt.Sprintf("`type_id` must be `3` (AD Groups) or `7` (AD Users), got `%d`.", typeId.ValueInt64()))
 			}
 		}
 	}

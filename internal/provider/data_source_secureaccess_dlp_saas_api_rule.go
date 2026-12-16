@@ -212,32 +212,24 @@ func (d *DLPSaaSAPIRuleDataSource) Schema(ctx context.Context, req datasource.Sc
 				Computed:            true,
 			},
 			"identities_included": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Identities included for scanning.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id": schema.Int64Attribute{
-							MarkdownDescription: "ID of the identity.",
-							Computed:            true,
-						},
 						"type_id": schema.Int64Attribute{
-							MarkdownDescription: "Type ID of the identity.",
+							MarkdownDescription: "Type ID of the identity, `3` for AD Groups or `7` for AD Users.",
 							Computed:            true,
 						},
 					},
 				},
 			},
 			"identities_excluded": schema.SetNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Identities excluded from scanning.").String,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id": schema.Int64Attribute{
-							MarkdownDescription: "ID of the identity.",
-							Computed:            true,
-						},
 						"type_id": schema.Int64Attribute{
-							MarkdownDescription: "Type ID of the identity.",
+							MarkdownDescription: "Type ID of the identity, `3` for AD Groups or `7` for AD Users.",
 							Computed:            true,
 						},
 					},

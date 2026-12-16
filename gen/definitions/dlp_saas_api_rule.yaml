@@ -5,6 +5,8 @@
 # adjustRead reads file_size_* as null with ALL, as CSA returns its defaults then
 # Tests need an existing SaaS API platform instance, set $TF_VAR_saas_api_platform_and_instance_name
 # ValidateConfig checks platform_instance_application_labels against platform (map from dlp_platform_application_mapping.json)
+# adjustBody sends identities as whole identity types: `originId` 0 and the type `details` JSON string (map in model_secureaccess_dlp_saas_api_rule.go)
+# ValidateConfig allows only identity `type_id` 3 (AD Groups) and 7 (AD Users)
 # adjustBody adds the default notification template with email_notify_actor or email_notify_owner, as the API requires one
 ---
 name: DLP SaaS API Rule
@@ -250,43 +252,43 @@ attributes:
     empty_as_null: true
     tf_name: identities_included
     type: Set
-    description: Identities included for scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.
+    description: Identities included for scanning. # Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.
     attributes:
-      - model_name: originId
-        empty_as_null: true
-        tf_name: id
-        type: Int64
-        description: ID of the identity.
-        example: 1442790899
-        exclude_test: true
+      # - model_name: originId
+      #   empty_as_null: true
+      #   tf_name: id
+      #   type: Int64
+      #   description: ID of the identity.
+      #   example: 1442790899
+      #   exclude_test: true
       - model_name: originTypeId
         tf_name: type_id
         mandatory: true
         id: true
         type: Int64
-        description: Type ID of the identity.
-        example: 7
+        description: Type ID of the identity, `3` for AD Groups or `7` for AD Users.
+        example: 3
   - model_name: excludedIdentities
     exclude_test: true # API rejects whole identity types (originTypeId only) with 400
     empty_as_null: true
     tf_name: identities_excluded
     type: Set
-    description: Identities excluded from scanning. Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.
+    description: Identities excluded from scanning. # Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.
     attributes:
-      - model_name: originId
-        empty_as_null: true
-        tf_name: id
-        type: Int64
-        description: ID of the identity.
-        exclude_example: true
-        exclude_test: true
+      # - model_name: originId
+      #   empty_as_null: true
+      #   tf_name: id
+      #   type: Int64
+      #   description: ID of the identity.
+      #   exclude_example: true
+      #   exclude_test: true
       - model_name: originTypeId
         tf_name: type_id
         mandatory: true
         id: true
         type: Int64
-        description: Type ID of the identity.
-        example: 40
+        description: Type ID of the identity, `3` for AD Groups or `7` for AD Users.
+        example: 7
   - model_name: domains
     empty_as_null: true
     data_path: ["incrementalConfig"]

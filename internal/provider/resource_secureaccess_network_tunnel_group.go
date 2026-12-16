@@ -268,11 +268,51 @@ var _ resource.ResourceWithValidateConfig = &NetworkTunnelGroupResource{}
 func (r *NetworkTunnelGroupResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config NetworkTunnelGroup
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
-	if resp.Diagnostics.HasError() || config.RoutingType.IsUnknown() || config.NatSourceCsaToSiteCidr.IsUnknown() {
+	if resp.Diagnostics.HasError() || config.RoutingType.IsUnknown() {
 		return
 	}
-	if config.RoutingType.ValueString() == "nat" && config.NatSourceCsaToSiteCidr.ValueString() == "" {
+	if config.RoutingType.ValueString() == "nat" && !config.NatSourceCsaToSiteCidr.IsUnknown() &&
+		config.NatSourceCsaToSiteCidr.ValueString() == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("nat_source_csa_to_site_cidr"), "Missing Attribute", "`nat_source_csa_to_site_cidr` is required when `routing_type` is `nat`.")
+	}
+
+	if config.RoutingType.ValueString() == "bgp" {
+		// Validate BGP attributes
+		// The AS number is required. Its range is checked by the regex in the schema.
+		if config.BgpAsNumber.IsNull() {
+			resp.Diagnostics.AddAttributeError(path.Root("bgp_as_number"), "Missing Attribute", "`bgp_as_number` is required when `routing_type` is `bgp`.")
+		}
+
+		// Validate bgp_peering_types based on ipv6_routing
+		if !config.Ipv6Routing.IsUnknown() && !config.BgpPeeringTypes.IsUnknown() {
+			ipv6Routing := !config.Ipv6Routing.IsNull() && config.Ipv6Routing.ValueBool()
+			peeringTypeCount := len(config.BgpPeeringTypes.Elements())
+
+			if ipv6Routing && peeringTypeCount == 0 {
+				resp.Diagnostics.AddAttributeError(
+					path.Root("bgp_peering_types"),
+					"Missing Attribute",
+					"`bgp_peering_types` needs at least one entry when `ipv6_routing` is `true`.",
+				)
+			} else if !ipv6Routing && peeringTypeCount > 0 {
+				resp.Diagnostics.AddAttributeError(
+					path.Root("bgp_peering_types"),
+					"Invalid Attribute Combination",
+					"`bgp_peering_types` must be empty when `ipv6_routing` is `false`.",
+				)
+			}
+		}
+
+		// The hop count and the neighbor CIDRs are set together or not at all.
+		if !config.BgpMultihopCount.IsUnknown() && !config.BgpMultihopIpRanges.IsUnknown() {
+			if config.BgpMultihopCount.IsNull() && !config.BgpMultihopIpRanges.IsNull() {
+				resp.Diagnostics.AddAttributeError(path.Root("bgp_multihop_count"), "Missing Attribute", "`bgp_multihop_count` is required when `bgp_multihop_ip_ranges` is set.")
+			}
+			if !config.BgpMultihopCount.IsNull() && config.BgpMultihopIpRanges.IsNull() {
+				resp.Diagnostics.AddAttributeError(path.Root("bgp_multihop_ip_ranges"), "Missing Attribute", "`bgp_multihop_ip_ranges` is required when `bgp_multihop_count` is set.")
+			}
+		}
+
 	}
 }
 

@@ -219,7 +219,11 @@ func TestAccSecureAccessDestinationList_Sequential(t *testing.T) {
 	})
 }
 
+// TestAccSecureAccessDestinationList_600destinations creates a Destination List with 600 destinations, removes every
+// second one, and adds them back. High-volume test (about 2 minutes), only run with SECUREACCESS_TEST_HIGH_VOLUME set.
 func TestAccSecureAccessDestinationList_600destinations(t *testing.T) {
+	testAccSkipUnlessHighVolume(t)
+
 	step_01 := `resource "secureaccess_destination_list" "test_dl1_600" { ` + "\n" +
 		`	name = "destination_list_600_destinations"` + "\n" +
 		`	destinations = [` + "\n"

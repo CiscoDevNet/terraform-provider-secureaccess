@@ -1,11 +1,13 @@
 # Manual resource
 # APIBEHAVIOUR: mappings are changed with PATCH add/remove/replace operations, there is no POST/PUT/DELETE
 # APIBEHAVIOUR: mappings are relevant only when the profile internet steering mode is 2 (by list)
+# APIBEHAVIOUR: a single PATCH accepts at most 100 operations (400 otherwise)
+# -> all PATCH requests are sent in chunks of up to 100 operations, each with the revision returned by the previous one, see ztaProfilePatchOperations() in utils_zta_profile.go
 # -> Create() / Update() (GET all current mappings and revision, PATCH add/remove operations to match the plan, and replace
 #    operations for the exclusions of mapped destination lists, see setMappings())
 #    API rejects adding an already mapped or removing a not mapped destination list (400), the whole PATCH is then rejected
-# -> Delete() (PATCH remove operations for the destination lists in state, with the revision from state)
-# -> Read() (GetAllWithPaginator() with getPaginator() for the items, `rev` is read separately from a single page, as the merged pages do not include it)
+# -> Delete() (GET all current mappings and revision, as the revision in state is outdated after an Update(), PATCH remove operations for the destination lists in state which are still mapped)
+# -> Read() (GetAllWithPaginator() with getPaginator() for the items, `rev` is read separately from a single page, as the merged pages do not include it, see ztaProfileGetMappings() in utils_zta_profile.go)
 # -> ImportState() (import ID is the profile ID)
 ---
 name: ZTA Profile Internet Access Destination List Mappings

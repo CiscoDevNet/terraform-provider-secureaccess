@@ -33,7 +33,6 @@ import (
 	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
-	"github.com/tidwall/sjson"
 )
 
 // End of section. //template:end imports
@@ -158,7 +157,7 @@ func (r *ZTAProfileInternetAccessExceptionsResource) Read(ctx context.Context, r
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", state.Id.String()))
 
-	res, err := r.getMappings(ctx, state)
+	res, err := ztaProfileGetMappings(ctx, r.client, state.getPath(), state.getPaginator())
 	if err != nil && strings.Contains(err.Error(), "StatusCode 404") {
 		resp.State.RemoveResource(ctx)
 		return
@@ -227,7 +226,7 @@ func (r *ZTAProfileInternetAccessExceptionsResource) Delete(ctx context.Context,
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Delete", state.Id.ValueString()))
 
 	// Removal needs the API assigned IDs, which are read with the current revision
-	current, err := r.getMappings(ctx, state)
+	current, err := ztaProfileGetMappings(ctx, r.client, state.getPath(), state.getPaginator())
 	if err != nil && strings.Contains(err.Error(), "StatusCode 404") {
 		resp.State.RemoveResource(ctx)
 		return
@@ -247,7 +246,7 @@ func (r *ZTAProfileInternetAccessExceptionsResource) Delete(ctx context.Context,
 	}
 	body := state.toBodyPatch(currentExceptions, desired, current.Get("rev").Int())
 	if body != "" {
-		res, err := r.client.Patch(ctx, state.getPath(), body)
+		res, err := ztaProfilePatchOperations(ctx, r.client, state.getPath(), body)
 		if err != nil && !strings.Contains(err.Error(), "StatusCode 404") {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to delete object (PATCH), got error: %s, %s", err, res.String()))
 			return
@@ -266,29 +265,11 @@ func (r *ZTAProfileInternetAccessExceptionsResource) ImportState(ctx context.Con
 	helpers.SetFlagImporting(ctx, true, resp.Private, &resp.Diagnostics)
 }
 
-// getMappings reads all exceptions, except system defined ones, and the revision, which is not part of the merged pages, from a single page.
-// The result has the shape of a single page response: {"items": [...], "rev": ...}.
-func (r *ZTAProfileInternetAccessExceptionsResource) getMappings(ctx context.Context, data ZTAProfileInternetAccessExceptions) (gjson.Result, error) {
-	// Client handles pagination and returns all items merged into a single list
-	items, err := r.client.GetAllWithPaginator(ctx, data.getPath(), data.getPaginator())
-	if err != nil {
-		return gjson.Result{}, fmt.Errorf("%w, %s", err, items.String())
-	}
-	res, err := r.client.Get(ctx, data.getPath()+"?limit=1")
-	if err != nil {
-		return gjson.Result{}, fmt.Errorf("%w, %s", err, res.String())
-	}
-	body := ""
-	body, _ = sjson.SetRaw(body, "items", items.Raw)
-	body, _ = sjson.Set(body, "rev", res.Get("rev").Int())
-	return gjson.Parse(body), nil
-}
-
 // setMappings changes the current exceptions into the ones in data. Removal and replacement need the API assigned IDs,
 // and the API rejects changes based on stale exceptions, so the operations are built from the current exceptions, read
 // with their revision right before the change. Returns the resulting exceptions.
 func (r *ZTAProfileInternetAccessExceptionsResource) setMappings(ctx context.Context, data ZTAProfileInternetAccessExceptions) (gjson.Result, error) {
-	current, err := r.getMappings(ctx, data)
+	current, err := ztaProfileGetMappings(ctx, r.client, data.getPath(), data.getPaginator())
 	if err != nil {
 		return gjson.Result{}, fmt.Errorf("failed to retrieve current exceptions (GET): %w", err)
 	}
@@ -297,7 +278,7 @@ func (r *ZTAProfileInternetAccessExceptionsResource) setMappings(ctx context.Con
 	if body == "" {
 		return current, nil
 	}
-	res, err := r.client.Patch(ctx, data.getPath(), body)
+	res, err := ztaProfilePatchOperations(ctx, r.client, data.getPath(), body)
 	if err != nil {
 		return gjson.Result{}, fmt.Errorf("failed to change exceptions (PATCH): %w, %s", err, res.String())
 	}

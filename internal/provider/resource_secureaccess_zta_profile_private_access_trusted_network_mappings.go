@@ -32,8 +32,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
-	"github.com/tidwall/gjson"
-	"github.com/tidwall/sjson"
 )
 
 // End of section. //template:end imports
@@ -128,7 +126,7 @@ func (r *ZTAProfilePrivateAccessTrustedNetworkMappingsResource) Create(ctx conte
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Create", plan.Id.ValueString()))
 
-	res, err := r.setMappings(ctx, plan)
+	res, err := ztaProfileSetIdMappings(ctx, r.client, plan.getPath(), plan.getPaginator(), plan.trustedNetworkIds())
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object, got error: %s", err))
 		return
@@ -154,7 +152,7 @@ func (r *ZTAProfilePrivateAccessTrustedNetworkMappingsResource) Read(ctx context
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", state.Id.String()))
 
-	res, err := r.getMappings(ctx, state)
+	res, err := ztaProfileGetMappings(ctx, r.client, state.getPath(), state.getPaginator())
 	if err != nil && strings.Contains(err.Error(), "StatusCode 404") {
 		resp.State.RemoveResource(ctx)
 		return
@@ -198,7 +196,7 @@ func (r *ZTAProfilePrivateAccessTrustedNetworkMappingsResource) Update(ctx conte
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Update", plan.Id.ValueString()))
 
-	if _, err := r.setMappings(ctx, plan); err != nil {
+	if _, err := ztaProfileSetIdMappings(ctx, r.client, plan.getPath(), plan.getPaginator(), plan.trustedNetworkIds()); err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object, got error: %s", err))
 		return
 	}
@@ -224,13 +222,9 @@ func (r *ZTAProfilePrivateAccessTrustedNetworkMappingsResource) Delete(ctx conte
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Delete", state.Id.ValueString()))
 
 	// Remove only the mappings managed by this resource
-	body := state.toBodyPatch(state.trustedNetworkIds(), nil, state.Revision.ValueInt64())
-	if body != "" {
-		res, err := r.client.Patch(ctx, state.getPath(), body)
-		if err != nil && !strings.Contains(err.Error(), "StatusCode 404") {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to delete object (PATCH), got error: %s, %s", err, res.String()))
-			return
-		}
+	if err := ztaProfileDeleteIdMappings(ctx, r.client, state.getPath(), state.getPaginator(), state.trustedNetworkIds()); err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to delete object, got error: %s", err))
+		return
 	}
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Delete finished successfully", state.Id.ValueString()))
@@ -243,46 +237,4 @@ func (r *ZTAProfilePrivateAccessTrustedNetworkMappingsResource) ImportState(ctx 
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("zta_profile_id"), req.ID)...)
 
 	helpers.SetFlagImporting(ctx, true, resp.Private, &resp.Diagnostics)
-}
-
-// getMappings reads all mappings, and the revision, which is not part of the merged pages, from a single page.
-// The result has the shape of a single page response: {"items": [...], "rev": ...}.
-func (r *ZTAProfilePrivateAccessTrustedNetworkMappingsResource) getMappings(ctx context.Context, data ZTAProfilePrivateAccessTrustedNetworkMappings) (gjson.Result, error) {
-	// Client handles pagination and returns all items merged into a single list
-	items, err := r.client.GetAllWithPaginator(ctx, data.getPath(), data.getPaginator())
-	if err != nil {
-		return gjson.Result{}, fmt.Errorf("%w, %s", err, items.String())
-	}
-	res, err := r.client.Get(ctx, data.getPath()+"?limit=1")
-	if err != nil {
-		return gjson.Result{}, fmt.Errorf("%w, %s", err, res.String())
-	}
-	body := ""
-	body, _ = sjson.SetRaw(body, "items", items.Raw)
-	body, _ = sjson.Set(body, "rev", res.Get("rev").Int())
-	return gjson.Parse(body), nil
-}
-
-// setMappings changes the current mappings into the ones in data. The API rejects adding an already mapped
-// and removing a not mapped trusted network, so the operations are built from the current mappings, read with their
-// revision right before the change. Returns the resulting mappings.
-func (r *ZTAProfilePrivateAccessTrustedNetworkMappingsResource) setMappings(ctx context.Context, data ZTAProfilePrivateAccessTrustedNetworkMappings) (gjson.Result, error) {
-	current, err := r.getMappings(ctx, data)
-	if err != nil {
-		return gjson.Result{}, fmt.Errorf("failed to retrieve current mappings (GET): %w", err)
-	}
-	var currentIds []string
-	for _, id := range current.Get("items.#.id").Array() {
-		currentIds = append(currentIds, id.String())
-	}
-
-	body := data.toBodyPatch(currentIds, data.trustedNetworkIds(), current.Get("rev").Int())
-	if body == "" {
-		return current, nil
-	}
-	res, err := r.client.Patch(ctx, data.getPath(), body)
-	if err != nil {
-		return gjson.Result{}, fmt.Errorf("failed to change mappings (PATCH): %w, %s", err, res.String())
-	}
-	return res.Result, nil
 }

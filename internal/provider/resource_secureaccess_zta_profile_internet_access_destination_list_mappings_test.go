@@ -87,3 +87,91 @@ func testAccSecureAccessZTAProfileInternetAccessDestinationListMappingsConfig_al
 }
 
 // End of section. //template:end testAccConfigAll
+
+// TestAccSecureAccessZTAProfileInternetAccessDestinationListMappings_changes covers each kind of PATCH operation:
+// add with and without exclusions, replace of changed exclusions, replace clearing exclusions, and remove, while
+// other destination lists stay mapped.
+func TestAccSecureAccessZTAProfileInternetAccessDestinationListMappings_changes(t *testing.T) {
+	prerequisites := `
+resource "secureaccess_zta_profile" "test" {
+  name                          = "my ztna profile internet destination list mapping changes"
+  priority                      = 1
+  internet_access_steering_mode = 2
+}
+
+resource "secureaccess_destination_list" "test_a" {
+  name = "my ztna profile internet destination list mapping changes a"
+  destinations = [
+    {
+      destination = "example-a.com"
+      type        = "domain"
+    }
+  ]
+}
+
+resource "secureaccess_destination_list" "test_b" {
+  name = "my ztna profile internet destination list mapping changes b"
+  destinations = [
+    {
+      destination = "example-b.com"
+      type        = "domain"
+    }
+  ]
+}
+
+resource "secureaccess_destination_list" "test_c" {
+  name = "my ztna profile internet destination list mapping changes c"
+  destinations = [
+    {
+      destination = "example-c.com"
+      type        = "domain"
+    }
+  ]
+}
+`
+	config := func(lists string) string {
+		return prerequisites +
+			`resource "secureaccess_zta_profile_internet_access_destination_list_mappings" "test" {` + "\n" +
+			`	zta_profile_id    = secureaccess_zta_profile.test.id` + "\n" +
+			`	destination_lists = [` + "\n" + lists + `	]` + "\n" +
+			`}` + "\n"
+	}
+	name := "secureaccess_zta_profile_internet_access_destination_list_mappings.test"
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			// Add a with exclusions, add b without exclusions
+			{
+				Config: config(`		{ id = secureaccess_destination_list.test_a.id, exclusions = ["www.example-a.com"] },` + "\n" +
+					`		{ id = secureaccess_destination_list.test_b.id },` + "\n"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "destination_lists.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs(name, "destination_lists.*", map[string]string{"exclusions.#": "1"}),
+					resource.TestCheckTypeSetElemAttr(name, "destination_lists.*.exclusions.*", "www.example-a.com"),
+				),
+			},
+			// Replace the exclusions of a, add exclusions to b
+			{
+				Config: config(`		{ id = secureaccess_destination_list.test_a.id, exclusions = ["www.example-a.com", "mail.example-a.com"] },` + "\n" +
+					`		{ id = secureaccess_destination_list.test_b.id, exclusions = ["www.example-b.com"] },` + "\n"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "destination_lists.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs(name, "destination_lists.*", map[string]string{"exclusions.#": "2"}),
+					resource.TestCheckTypeSetElemAttr(name, "destination_lists.*.exclusions.*", "mail.example-a.com"),
+					resource.TestCheckTypeSetElemAttr(name, "destination_lists.*.exclusions.*", "www.example-b.com"),
+				),
+			},
+			// Clear the exclusions of a, remove b, add c with exclusions
+			{
+				Config: config(`		{ id = secureaccess_destination_list.test_a.id },` + "\n" +
+					`		{ id = secureaccess_destination_list.test_c.id, exclusions = ["www.example-c.com"] },` + "\n"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "destination_lists.#", "2"),
+					resource.TestCheckTypeSetElemAttr(name, "destination_lists.*.exclusions.*", "www.example-c.com"),
+				),
+			},
+		},
+	})
+}

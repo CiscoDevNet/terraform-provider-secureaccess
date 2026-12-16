@@ -34,7 +34,6 @@ import (
 	"github.com/netascode/go-secureaccess"
 	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
-	"github.com/tidwall/sjson"
 )
 
 // End of section. //template:end imports
@@ -160,7 +159,7 @@ func (r *ZTAProfileInternetAccessDestinationListMappingsResource) Read(ctx conte
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Read", state.Id.String()))
 
-	res, err := r.getMappings(ctx, state)
+	res, err := ztaProfileGetMappings(ctx, r.client, state.getPath(), state.getPaginator())
 	if err != nil && strings.Contains(err.Error(), "StatusCode 404") {
 		resp.State.RemoveResource(ctx)
 		return
@@ -228,10 +227,34 @@ func (r *ZTAProfileInternetAccessDestinationListMappingsResource) Delete(ctx con
 	defer ztaProfileLocks.Lock(state.ZtaProfileId.ValueString())()
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Delete", state.Id.ValueString()))
 
-	// Remove only the mappings managed by this resource
-	body := state.toBodyPatch(state.destinationLists(ctx), nil, state.Revision.ValueInt64())
+	// The revision in state can be outdated, so the current mappings are read with their revision right before the change
+	current, err := ztaProfileGetMappings(ctx, r.client, state.getPath(), state.getPaginator())
+	if err != nil && strings.Contains(err.Error(), "StatusCode 404") {
+		resp.State.RemoveResource(ctx)
+		return
+	} else if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object (GET), got error: %s", err))
+		return
+	}
+
+	// Remove only the mappings managed by this resource, the others are kept with their current exclusions
+	managed := state.destinationLists(ctx)
+	currentMappings := make(map[string][]string)
+	desiredMappings := make(map[string][]string)
+	for _, item := range current.Get("items").Array() {
+		var exclusions []string
+		for _, exclusion := range item.Get("exclusions").Array() {
+			exclusions = append(exclusions, exclusion.String())
+		}
+		id := item.Get("id").String()
+		currentMappings[id] = exclusions
+		if _, ok := managed[id]; !ok {
+			desiredMappings[id] = exclusions
+		}
+	}
+	body := state.toBodyPatch(currentMappings, desiredMappings, current.Get("rev").Int())
 	if body != "" {
-		res, err := r.client.Patch(ctx, state.getPath(), body)
+		res, err := ztaProfilePatchOperations(ctx, r.client, state.getPath(), body)
 		if err != nil && !strings.Contains(err.Error(), "StatusCode 404") {
 			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to delete object (PATCH), got error: %s, %s", err, res.String()))
 			return
@@ -250,29 +273,11 @@ func (r *ZTAProfileInternetAccessDestinationListMappingsResource) ImportState(ct
 	helpers.SetFlagImporting(ctx, true, resp.Private, &resp.Diagnostics)
 }
 
-// getMappings reads all mappings, and the revision, which is not part of the merged pages, from a single page.
-// The result has the shape of a single page response: {"items": [...], "rev": ...}.
-func (r *ZTAProfileInternetAccessDestinationListMappingsResource) getMappings(ctx context.Context, data ZTAProfileInternetAccessDestinationListMappings) (gjson.Result, error) {
-	// Client handles pagination and returns all items merged into a single list
-	items, err := r.client.GetAllWithPaginator(ctx, data.getPath(), data.getPaginator())
-	if err != nil {
-		return gjson.Result{}, fmt.Errorf("%w, %s", err, items.String())
-	}
-	res, err := r.client.Get(ctx, data.getPath()+"?limit=1")
-	if err != nil {
-		return gjson.Result{}, fmt.Errorf("%w, %s", err, res.String())
-	}
-	body := ""
-	body, _ = sjson.SetRaw(body, "items", items.Raw)
-	body, _ = sjson.Set(body, "rev", res.Get("rev").Int())
-	return gjson.Parse(body), nil
-}
-
 // setMappings changes the current mappings into the ones in data. The API rejects adding an already mapped
 // and removing a not mapped destination list, so the operations are built from the current mappings, read with their
 // revision right before the change. Exclusions of mapped destination lists are replaced when they differ. Returns the resulting mappings.
 func (r *ZTAProfileInternetAccessDestinationListMappingsResource) setMappings(ctx context.Context, data ZTAProfileInternetAccessDestinationListMappings) (gjson.Result, error) {
-	current, err := r.getMappings(ctx, data)
+	current, err := ztaProfileGetMappings(ctx, r.client, data.getPath(), data.getPaginator())
 	if err != nil {
 		return gjson.Result{}, fmt.Errorf("failed to retrieve current mappings (GET): %w", err)
 	}
@@ -289,7 +294,7 @@ func (r *ZTAProfileInternetAccessDestinationListMappingsResource) setMappings(ct
 	if body == "" {
 		return current, nil
 	}
-	res, err := r.client.Patch(ctx, data.getPath(), body)
+	res, err := ztaProfilePatchOperations(ctx, r.client, data.getPath(), body)
 	if err != nil {
 		return gjson.Result{}, fmt.Errorf("failed to change mappings (PATCH): %w, %s", err, res.String())
 	}

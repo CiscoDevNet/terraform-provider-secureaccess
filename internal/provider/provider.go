@@ -361,6 +361,7 @@ func (p *SecureAccessProvider) DataSources(ctx context.Context) []func() datasou
 		NewNetworkObjectGroupDataSource,
 		NewNetworkTunnelGroupDataSource,
 		NewNotificationPageDataSource,
+		NewPlatformInstanceResourcesDataSource,
 		NewPlatformInstancesDataSource,
 		NewPrivateResourceDataSource,
 		NewPrivateResourceGroupDataSource,

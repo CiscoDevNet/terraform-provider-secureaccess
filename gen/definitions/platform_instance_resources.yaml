@@ -1,0 +1,47 @@
+# APIBEHAVIOUR: `skipExtractUserId=true` is required for the request
+# APIBEHAVIOUR: page/size pagination, total in `pagination.totalItems` (`pagination` may be empty)
+---
+name: Platform Instance Resources
+rest_endpoint: /admin/v2/cloudApplicationInstances/%v/resources?skipExtractUserId=true&resourceType=CONTAINER
+paginator:
+  type: PageSizeKeyedPagination
+doc_category: Secure
+no_resource: true
+no_import: true
+no_id: true
+is_bulk: true
+skip_test: true
+ds_description: >-
+  This data source reads container resources (e.g. storage buckets) of a SaaS platform instance.\n
+  If `items` is empty, all resources of the platform instance are returned, otherwise only the listed ones.\n
+attributes:
+  - model_name: instanceId
+    tf_name: platform_instance_id
+    tf_only: true
+    reference: true
+    type: Int64
+    description: ID of the platform instance.
+    example: 12345
+  - tf_name: items
+    type: Map
+    description: >-
+      Map of platform instance resources. The key of the map is the name of the individual resource.
+    map_key_example: my-bucket
+    map_key_model_name: resourceName
+    attributes:
+      - model_name: id
+        type: Int64
+        resource_id: true
+        description: ID of the resource.
+        exclude_example: true
+        exclude_test: true
+      - model_name: resourceId
+        tf_name: resource_id
+        type: String
+        description: Platform ID of the resource, e.g. the ARN of an AWS S3 bucket.
+        computed: true
+      - model_name: resourceType
+        tf_name: resource_type
+        type: String
+        description: Type of the resource.
+        computed: true

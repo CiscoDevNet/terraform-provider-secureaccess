@@ -1,0 +1,43 @@
+# Manual data source
+# Read() - single Get() instead of GetAll(), the key `<platform>:<name>` injected into each item as `platformKey`
+#        - duplicate keys (case-insensitive) raise a warning, first instance is kept
+#        - warns about keys in `items` not found, as fromBody() drops them silently
+# `platformKey` is not an API field, it only exists in the response rewritten by Read()
+# APIBEHAVIOUR: no pagination, single request returns all platform instances
+# APIBEHAVIOUR: `skipExtractUserId=true` is required for the request
+# APIBEHAVIOUR: instance names are unique only within a platform, so the key combines the platform and the name
+# Not exposed: `uuid`, `orgId`, `status`, `authorizedAt`, `createdAt`, `updatedAt` and `metadata`
+---
+name: Platform Instances
+rest_endpoint: /admin/v2/cloudApplicationInstances?skipExtractUserId=true
+doc_category: Secure
+no_resource: true
+no_import: true
+no_id: true
+is_bulk: true
+skip_test: true
+ds_description: >-
+  This data source reads SaaS platform instances (cloud application instances), e.g. to be used by DLP SaaS API Rules.\n
+  If `items` is empty, all platform instances are returned, otherwise only the listed ones.\n
+attributes:
+  - tf_name: items
+    type: Map
+    description: >-
+      Map of platform instances. The key of the map is `<platform>:<name>` of the individual platform instance.
+    map_key_example: "spark:crns"
+    map_key_model_name: platformKey
+    attributes:
+      - model_name: id
+        type: Int64
+        resource_id: true
+        description: ID of the platform instance.
+        exclude_example: true
+        exclude_test: true
+      - model_name: platform
+        type: String
+        description: Platform of the platform instance.
+        computed: true
+      - model_name: name
+        type: String
+        description: Name of the platform instance.
+        computed: true

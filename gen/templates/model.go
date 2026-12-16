@@ -147,7 +147,7 @@ type {{.GoTypeName}} struct {
 
 func (data {{camelCase .Name}}) getPath() string {
 	{{- if hasReference .Attributes}}
-		return fmt.Sprintf("{{.RestEndpoint}}"{{range .Attributes}}{{if .Reference}}, url.QueryEscape(data.{{toGoName .TfName}}.Value{{.Type}}()){{end}}{{end}})
+		return fmt.Sprintf("{{.RestEndpoint}}"{{range .Attributes}}{{if .Reference}}, {{if eq .Type "Int64"}}data.{{toGoName .TfName}}.ValueInt64(){{else}}url.QueryEscape(data.{{toGoName .TfName}}.Value{{.Type}}()){{end}}{{end}}{{end}})
 	{{- else}}
 		return "{{.RestEndpoint}}"
 	{{- end}}

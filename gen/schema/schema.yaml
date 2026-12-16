@@ -34,9 +34,9 @@ settings_list: bool(required=False) # Set to true if the endpoint is a singleton
 paginator: include('paginator', required=False) # Paginator reading all objects from `rest_endpoint`. No pagination is applied if not specified.
 ---
 paginator:
-  type: enum('OffsetLimitKeyedPagination', 'OffsetLimitListPagination', 'PageLimitKeyedPagination', 'PageLimitListPagination', 'PageLimitMapPagination', 'CursorLimitKeyedPagination', 'OffsetLikePageLimitListPagination', 'KeyedNoPagination', 'ListNoPagination') # Name of the go-secureaccess Paginator matching the pagination style and response shape of the endpoint
-  items_path: str(required=False) # GJSON path of the items array in the response, e.g. `results`, `data`, `items`, `regions`
-  total_path: str(required=False) # GJSON path of the total number of items in the response, e.g. `count`, `total` or `meta.total`. Only for `OffsetLimitKeyedPagination` and `PageLimitKeyedPagination`. If not set, the first of `count`, `total` and `meta.total` present is used
+  type: enum('OffsetLimitKeyedPagination', 'OffsetLimitListPagination', 'PageLimitKeyedPagination', 'PageSizeKeyedPagination', 'PageLimitListPagination', 'PageLimitMapPagination', 'CursorLimitKeyedPagination', 'OffsetLikePageLimitListPagination', 'KeyedNoPagination', 'ListNoPagination') # Name of the go-secureaccess Paginator matching the pagination style and response shape of the endpoint
+  items_path: str(required=False) # GJSON path of the items array in the response, e.g. `fileTypes` or `data.applications`. If not set, the first of `results`, `data`, `items`, `regions` and `resources` holding an array is used
+  total_path: str(required=False) # GJSON path of the total number of items in the response, e.g. `count`, `total` or `meta.total`. Only for `OffsetLimitKeyedPagination`, `PageLimitKeyedPagination` and `PageSizeKeyedPagination`. If not set, `PageSizeKeyedPagination` uses `pagination.totalItems`, the others the first of `count`, `total` and `meta.total` present
   limit: int(min=1, required=False) # Number of items requested per page, overrides the paginator default.
 ---
 attribute:

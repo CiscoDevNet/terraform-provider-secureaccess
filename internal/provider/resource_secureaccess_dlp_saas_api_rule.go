@@ -286,6 +286,11 @@ func (r *DLPSaaSAPIRuleResource) Schema(ctx context.Context, req resource.Schema
 				ElementType:         types.StringType,
 				Optional:            true,
 			},
+			"platform_instance_resource_ids": schema.SetAttribute{
+				MarkdownDescription: helpers.NewAttributeDescription("IDs of the resources to scan.").String,
+				ElementType:         types.StringType,
+				Optional:            true,
+			},
 			"exposures_included": schema.ListNestedAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("File sharing exposures to consider in addition to the other settings of the DLP SaaS API Rule.").String,
 				Optional:            true,

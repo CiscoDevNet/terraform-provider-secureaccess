@@ -55,6 +55,7 @@ data "secureaccess_dlp_saas_api_rule" "example" {
 - `platform` (String) Platform of the platform instance, see `platform` of the items of the `secureaccess_platform_instances` data source. `spark` is Webex and `gcs` is Google Cloud Storage.
 - `platform_instance_application_labels` (Set of String) Application labels of the platform instance. Allowed labels depend on `platform`: `office365`: `onedrive`, `sharepoint`, `outlook`; `google`: `drive`; any other platform: the platform name itself (e.g. `spark` for `spark`).
 - `platform_instance_id` (Number) ID of the platform instance, see `id` of the items of the `secureaccess_platform_instances` data source.
+- `platform_instance_resource_ids` (Set of String) IDs of the resources to scan.
 - `severity` (String) Severity of the DLP SaaS API Rule.
 - `unclassified_files_scan` (Boolean) Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.
 - `user_domain_destinations` (Set of String) User domain destinations to scan.

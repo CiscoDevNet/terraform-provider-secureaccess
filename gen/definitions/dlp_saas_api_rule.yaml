@@ -307,7 +307,15 @@ attributes:
     example: owner@example.com
 
   # Resources
-  # TBD
+  - model_name: resourceIds
+    empty_as_null: true
+    exclude_test: true # Test platform instances have no resources
+    data_path: ["incrementalConfig"]
+    tf_name: platform_instance_resource_ids
+    type: Set
+    element_type: String
+    description: IDs of the resources to scan.
+    example: "arn:aws:s3:::my-bucket"
 
   # Exposure
   - model_name: exposure

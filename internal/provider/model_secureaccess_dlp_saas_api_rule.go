@@ -63,6 +63,7 @@ type DLPSaaSAPIRule struct {
 	IdentitiesExcluded                  []DLPSaaSAPIRuleIdentitiesExcluded     `tfsdk:"identities_excluded"`
 	UserDomainDestinations              types.Set                              `tfsdk:"user_domain_destinations"`
 	FileOwnerEmailAddresses             types.Set                              `tfsdk:"file_owner_email_addresses"`
+	PlatformInstanceResourceIds         types.Set                              `tfsdk:"platform_instance_resource_ids"`
 	ExposuresIncluded                   []DLPSaaSAPIRuleExposuresIncluded      `tfsdk:"exposures_included"`
 	Action                              types.String                           `tfsdk:"action"`
 	EmailNotifyOwner                    types.Bool                             `tfsdk:"email_notify_owner"`
@@ -338,6 +339,11 @@ func (data DLPSaaSAPIRule) toBody(ctx context.Context, state DLPSaaSAPIRule) str
 		data.FileOwnerEmailAddresses.ElementsAs(ctx, &values, false)
 		body, _ = sjson.Set(body, "incrementalConfig.owners", values)
 	}
+	if !data.PlatformInstanceResourceIds.IsNull() {
+		var values []string
+		data.PlatformInstanceResourceIds.ElementsAs(ctx, &values, false)
+		body, _ = sjson.Set(body, "incrementalConfig.resourceIds", values)
+	}
 	if len(data.ExposuresIncluded) > 0 {
 		var exposuresIncludedBody strings.Builder
 		exposuresIncludedBody.WriteString("[")
@@ -546,6 +552,13 @@ func (data DLPSaaSAPIRule) toBodyPatchMerge(ctx context.Context, state DLPSaaSAP
 			body, _ = sjson.SetRaw(body, "incrementalConfig.owners", planValue.Raw)
 		} else {
 			body, _ = sjson.SetRaw(body, "incrementalConfig.owners", `[]`)
+		}
+	}
+	if planValue, stateValue := gjson.Get(planBody, "incrementalConfig.resourceIds"), gjson.Get(stateBody, "incrementalConfig.resourceIds"); planValue.Raw != stateValue.Raw {
+		if planValue.Exists() {
+			body, _ = sjson.SetRaw(body, "incrementalConfig.resourceIds", planValue.Raw)
+		} else {
+			body, _ = sjson.SetRaw(body, "incrementalConfig.resourceIds", `[]`)
 		}
 	}
 	if planValue, stateValue := gjson.Get(planBody, "incrementalConfig.exposures"), gjson.Get(stateBody, "incrementalConfig.exposures"); planValue.Raw != stateValue.Raw {
@@ -810,6 +823,11 @@ func (data *DLPSaaSAPIRule) fromBody(ctx context.Context, res gjson.Result) {
 		data.FileOwnerEmailAddresses = helpers.GetStringSet(value.Array())
 	} else {
 		data.FileOwnerEmailAddresses = types.SetNull(types.StringType)
+	}
+	if value := res.Get("incrementalConfig.resourceIds"); value.Exists() && len(value.Array()) > 0 {
+		data.PlatformInstanceResourceIds = helpers.GetStringSet(value.Array())
+	} else {
+		data.PlatformInstanceResourceIds = types.SetNull(types.StringType)
 	}
 	if value := res.Get("incrementalConfig.exposures.0.exposure"); value.Exists() && len(value.Array()) > 0 {
 		data.ExposuresIncluded = make([]DLPSaaSAPIRuleExposuresIncluded, 0, int(value.Get("#").Int()))
@@ -1288,6 +1306,11 @@ func (data *DLPSaaSAPIRule) fromBodyPartial(ctx context.Context, res gjson.Resul
 		data.FileOwnerEmailAddresses = helpers.GetStringSet(value.Array())
 	} else {
 		data.FileOwnerEmailAddresses = types.SetNull(types.StringType)
+	}
+	if value := res.Get("incrementalConfig.resourceIds"); value.Exists() && !data.PlatformInstanceResourceIds.IsNull() {
+		data.PlatformInstanceResourceIds = helpers.GetStringSet(value.Array())
+	} else {
+		data.PlatformInstanceResourceIds = types.SetNull(types.StringType)
 	}
 	exposuresIncludedArray := res.Get("incrementalConfig.exposures.0.exposure")
 	for i := 0; i < len(data.ExposuresIncluded); i++ {

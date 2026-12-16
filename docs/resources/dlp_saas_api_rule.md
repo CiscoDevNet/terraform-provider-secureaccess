@@ -69,8 +69,9 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
       type_id = 7
     }
   ]
-  user_domain_destinations   = ["example.com"]
-  file_owner_email_addresses = ["owner@example.com"]
+  user_domain_destinations       = ["example.com"]
+  file_owner_email_addresses     = ["owner@example.com"]
+  platform_instance_resource_ids = ["arn:aws:s3:::my-bucket"]
   exposures_included = [
     {
       type    = "INTERNAL"
@@ -132,6 +133,7 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
 - `file_types_included` (Attributes Set) File types included for file control. (see [below for nested schema](#nestedatt--file_types_included))
 - `identities_excluded` (Attributes Set) Identities excluded from scanning. (see [below for nested schema](#nestedatt--identities_excluded))
 - `identities_included` (Attributes Set) Identities included for scanning. (see [below for nested schema](#nestedatt--identities_included))
+- `platform_instance_resource_ids` (Set of String) IDs of the resources to scan.
 - `unclassified_files_scan` (Boolean) Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.
   - Default value: `false`
 - `user_domain_destinations` (Set of String) User domain destinations to scan.

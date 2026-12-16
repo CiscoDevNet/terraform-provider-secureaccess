@@ -54,8 +54,9 @@ resource "secureaccess_dlp_saas_api_rule" "example" {
       type_id = 7
     }
   ]
-  user_domain_destinations   = ["example.com"]
-  file_owner_email_addresses = ["owner@example.com"]
+  user_domain_destinations       = ["example.com"]
+  file_owner_email_addresses     = ["owner@example.com"]
+  platform_instance_resource_ids = ["arn:aws:s3:::my-bucket"]
   exposures_included = [
     {
       type    = "INTERNAL"

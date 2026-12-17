@@ -131,7 +131,8 @@ func TestAccSecureAccessServiceObjectGroup_InvalidDescription(t *testing.T) {
 		config += `		ports = ["443"]` + "\n"
 		config += `	}]` + "\n"
 		config += `}` + "\n"
-		return testAccSecureAccessServiceObjectGroupPrerequisitesConfig + config
+		// no prerequisites: the group only has literals, and the shared prerequisites use fixed names that the test before this one has just deleted
+		return config
 	}
 
 	resource.Test(t, resource.TestCase{

@@ -26,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -37,7 +38,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
-	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 )
 
 // End of section. //template:end imports
@@ -82,6 +82,10 @@ func (r *ServiceObjectGroupResource) Schema(ctx context.Context, req resource.Sc
 			"description": schema.StringAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Description of the Service Object Group.").String,
 				Optional:            true,
+				Validators: []validator.String{
+					stringvalidator.RegexMatches(regexp.MustCompile(`^[ -~]*$`), ""),
+					stringvalidator.RegexMatches(regexp.MustCompile(`^[^<>]*$`), ""),
+				},
 			},
 			"service_object_groups": schema.ListNestedAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Service Object Groups to be included in this Service Object Group.").String,

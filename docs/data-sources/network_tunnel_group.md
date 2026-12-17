@@ -29,7 +29,7 @@ data "secureaccess_network_tunnel_group" "example" {
 ### Read-Only
 
 - `backup_region` (String) Name of the backup region.
-- `bgp_as_number` (String) BGP Autonomous System (AS) number for the Network Tunnel Group.
+- `bgp_as_number` (Number) BGP Autonomous System (AS) number for the Network Tunnel Group.
 - `bgp_multihop_count` (Number) BGP hop count for the Network Tunnel Group.
 - `bgp_multihop_ip_ranges` (Set of String) Public and private address ranges used internally by your organization for BGP multihop configuration.
 - `bgp_override_summarization` (Boolean) Specifies whether BGP summarization is overridden.

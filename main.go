@@ -22,8 +22,8 @@ import (
 	"flag"
 	"log"
 
+	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
-	"github.com/netascode/terraform-provider-secureaccess/internal/provider"
 )
 
 // Run "go generate" to format example terraform files and generate the docs for the registry/website
@@ -62,7 +62,7 @@ func main() {
 	flag.Parse()
 
 	opts := providerserver.ServeOpts{
-		Address: "registry.terraform.io/netascode/secureaccess",
+		Address: "registry.terraform.io/CiscoDevNet/secureaccess",
 		Debug:   debug,
 	}
 

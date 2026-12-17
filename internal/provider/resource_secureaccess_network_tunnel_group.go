@@ -26,6 +26,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/helpers"
+	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
@@ -39,8 +41,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
-	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
-	"github.com/netascode/terraform-provider-secureaccess/internal/provider/planmodifiers"
 )
 
 // End of section. //template:end imports
@@ -145,9 +145,12 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				ElementType:         types.StringType,
 				Optional:            true,
 			},
-			"bgp_as_number": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").String,
+			"bgp_as_number": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").AddIntegerRangeDescription(1, 65536).String,
 				Optional:            true,
+				Validators: []validator.Int64{
+					int64validator.Between(1, 65536),
+				},
 			},
 			"bgp_multihop_count": schema.Int64Attribute{
 				MarkdownDescription: helpers.NewAttributeDescription("BGP hop count for the Network Tunnel Group.").AddIntegerRangeDescription(1, 64).String,
@@ -160,6 +163,10 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				MarkdownDescription: helpers.NewAttributeDescription("Public and private address ranges used internally by your organization for BGP multihop configuration.").String,
 				ElementType:         types.StringType,
 				Optional:            true,
+				Validators: []validator.Set{
+					setvalidator.SizeAtLeast(1),
+					setvalidator.SizeAtMost(20),
+				},
 			},
 			"bgp_peering_types": schema.SetAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("BGP peering types for the Network Tunnel Group.").AddStringEnumDescription("ipv4", "ipv6").String,
@@ -261,11 +268,71 @@ var _ resource.ResourceWithValidateConfig = &NetworkTunnelGroupResource{}
 func (r *NetworkTunnelGroupResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config NetworkTunnelGroup
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
-	if resp.Diagnostics.HasError() || config.RoutingType.IsUnknown() || config.NatSourceCsaToSiteCidr.IsUnknown() {
+	if resp.Diagnostics.HasError() || config.RoutingType.IsUnknown() {
 		return
 	}
-	if config.RoutingType.ValueString() == "nat" && config.NatSourceCsaToSiteCidr.ValueString() == "" {
+	if config.RoutingType.ValueString() == "nat" && !config.NatSourceCsaToSiteCidr.IsUnknown() &&
+		config.NatSourceCsaToSiteCidr.ValueString() == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("nat_source_csa_to_site_cidr"), "Missing Attribute", "`nat_source_csa_to_site_cidr` is required when `routing_type` is `nat`.")
+	}
+
+	// The API refuses backup_region and an email tunnel ID for device_type "AWS S2S VPN" (400, on apply). They apply to every routing type.
+	if config.DeviceType.ValueString() == "AWS S2S VPN" {
+		if !config.BackupRegion.IsNull() && !config.BackupRegion.IsUnknown() {
+			resp.Diagnostics.AddAttributeError(path.Root("backup_region"), "Invalid Attribute Combination",
+				"`backup_region` is not supported when `device_type` is `AWS S2S VPN`.",
+			)
+		}
+		if !config.TunnelIdFormatEmail.IsNull() && !config.TunnelIdFormatEmail.IsUnknown() {
+			resp.Diagnostics.AddAttributeError(path.Root("tunnel_id_format_email"), "Invalid Attribute Combination",
+				"`tunnel_id_format_email` is not supported when `device_type` is `AWS S2S VPN`; use `tunnel_id_format_ip_addresses`.",
+			)
+		}
+	}
+
+	// Both attributes are sent as the same API field (authIdPrefix), so only one of them can be set.
+	if !config.TunnelIdFormatEmail.IsNull() && !config.TunnelIdFormatIpAddresses.IsNull() {
+		resp.Diagnostics.AddAttributeError(path.Root("tunnel_id_format_ip_addresses"), "Invalid Attribute Combination",
+			"`tunnel_id_format_email` and `tunnel_id_format_ip_addresses` cannot be set together.",
+		)
+	}
+
+	if config.RoutingType.ValueString() == "bgp" {
+		// Validate BGP attributes
+		// The AS number is required. Its range is checked by the regex in the schema.
+		if config.BgpAsNumber.IsNull() {
+			resp.Diagnostics.AddAttributeError(path.Root("bgp_as_number"), "Missing Attribute", "`bgp_as_number` is required when `routing_type` is `bgp`.")
+		}
+
+		// Validate bgp_peering_types based on ipv6_routing
+		if !config.Ipv6Routing.IsUnknown() && !config.BgpPeeringTypes.IsUnknown() {
+			ipv6Routing := !config.Ipv6Routing.IsNull() && config.Ipv6Routing.ValueBool()
+			peeringTypeCount := len(config.BgpPeeringTypes.Elements())
+
+			if ipv6Routing && peeringTypeCount == 0 {
+				resp.Diagnostics.AddAttributeError(
+					path.Root("bgp_peering_types"),
+					"Missing Attribute",
+					"`bgp_peering_types` needs at least one entry when `ipv6_routing` is `true`.",
+				)
+			} else if !ipv6Routing && peeringTypeCount > 0 {
+				resp.Diagnostics.AddAttributeError(
+					path.Root("bgp_peering_types"),
+					"Invalid Attribute Combination",
+					"`bgp_peering_types` must be empty when `ipv6_routing` is `false`.",
+				)
+			}
+		}
+
+		// The hop count and the neighbor CIDRs are set together or not at all.
+		if !config.BgpMultihopCount.IsUnknown() && !config.BgpMultihopIpRanges.IsUnknown() {
+			if config.BgpMultihopCount.IsNull() && !config.BgpMultihopIpRanges.IsNull() {
+				resp.Diagnostics.AddAttributeError(path.Root("bgp_multihop_count"), "Missing Attribute", "`bgp_multihop_count` is required when `bgp_multihop_ip_ranges` is set.")
+			}
+			if !config.BgpMultihopCount.IsNull() && config.BgpMultihopIpRanges.IsNull() {
+				resp.Diagnostics.AddAttributeError(path.Root("bgp_multihop_ip_ranges"), "Missing Attribute", "`bgp_multihop_ip_ranges` is required when `bgp_multihop_count` is set.")
+			}
+		}
 	}
 }
 

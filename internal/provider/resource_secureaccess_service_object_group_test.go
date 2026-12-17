@@ -20,6 +20,7 @@ package provider
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -118,3 +119,48 @@ func testAccSecureAccessServiceObjectGroupConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Manual test: the description rejects angle brackets and dash variants (em dash, en dash). Like the other validation tests it only has steps that are
+// refused at plan, so nothing is created and there is nothing to destroy or to leave behind.
+func TestAccSecureAccessServiceObjectGroup_InvalidDescription(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: testAccSecureAccessServiceObjectGroupDescriptionConfig("description <invalid>"), PlanOnly: true, ExpectError: regexp.MustCompile(`must match regular expression`)},
+			{Config: testAccSecureAccessServiceObjectGroupDescriptionConfig("description — invalid"), PlanOnly: true, ExpectError: regexp.MustCompile(`must match regular expression`)},
+			{Config: testAccSecureAccessServiceObjectGroupDescriptionConfig("description – invalid"), PlanOnly: true, ExpectError: regexp.MustCompile(`must match regular expression`)},
+		},
+	})
+}
+
+// Manual test: the description accepts parentheses and the ASCII hyphen '-'. It ends with a valid configuration, so the destroy after the test works.
+func TestAccSecureAccessServiceObjectGroup_ValidDescription(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecureAccessServiceObjectGroupDescriptionConfig("description - valid"),
+				Check:  resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "description", "description - valid"),
+			},
+			{
+				Config: testAccSecureAccessServiceObjectGroupDescriptionConfig("description (valid)"),
+				Check:  resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "description", "description (valid)"),
+			},
+		},
+	})
+}
+
+// The group only has literals, so the test needs no prerequisites (their fixed names collide with the other tests of the resource).
+func testAccSecureAccessServiceObjectGroupDescriptionConfig(description string) string {
+	config := `resource "secureaccess_service_object_group" "test" {` + "\n"
+	config += `	name = "my_service_object_group_description"` + "\n"
+	config += `	description = "` + description + `"` + "\n"
+	config += `	literals = [{` + "\n"
+	config += `		protocol = "TCP"` + "\n"
+	config += `		ports = ["443"]` + "\n"
+	config += `	}]` + "\n"
+	config += `}` + "\n"
+	return config
+}

@@ -125,3 +125,231 @@ func TestAccSecureAccessNetworkTunnelGroup_Sequential(t *testing.T) {
 		Steps:                    steps,
 	})
 }
+
+func TestAccSecureAccessNetworkTunnelGroup_SequentialBGP(t *testing.T) {
+	const res = "secureaccess_network_tunnel_group.test"
+
+	// Minimal BGP configuration: only the AS number is required.
+	step_01 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
+		`	name = "my ntg seq bgp"` + "\n" +
+		`	device_type = "ASA"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
+		`	tunnel_id_format_email = "t3stingTunn3lNow"` + "\n" +
+		`	preshared_key = "ThisIsMyPreSharedKey222"` + "\n" +
+		`	routing_type = "bgp"` + "\n" +
+		`	bgp_as_number = 65212` + "\n" +
+		`}` + "\n"
+
+	// Add IPv4 multihop and summarization override, change the AS number.
+	step_02 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
+		`	name = "my ntg seq bgp"` + "\n" +
+		`	device_type = "ASA"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
+		`	tunnel_id_format_email = "t3stingTunn3lNow"` + "\n" +
+		`	preshared_key = "ThisIsMyPreSharedKey222"` + "\n" +
+		`	routing_type = "bgp"` + "\n" +
+		`	bgp_as_number = 65213` + "\n" +
+		`	bgp_multihop_count = 10` + "\n" +
+		`	bgp_multihop_ip_ranges = ["192.0.2.0/24", "198.51.100.0/24"]` + "\n" +
+		`	bgp_override_summarization = true` + "\n" +
+		`}` + "\n"
+
+	// Enable IPv6 with both peering types, add backup region and an IPv6 range, change the hop count.
+	step_03 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
+		`	name = "my ntg seq bgp"` + "\n" +
+		`	device_type = "ASA"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
+		`	backup_region = data.secureaccess_regions.test.items["Europe (Germany)"].region` + "\n" +
+		`	tunnel_id_format_email = "t3stingTunn3lNow"` + "\n" +
+		`	preshared_key = "ThisIsMyPreSharedKey222"` + "\n" +
+		`	routing_type = "bgp"` + "\n" +
+		`	bgp_as_number = 65213` + "\n" +
+		`	bgp_multihop_count = 15` + "\n" +
+		`	bgp_multihop_ip_ranges = ["192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "2001:db8:abcd::/64"]` + "\n" +
+		`	bgp_peering_types = ["ipv4", "ipv6"]` + "\n" +
+		`	bgp_override_summarization = true` + "\n" +
+		`	ipv6_routing = true` + "\n" +
+		`}` + "\n"
+
+	// Modify: rename, rotate the key, IPv6 peering only, IPv6-only ranges (the API refuses IPv4 ranges without ipv4 peering), turn off the summarization override.
+	step_04 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
+		`	name = "my ntg seq bgp rename"` + "\n" +
+		`	device_type = "ASA"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
+		`	backup_region = data.secureaccess_regions.test.items["Europe (Germany)"].region` + "\n" +
+		`	tunnel_id_format_email = "t3stingTunn3lNow"` + "\n" +
+		`	preshared_key = "ThisIsMyPreSharedKey333"` + "\n" +
+		`	routing_type = "bgp"` + "\n" +
+		`	bgp_as_number = 65213` + "\n" +
+		`	bgp_multihop_count = 15` + "\n" +
+		`	bgp_multihop_ip_ranges = ["2001:db8:abcd::/64", "2001:db8:1234::/64"]` + "\n" +
+		`	bgp_peering_types = ["ipv6"]` + "\n" +
+		`	bgp_override_summarization = false` + "\n" +
+		`	ipv6_routing = true` + "\n" +
+		`}` + "\n"
+
+	steps := []resource.TestStep{{
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_01,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "routing_type", "bgp"),
+			resource.TestCheckResourceAttr(res, "bgp_as_number", "65212"),
+			resource.TestCheckResourceAttrSet(res, "hubs.0.id"),
+		),
+	}, {
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_02,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "bgp_as_number", "65213"),
+			resource.TestCheckResourceAttr(res, "bgp_multihop_count", "10"),
+			resource.TestCheckResourceAttr(res, "bgp_multihop_ip_ranges.#", "2"),
+			resource.TestCheckTypeSetElemAttr(res, "bgp_multihop_ip_ranges.*", "198.51.100.0/24"),
+			resource.TestCheckResourceAttr(res, "bgp_override_summarization", "true"),
+		),
+	}, {
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_03,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "bgp_multihop_count", "15"),
+			resource.TestCheckResourceAttr(res, "bgp_multihop_ip_ranges.#", "4"),
+			resource.TestCheckTypeSetElemAttr(res, "bgp_multihop_ip_ranges.*", "2001:db8:abcd::/64"),
+			resource.TestCheckResourceAttr(res, "bgp_peering_types.#", "2"),
+			resource.TestCheckTypeSetElemAttr(res, "bgp_peering_types.*", "ipv6"),
+			resource.TestCheckResourceAttr(res, "ipv6_routing", "true"),
+		),
+	}, {
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_04,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "name", "my ntg seq bgp rename"),
+			resource.TestCheckResourceAttr(res, "bgp_multihop_ip_ranges.#", "2"),
+			resource.TestCheckResourceAttr(res, "bgp_peering_types.#", "1"),
+			resource.TestCheckTypeSetElemAttr(res, "bgp_peering_types.*", "ipv6"),
+			resource.TestCheckResourceAttr(res, "bgp_override_summarization", "false"),
+		),
+	}}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}
+
+func TestAccSecureAccessNetworkTunnelGroup_SequentialNAT(t *testing.T) {
+	const res = "secureaccess_network_tunnel_group.test"
+
+	// Minimal NAT configuration: only the source CIDR is required.
+	step_01 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
+		`	name = "my ntg seq nat"` + "\n" +
+		`	device_type = "ASA"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
+		`	tunnel_id_format_email = "t3stingTunn3lNow"` + "\n" +
+		`	preshared_key = "ThisIsMyPreSharedKey222"` + "\n" +
+		`	routing_type = "nat"` + "\n" +
+		`	nat_source_csa_to_site_cidr = "82.10.0.0/24"` + "\n" +
+		`}` + "\n"
+
+	// Add the backup region and one destination mapping.
+	step_02 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
+		`	name = "my ntg seq nat"` + "\n" +
+		`	device_type = "ASA"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
+		`	backup_region = data.secureaccess_regions.test.items["Europe (Germany)"].region` + "\n" +
+		`	tunnel_id_format_email = "t3stingTunn3lNow"` + "\n" +
+		`	preshared_key = "ThisIsMyPreSharedKey222"` + "\n" +
+		`	routing_type = "nat"` + "\n" +
+		`	nat_source_csa_to_site_cidr = "82.10.0.0/24"` + "\n" +
+		`	nat_destination_mappings = [{` + "\n" +
+		`		name = "my_nat_rule_1"` + "\n" +
+		`		direction = "cloud-to-branch"` + "\n" +
+		`		original_cidr = "192.168.1.0/24"` + "\n" +
+		`		translated_cidr = "10.0.0.0/24"` + "\n" +
+		`	}]` + "\n" +
+		`}` + "\n"
+
+	// Add two more mappings, change the first one and the source CIDR.
+	step_03 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
+		`	name = "my ntg seq nat"` + "\n" +
+		`	device_type = "ASA"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
+		`	backup_region = data.secureaccess_regions.test.items["Europe (Germany)"].region` + "\n" +
+		`	tunnel_id_format_email = "t3stingTunn3lNow"` + "\n" +
+		`	preshared_key = "ThisIsMyPreSharedKey222"` + "\n" +
+		`	routing_type = "nat"` + "\n" +
+		`	nat_source_csa_to_site_cidr = "82.20.0.0/24"` + "\n" +
+		`	nat_destination_mappings = [{` + "\n" +
+		`		name = "my_nat_rule_1"` + "\n" +
+		`		direction = "cloud-to-branch"` + "\n" +
+		`		original_cidr = "192.168.1.0/24"` + "\n" +
+		`		translated_cidr = "10.0.1.0/24"` + "\n" +
+		`	}, {` + "\n" +
+		`		name = "my_nat_rule_2"` + "\n" +
+		`		direction = "branch-to-cloud"` + "\n" +
+		`		original_cidr = "192.168.99.0/24"` + "\n" +
+		`		translated_cidr = "99.0.0.0/24"` + "\n" +
+		`	}, {` + "\n" +
+		`		name = "my_nat_rule_3"` + "\n" +
+		`		direction = "branch-to-cloud"` + "\n" +
+		`		original_cidr = "192.168.199.0/24"` + "\n" +
+		`		translated_cidr = "199.0.0.0/24"` + "\n" +
+		`	}]` + "\n" +
+		`}` + "\n"
+
+	// Modify: rename, drop the middle mapping, rename and redirect the last one.
+	step_04 := `resource "secureaccess_network_tunnel_group" "test" {` + "\n" +
+		`	name = "my ntg seq nat rename"` + "\n" +
+		`	device_type = "ASA"` + "\n" +
+		`	region = data.secureaccess_regions.test.items["Europe (France)"].region` + "\n" +
+		`	backup_region = data.secureaccess_regions.test.items["Europe (Germany)"].region` + "\n" +
+		`	tunnel_id_format_email = "t3stingTunn3lNow"` + "\n" +
+		`	preshared_key = "ThisIsMyPreSharedKey222"` + "\n" +
+		`	routing_type = "nat"` + "\n" +
+		`	nat_source_csa_to_site_cidr = "82.20.0.0/24"` + "\n" +
+		`	nat_destination_mappings = [{` + "\n" +
+		`		name = "my_nat_rule_1"` + "\n" +
+		`		direction = "cloud-to-branch"` + "\n" +
+		`		original_cidr = "192.168.1.0/24"` + "\n" +
+		`		translated_cidr = "10.0.1.0/24"` + "\n" +
+		`	}, {` + "\n" +
+		`		name = "my_nat_rule_3_new"` + "\n" +
+		`		direction = "cloud-to-branch"` + "\n" +
+		`		original_cidr = "192.168.199.0/24"` + "\n" +
+		`		translated_cidr = "199.0.0.0/24"` + "\n" +
+		`	}]` + "\n" +
+		`}` + "\n"
+
+	steps := []resource.TestStep{{
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_01,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "routing_type", "nat"),
+			resource.TestCheckResourceAttr(res, "nat_source_csa_to_site_cidr", "82.10.0.0/24"),
+			resource.TestCheckResourceAttrSet(res, "hubs.0.id"),
+		),
+	}, {
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_02,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.#", "1"),
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.0.name", "my_nat_rule_1"),
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.0.translated_cidr", "10.0.0.0/24"),
+		),
+	}, {
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_03,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "nat_source_csa_to_site_cidr", "82.20.0.0/24"),
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.#", "3"),
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.0.translated_cidr", "10.0.1.0/24"),
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.2.name", "my_nat_rule_3"),
+		),
+	}, {
+		Config: testAccSecureAccessNetworkTunnelGroupPrerequisitesConfig + step_04,
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(res, "name", "my ntg seq nat rename"),
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.#", "2"),
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.1.name", "my_nat_rule_3_new"),
+			resource.TestCheckResourceAttr(res, "nat_destination_mappings.1.direction", "cloud-to-branch"),
+		),
+	}}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps:                    steps,
+	})
+}

@@ -22,6 +22,9 @@ attributes:
     type: String
     description: Description of the Service Object Group.
     example: This is my service object group.
+    string_patterns:
+      - '^[ -~]*$'    # printable ASCII only (no accented letters, em or en dashes, curly quotes, emoji, tab or newline)
+      - '^[^<>]*$'    # no < or >
   - model_name: groups
     tf_name: service_object_groups
     type: List

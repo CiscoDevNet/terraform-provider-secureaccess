@@ -97,9 +97,11 @@ attributes:
   # BGP routing configuration
   - model_name: asNumber
     data_path: ["routing", "data"]
-    type: String
+    type: Int64
     tf_name: bgp_as_number
     description: BGP Autonomous System (AS) number for the Network Tunnel Group.
+    min_int: 1
+    max_int: 65536
     exclude_example: true
     exclude_test: true
   - model_name: bgpHopCount
@@ -117,6 +119,8 @@ attributes:
     element_type: String
     tf_name: bgp_multihop_ip_ranges
     description: Public and private address ranges used internally by your organization for BGP multihop configuration.
+    min_list: 1
+    max_list: 20
     exclude_example: true
     exclude_test: true
   - model_name: bgpPeeringTypes

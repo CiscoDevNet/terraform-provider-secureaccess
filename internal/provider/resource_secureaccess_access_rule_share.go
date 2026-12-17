@@ -24,6 +24,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -35,7 +36,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
-	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 )
 
 // Section below is generated&owned by "gen/generator.go". //template:begin model

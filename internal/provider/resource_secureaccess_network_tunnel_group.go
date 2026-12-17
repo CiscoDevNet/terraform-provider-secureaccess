@@ -26,6 +26,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/helpers"
+	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
@@ -39,8 +41,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
-	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
-	"github.com/netascode/terraform-provider-secureaccess/internal/provider/planmodifiers"
 )
 
 // End of section. //template:end imports

@@ -1,4 +1,4 @@
-module github.com/netascode/terraform-provider-secureaccess
+module github.com/CiscoDevNet/terraform-provider-secureaccess
 
 go 1.26.6
 

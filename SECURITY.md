@@ -39,4 +39,4 @@ primary handler. The primary handler is responsible for coordinating the process
 
 ## Security advisories
 
-`Cisco Secure Access Terraform Provider` publishes security advisories [in the project repository](https://github.com/netascode/terraform-provider-secureaccess/security/advisories/), in a machine readable format (where appropriate). Advisories typically include information describing the vulnerability, affected and fixed versions, the assigned severity rating, and recommended mitigations (if any). 
+`Cisco Secure Access Terraform Provider` publishes security advisories [in the project repository](https://github.com/CiscoDevNet/terraform-provider-secureaccess/security/advisories/), in a machine readable format (where appropriate). Advisories typically include information describing the vulnerability, affected and fixed versions, the assigned severity rating, and recommended mitigations (if any). 

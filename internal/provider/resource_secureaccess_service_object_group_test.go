@@ -138,7 +138,12 @@ func TestAccSecureAccessServiceObjectGroup_InvalidDescription(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		// The invalid descriptions come first, they are refused at plan and create nothing. The last step must be a valid one:
+		// the destroy after the test runs with the config of the last step, and it fails on a config that does not validate.
 		Steps: []resource.TestStep{
+			{Config: config("description <invalid>"), ExpectError: regexp.MustCompile(`must match regular expression`)},
+			{Config: config("description — invalid"), ExpectError: regexp.MustCompile(`must match regular expression`)},
+			{Config: config("description – invalid"), ExpectError: regexp.MustCompile(`must match regular expression`)},
 			{
 				Config: config("description - valid"),
 				Check:  resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "description", "description - valid"),
@@ -147,9 +152,6 @@ func TestAccSecureAccessServiceObjectGroup_InvalidDescription(t *testing.T) {
 				Config: config("description (valid)"),
 				Check:  resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "description", "description (valid)"),
 			},
-			{Config: config("description <invalid>"), ExpectError: regexp.MustCompile(`must match regular expression`)},
-			{Config: config("description — invalid"), ExpectError: regexp.MustCompile(`must match regular expression`)},
-			{Config: config("description – invalid"), ExpectError: regexp.MustCompile(`must match regular expression`)},
 		},
 	})
 }

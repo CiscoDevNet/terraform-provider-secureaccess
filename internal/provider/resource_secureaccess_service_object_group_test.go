@@ -20,6 +20,7 @@ package provider
 // Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -118,3 +119,28 @@ func testAccSecureAccessServiceObjectGroupConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// Manual test: description must not contain parentheses or dash variants (em dash, en dash)
+func TestAccSecureAccessServiceObjectGroup_InvalidDescription(t *testing.T) {
+	config := func(description string) string {
+		config := `resource "secureaccess_service_object_group" "test" {` + "\n"
+		config += `	name = "my_service_object_group_invalid_description"` + "\n"
+		config += `	description = "` + description + `"` + "\n"
+		config += `	literals = [{` + "\n"
+		config += `		protocol = "TCP"` + "\n"
+		config += `		ports = ["443"]` + "\n"
+		config += `	}]` + "\n"
+		config += `}` + "\n"
+		return testAccSecureAccessServiceObjectGroupPrerequisitesConfig + config
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: config("description (invalid)"), ExpectError: regexp.MustCompile(`must match regular expression`)},
+			{Config: config("description — invalid"), ExpectError: regexp.MustCompile(`must match regular expression`)},
+			{Config: config("description – invalid"), ExpectError: regexp.MustCompile(`must match regular expression`)},
+		},
+	})
+}

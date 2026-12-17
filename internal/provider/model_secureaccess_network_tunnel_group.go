@@ -22,6 +22,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -48,7 +49,7 @@ type NetworkTunnelGroup struct {
 	PresharedKey              types.String                               `tfsdk:"preshared_key"`
 	RoutingType               types.String                               `tfsdk:"routing_type"`
 	StaticNetworkCidrs        types.Set                                  `tfsdk:"static_network_cidrs"`
-	BgpAsNumber               types.String                               `tfsdk:"bgp_as_number"`
+	BgpAsNumber               types.Int64                                `tfsdk:"bgp_as_number"`
 	BgpMultihopCount          types.Int64                                `tfsdk:"bgp_multihop_count"`
 	BgpMultihopIpRanges       types.Set                                  `tfsdk:"bgp_multihop_ip_ranges"`
 	BgpPeeringTypes           types.Set                                  `tfsdk:"bgp_peering_types"`
@@ -139,7 +140,7 @@ func (data NetworkTunnelGroup) toBody(ctx context.Context, state NetworkTunnelGr
 		body, _ = sjson.Set(body, "routing.data.networkCIDRs", values)
 	}
 	if !data.BgpAsNumber.IsNull() {
-		body, _ = sjson.Set(body, "routing.data.asNumber", data.BgpAsNumber.ValueString())
+		body, _ = sjson.Set(body, "routing.data.asNumber", data.BgpAsNumber.ValueInt64())
 	}
 	if !data.BgpMultihopCount.IsNull() {
 		body, _ = sjson.Set(body, "routing.data.bgpHopCount", data.BgpMultihopCount.ValueInt64())
@@ -259,9 +260,9 @@ func (data *NetworkTunnelGroup) fromBody(ctx context.Context, res gjson.Result) 
 		data.StaticNetworkCidrs = types.SetNull(types.StringType)
 	}
 	if value := res.Get("routing.data.asNumber"); value.Exists() {
-		data.BgpAsNumber = types.StringValue(value.String())
+		data.BgpAsNumber = types.Int64Value(value.Int())
 	} else {
-		data.BgpAsNumber = types.StringNull()
+		data.BgpAsNumber = types.Int64Null()
 	}
 	if value := res.Get("routing.data.bgpHopCount"); value.Exists() {
 		data.BgpMultihopCount = types.Int64Value(value.Int())
@@ -408,9 +409,9 @@ func (data *NetworkTunnelGroup) fromBodyPartial(ctx context.Context, res gjson.R
 		data.StaticNetworkCidrs = types.SetNull(types.StringType)
 	}
 	if value := res.Get("routing.data.asNumber"); value.Exists() && !data.BgpAsNumber.IsNull() {
-		data.BgpAsNumber = types.StringValue(value.String())
+		data.BgpAsNumber = types.Int64Value(value.Int())
 	} else {
-		data.BgpAsNumber = types.StringNull()
+		data.BgpAsNumber = types.Int64Null()
 	}
 	if value := res.Get("routing.data.bgpHopCount"); value.Exists() && !data.BgpMultihopCount.IsNull() {
 		data.BgpMultihopCount = types.Int64Value(value.Int())
@@ -526,6 +527,11 @@ func (data NetworkTunnelGroup) adjustBody(ctx context.Context, req string) strin
 		sourceRule, _ = sjson.Set(sourceRule, "sourceTranslation.real", "0.0.0.0/0")
 		sourceRule, _ = sjson.Set(sourceRule, "sourceTranslation.mapped", data.NatSourceCsaToSiteCidr.ValueString())
 		req, _ = sjson.SetRaw(req, "routing.data.routingRules.-1", sourceRule)
+	}
+
+	// The API takes the AS number as a string and refuses a JSON number.
+	if !data.BgpAsNumber.IsNull() && !data.BgpAsNumber.IsUnknown() {
+		req, _ = sjson.Set(req, "routing.data.asNumber", strconv.FormatInt(data.BgpAsNumber.ValueInt64(), 10))
 	}
 
 	return req

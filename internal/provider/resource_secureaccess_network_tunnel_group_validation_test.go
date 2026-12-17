@@ -22,12 +22,16 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/tidwall/gjson"
 )
 
 // Unit tests for the schema validators of the Network Tunnel Group that were added for CLSESEN-4505 and CLSESEN-4506.
@@ -44,81 +48,44 @@ func networkTunnelGroupTestSchema(t *testing.T) schema.Schema {
 	return resp.Schema
 }
 
-// ---- bgp_as_number (CLSESEN-4505): 1 to 65536, no leading zero, digits only ------------------------------------------------------
-
 func TestNetworkTunnelGroupBgpAsNumberValidator(t *testing.T) {
-	attribute, ok := networkTunnelGroupTestSchema(t).Attributes["bgp_as_number"].(schema.StringAttribute)
+	attribute, ok := networkTunnelGroupTestSchema(t).Attributes["bgp_as_number"].(schema.Int64Attribute)
 	if !ok {
-		t.Fatal("bgp_as_number is not a string attribute")
+		t.Fatal("bgp_as_number is not an int64 attribute")
 	}
 	if len(attribute.Validators) == 0 {
 		t.Fatal("bgp_as_number has no validator")
 	}
-
-	validate := func(value types.String) bool {
-		resp := validator.StringResponse{}
+	check := func(value types.Int64) bool {
+		resp := validator.Int64Response{}
 		for _, v := range attribute.Validators {
-			v.ValidateString(context.Background(), validator.StringRequest{Path: path.Root("bgp_as_number"), ConfigValue: value}, &resp)
+			v.ValidateInt64(context.Background(), validator.Int64Request{Path: path.Root("bgp_as_number"), ConfigValue: value}, &resp)
 		}
 		return !resp.Diagnostics.HasError()
 	}
-
-	valid := []string{
-		"1", "9", "10", "99", "100", "999", "1000", "9999", // one to four digits
-		"10000", "19999", "50000", "59999", // five digits starting with 1 to 5
-		"60000", "64999", // 6xxxx up to 64999
-		"65000", "65499", "65500", "65529", // 65xxx below 65530
-		"65530", "65535", "65536", // the upper end
-	}
-	for _, value := range valid {
-		t.Run("valid "+value, func(t *testing.T) {
-			if !validate(types.StringValue(value)) {
-				t.Errorf("%q must be accepted", value)
-			}
-		})
-	}
-
-	invalid := map[string]string{
-		"":           "empty",
-		"0":          "zero is not an AS number",
-		"00":         "zeros only",
-		"01":         "leading zero",
-		"0100":       "leading zero",
-		"65537":      "just above the upper end",
-		"65540":      "above the upper end",
-		"65600":      "above the upper end",
-		"66000":      "above the upper end",
-		"70000":      "above the upper end",
-		"99999":      "five digits above the upper end",
-		"100000":     "six digits",
-		"4200000000": "4 byte AS numbers are not supported",
-		"-1":         "negative",
-		"+1":         "sign",
-		"1.5":        "decimal",
-		"64512.1":    "asdot notation",
-		"12a":        "letters",
-		"AS65000":    "prefix",
-		" 65000":     "leading space",
-		"65000 ":     "trailing space",
-		"65000\n":    "trailing newline",
-		"6 5000":     "inner space",
-	}
-	for value, why := range invalid {
-		t.Run(fmt.Sprintf("invalid %q (%s)", value, why), func(t *testing.T) {
-			if validate(types.StringValue(value)) {
-				t.Errorf("%q must be refused: %s", value, why)
-			}
-		})
-	}
-
-	t.Run("null and unknown are not validated", func(t *testing.T) {
-		if !validate(types.StringNull()) {
-			t.Error("a value that is not set must pass")
+	for _, n := range []int64{1, 64512, 65000, 65535, 65536} {
+		if !check(types.Int64Value(n)) {
+			t.Errorf("%d must be accepted", n)
 		}
-		if !validate(types.StringUnknown()) {
-			t.Error("a value that is not known yet must pass")
+	}
+	for _, n := range []int64{0, -1, 65537, 131072, 4294967295} {
+		if check(types.Int64Value(n)) {
+			t.Errorf("%d must be refused", n)
 		}
-	})
+	}
+	if !check(types.Int64Null()) || !check(types.Int64Unknown()) {
+		t.Error("null and unknown must not be validated")
+	}
+}
+
+func TestNetworkTunnelGroupAsNumberIsSentAsString(t *testing.T) {
+	ctx := context.Background()
+	data := NetworkTunnelGroup{BgpAsNumber: types.Int64Value(65000)}
+	body := data.adjustBody(ctx, data.toBody(ctx, NetworkTunnelGroup{}))
+	got := gjson.Get(body, "routing.data.asNumber")
+	if got.Type != gjson.String || got.String() != "65000" {
+		t.Fatalf("asNumber must be the string \"65000\", got %s %q", got.Type, got.Raw)
+	}
 }
 
 // ---- bgp_multihop_ip_ranges (CLSESEN-4506): at least 1 and at most 20 entries ----------------------------------------------------
@@ -179,4 +146,93 @@ func TestNetworkTunnelGroupBgpMultihopIpRangesValidator(t *testing.T) {
 			t.Errorf("a value that is not known yet must pass: %s", diagnostics)
 		}
 	})
+}
+
+func networkTunnelGroupValidateConfigModel() NetworkTunnelGroup {
+	return NetworkTunnelGroup{
+		Id:                        types.StringNull(),
+		Name:                      types.StringValue("ntg-validate"),
+		DeviceType:                types.StringValue("ASA"),
+		Region:                    types.StringValue("us-east-1"),
+		BackupRegion:              types.StringNull(),
+		TunnelIdFormatEmail:       types.StringNull(),
+		TunnelIdFormatIpAddresses: types.ListNull(types.StringType),
+		PresharedKey:              types.StringValue("Abcdefgh12345678"),
+		RoutingType:               types.StringValue("static"),
+		StaticNetworkCidrs:        types.SetNull(types.StringType),
+		BgpAsNumber:               types.Int64Null(),
+		BgpMultihopCount:          types.Int64Null(),
+		BgpMultihopIpRanges:       types.SetNull(types.StringType),
+		BgpPeeringTypes:           types.SetNull(types.StringType),
+		BgpOverrideSummarization:  types.BoolNull(),
+		Ipv6Routing:               types.BoolNull(),
+		NatSourceCsaToSiteCidr:    types.StringNull(),
+		NatDestinationMappings:    nil,
+		Hubs:                      types.ListNull(types.ObjectType{AttrTypes: NetworkTunnelGroupHubsAttrTypes}),
+	}
+}
+
+func networkTunnelGroupValidateConfigDiagnostics(t *testing.T, model NetworkTunnelGroup) diag.Diagnostics {
+	t.Helper()
+	ctx := context.Background()
+	s := networkTunnelGroupTestSchema(t)
+	state := tfsdk.State{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(ctx), nil)}
+	if diags := state.Set(ctx, &model); diags.HasError() {
+		t.Fatalf("state.Set: %v", diags)
+	}
+	resp := resource.ValidateConfigResponse{}
+	(&NetworkTunnelGroupResource{}).ValidateConfig(ctx, resource.ValidateConfigRequest{Config: tfsdk.Config{Schema: s, Raw: state.Raw}}, &resp)
+	return resp.Diagnostics
+}
+
+func TestNetworkTunnelGroupValidateConfigTunnelIdFormatsMutuallyExclusive(t *testing.T) {
+	model := networkTunnelGroupValidateConfigModel()
+	model.TunnelIdFormatEmail = types.StringValue("branch-a")
+	model.TunnelIdFormatIpAddresses = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("10.0.0.1"), types.StringValue("10.0.0.2")})
+
+	diags := networkTunnelGroupValidateConfigDiagnostics(t, model)
+	if !diags.HasError() || len(diags) != 1 {
+		t.Fatalf("expected one validation error, got %v", diags)
+	}
+	if diags[0].Summary() != "Invalid Attribute Combination" {
+		t.Errorf("unexpected summary: %q", diags[0].Summary())
+	}
+	withPath, ok := diags[0].(diag.DiagnosticWithPath)
+	if !ok || !withPath.Path().Equal(path.Root("tunnel_id_format_ip_addresses")) {
+		t.Errorf("error must be attached to tunnel_id_format_ip_addresses: %#v", diags[0])
+	}
+}
+
+func TestNetworkTunnelGroupValidateConfigAwsS2SVpnRejectsBackupRegionAndEmailTunnelId(t *testing.T) {
+	model := networkTunnelGroupValidateConfigModel()
+	model.DeviceType = types.StringValue("AWS S2S VPN")
+	model.BackupRegion = types.StringValue("us-west-2")
+	model.TunnelIdFormatEmail = types.StringValue("branch-a")
+
+	diags := networkTunnelGroupValidateConfigDiagnostics(t, model)
+	if !diags.HasError() || len(diags) != 2 {
+		t.Fatalf("expected two validation errors, got %v", diags)
+	}
+
+	wantPaths := []path.Path{path.Root("backup_region"), path.Root("tunnel_id_format_email")}
+	for i, d := range diags {
+		if d.Summary() != "Invalid Attribute Combination" {
+			t.Errorf("diagnostic %d summary = %q", i, d.Summary())
+		}
+		withPath, ok := d.(diag.DiagnosticWithPath)
+		if !ok || !withPath.Path().Equal(wantPaths[i]) {
+			t.Errorf("diagnostic %d unexpected path: %#v", i, d)
+		}
+	}
+}
+
+func TestNetworkTunnelGroupValidateConfigAwsS2SVpnWithIpTunnelIdPasses(t *testing.T) {
+	model := networkTunnelGroupValidateConfigModel()
+	model.DeviceType = types.StringValue("AWS S2S VPN")
+	model.TunnelIdFormatIpAddresses = types.ListValueMust(types.StringType, []attr.Value{types.StringValue("10.0.0.1"), types.StringValue("10.0.0.2")})
+
+	diags := networkTunnelGroupValidateConfigDiagnostics(t, model)
+	if len(diags) != 0 {
+		t.Errorf("unexpected diagnostics: %v", diags)
+	}
 }

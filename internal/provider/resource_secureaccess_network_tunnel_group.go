@@ -145,11 +145,11 @@ func (r *NetworkTunnelGroupResource) Schema(ctx context.Context, req resource.Sc
 				ElementType:         types.StringType,
 				Optional:            true,
 			},
-			"bgp_as_number": schema.StringAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").String,
+			"bgp_as_number": schema.Int64Attribute{
+				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").AddIntegerRangeDescription(1, 65536).String,
 				Optional:            true,
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(regexp.MustCompile(`^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-6])$`), ""),
+				Validators: []validator.Int64{
+					int64validator.Between(1, 65536),
 				},
 			},
 			"bgp_multihop_count": schema.Int64Attribute{
@@ -276,6 +276,27 @@ func (r *NetworkTunnelGroupResource) ValidateConfig(ctx context.Context, req res
 		resp.Diagnostics.AddAttributeError(path.Root("nat_source_csa_to_site_cidr"), "Missing Attribute", "`nat_source_csa_to_site_cidr` is required when `routing_type` is `nat`.")
 	}
 
+	// The API refuses backup_region and an email tunnel ID for device_type "AWS S2S VPN" (400, on apply). They apply to every routing type.
+	if config.DeviceType.ValueString() == "AWS S2S VPN" {
+		if !config.BackupRegion.IsNull() && !config.BackupRegion.IsUnknown() {
+			resp.Diagnostics.AddAttributeError(path.Root("backup_region"), "Invalid Attribute Combination",
+				"`backup_region` is not supported when `device_type` is `AWS S2S VPN`.",
+			)
+		}
+		if !config.TunnelIdFormatEmail.IsNull() && !config.TunnelIdFormatEmail.IsUnknown() {
+			resp.Diagnostics.AddAttributeError(path.Root("tunnel_id_format_email"), "Invalid Attribute Combination",
+				"`tunnel_id_format_email` is not supported when `device_type` is `AWS S2S VPN`; use `tunnel_id_format_ip_addresses`.",
+			)
+		}
+	}
+
+	// Both attributes are sent as the same API field (authIdPrefix), so only one of them can be set.
+	if !config.TunnelIdFormatEmail.IsNull() && !config.TunnelIdFormatIpAddresses.IsNull() {
+		resp.Diagnostics.AddAttributeError(path.Root("tunnel_id_format_ip_addresses"), "Invalid Attribute Combination",
+			"`tunnel_id_format_email` and `tunnel_id_format_ip_addresses` cannot be set together.",
+		)
+	}
+
 	if config.RoutingType.ValueString() == "bgp" {
 		// Validate BGP attributes
 		// The AS number is required. Its range is checked by the regex in the schema.
@@ -312,7 +333,6 @@ func (r *NetworkTunnelGroupResource) ValidateConfig(ctx context.Context, req res
 				resp.Diagnostics.AddAttributeError(path.Root("bgp_multihop_ip_ranges"), "Missing Attribute", "`bgp_multihop_ip_ranges` is required when `bgp_multihop_count` is set.")
 			}
 		}
-
 	}
 }
 

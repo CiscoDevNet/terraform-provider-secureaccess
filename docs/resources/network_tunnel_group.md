@@ -42,7 +42,8 @@ resource "secureaccess_network_tunnel_group" "example" {
 ### Optional
 
 - `backup_region` (String) Name of the backup region.
-- `bgp_as_number` (String) BGP Autonomous System (AS) number for the Network Tunnel Group.
+- `bgp_as_number` (Number) BGP Autonomous System (AS) number for the Network Tunnel Group.
+  - Range: `1`-`65536`
 - `bgp_multihop_count` (Number) BGP hop count for the Network Tunnel Group.
   - Range: `1`-`64`
 - `bgp_multihop_ip_ranges` (Set of String) Public and private address ranges used internally by your organization for BGP multihop configuration.

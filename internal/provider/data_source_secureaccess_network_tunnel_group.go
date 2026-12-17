@@ -107,7 +107,7 @@ func (d *NetworkTunnelGroupDataSource) Schema(ctx context.Context, req datasourc
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
-			"bgp_as_number": schema.StringAttribute{
+			"bgp_as_number": schema.Int64Attribute{
 				MarkdownDescription: helpers.NewAttributeDescription("BGP Autonomous System (AS) number for the Network Tunnel Group.").String,
 				Computed:            true,
 			},

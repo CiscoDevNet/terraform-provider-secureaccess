@@ -22,7 +22,7 @@ attributes:
     type: String
     description: Description of the Service Object Group.
     example: This is my service object group.
-    string_pattern: ['^[^()—–]*$']   # Must not contain parentheses ( ) or dash variants — –.”
+    string_patterns: ['^[^()—–]*$']   # Must not contain parentheses ( ) or dash variants — –.”
   - model_name: groups
     tf_name: service_object_groups
     type: List

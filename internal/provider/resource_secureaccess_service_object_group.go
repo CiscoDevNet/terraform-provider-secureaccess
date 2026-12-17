@@ -82,6 +82,9 @@ func (r *ServiceObjectGroupResource) Schema(ctx context.Context, req resource.Sc
 			"description": schema.StringAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Description of the Service Object Group.").String,
 				Optional:            true,
+				Validators: []validator.String{
+					stringvalidator.RegexMatches(regexp.MustCompile(`^[^()—–]*$`), ""),
+				},
 			},
 			"service_object_groups": schema.ListNestedAttribute{
 				MarkdownDescription: helpers.NewAttributeDescription("Service Object Groups to be included in this Service Object Group.").String,

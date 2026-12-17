@@ -1,38 +1,42 @@
 # Security Policies and Procedures
 
-This document outlines security procedures and general policies for this project.
+This document outlines security procedures and general policies for the
+`Cisco Secure Access Terraform Provider` project.
 
-- [Reporting a Bug](#reporting-a-bug)
-- [Disclosure Policy](#disclosure-policy)
-- [Comments on this Policy](#comments-on-this-policy)
+- [Disclosing a security issue](#disclosing-a-security-issue)
+- [Vulnerability management](#vulnerability-management)
+- [Security advisories](#security-advisories)
 
-## Reporting a Bug
+## Disclosing a security issue
 
-The team and community take all security bugs in this project seriously. Thank
-you for improving the security of this project. We appreciate your efforts and
-responsible disclosure and will make every effort to acknowledge your
-contributions.
+The `Cisco Secure Access Terraform Provider` maintainers take all security issues in the project
+seriously. Thank you for improving the security of `Cisco Secure Access Terraform Provider`. We
+appreciate your dedication to responsible disclosure and will make every effort
+to acknowledge your contributions.
 
-Report security bugs by emailing `oss-security@cisco.com`.
+Here are some helpful details to include in your report:
 
-The lead maintainer will acknowledge your email within 48 hours, and will send a
-more detailed response within 48 hours indicating the next steps in handling
-your report. After the initial reply to your report, the security team will
-endeavor to keep you informed of the progress towards a fix and full
-announcement, and may ask for additional information or guidance.
+- a detailed description of the issue
+- the steps and configuration required to reproduce the issue
+- versions of the project that may be affected by the issue
+- whether the issue has already been reported elsewhere, or a CVE has been requested
+- if you have already developed a fix, a copy of the fix that you wish to contribute to the project
+- if known, any mitigations for the issue
 
-## Disclosure Policy
+To file your report, please reach out via the [Cisco Open security contact email](mailto:oss-security@cisco.com). To protect the security of `Cisco Secure Access Terraform Provider` and its users, we ask reporters to keep details of the issue confidential until a fix is available or an agreed upon disclosure date has passed.
 
-When the security team receives a security bug report, they will assign it to a
-primary handler. This person will coordinate the fix and release process,
-involving the following steps:
+After the initial reply to your report, the maintainers may ask for additional information or guidance, and where appropriate provide you with updates on progress.
 
-- Confirm the problem and determine the affected versions.
-- Audit code to find any potential similar problems.
-- Prepare fixes for all releases still under maintenance. These fixes will be
-  released as quickly as possible.
+## Vulnerability management
 
-## Comments on this Policy
+When the maintainers receive a disclosure report, they will assign it to a
+primary handler. The primary handler is responsible for coordinating the process to address the disclosure report, which may include validating the report, and if we have validated the existence of an exploitable vulnerability. Some steps when receiving a report may include:
 
-If you have suggestions on how this process could be improved please submit a
-pull request.
+- validating and assessing its severity
+- determining affected versions of the project
+- developing fixes and/or recommended mitigations for affected releases
+- preparing a security advisory
+
+## Security advisories
+
+`Cisco Secure Access Terraform Provider` publishes security advisories [in the project repository](https://github.com/netascode/terraform-provider-secureaccess/security/advisories/), in a machine readable format (where appropriate). Advisories typically include information describing the vulnerability, affected and fixed versions, the assigned severity rating, and recommended mitigations (if any). 

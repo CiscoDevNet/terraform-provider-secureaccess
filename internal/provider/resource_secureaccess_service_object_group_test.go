@@ -120,7 +120,7 @@ func testAccSecureAccessServiceObjectGroupConfig_all() string {
 
 // End of section. //template:end testAccConfigAll
 
-// Manual test: description must not contain parentheses or dash variants (em dash, en dash)
+// Manual test: description allows parentheses and ASCII hyphen '-', and rejects angle brackets and dash variants (em dash, en dash).
 func TestAccSecureAccessServiceObjectGroup_InvalidDescription(t *testing.T) {
 	config := func(description string) string {
 		config := `resource "secureaccess_service_object_group" "test" {` + "\n"
@@ -138,7 +138,15 @@ func TestAccSecureAccessServiceObjectGroup_InvalidDescription(t *testing.T) {
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
-			{Config: config("description (invalid)"), ExpectError: regexp.MustCompile(`must match regular expression`)},
+			{
+				Config: config("description - valid"),
+				Check:  resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "description", "description - valid"),
+			},
+			{
+				Config: config("description (valid)"),
+				Check:  resource.TestCheckResourceAttr("secureaccess_service_object_group.test", "description", "description (valid)"),
+			},
+			{Config: config("description <invalid>"), ExpectError: regexp.MustCompile(`must match regular expression`)},
 			{Config: config("description — invalid"), ExpectError: regexp.MustCompile(`must match regular expression`)},
 			{Config: config("description – invalid"), ExpectError: regexp.MustCompile(`must match regular expression`)},
 		},

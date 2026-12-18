@@ -321,8 +321,20 @@ omit the attribute otherwise.
   or `destination_application_category_all`.
 - `destination_content_category_list_ids` cannot be combined with `destination_content_category_ids`.
 - `destination_geolocations` cannot be combined with any other destination attribute, nor with `source_geolocations`.
-- `warn` and `isolate` actions are only available for `PUBLIC_INTERNET` rules. `warn` also requires content categories
-  or applications as destinations, this is checked by the API at `apply`, not at `terraform plan`.
+- `warn` and `isolate` actions are only available for `PUBLIC_INTERNET` rules. They require content categories or
+  applications among the destinations (`isolate` also accepts `destination_list_ids` or no destinations), and
+  `source_identity_ids` or `source_identity_type_ids` among the sources if sources are configured. They do not support
+  `source_geolocations`.
+- `source_zta_enrolled_device_types` as the only source requires `destination_private_resource_ids`,
+  `destination_private_resource_group_ids` or `destination_private_resource_types` among the destinations, or no
+  destinations.
+- `destination_security_group_tag_ids` and `destination_security_group_tag_all` cannot be combined with
+  `source_geolocations`. As the only destinations, they cannot be combined with only `source_network_object_ids` or
+  `source_network_object_group_ids`.
+
+These combinations are only rejected when no supported attribute is configured: a rule may combine an unsupported
+source or destination with a supported one (e.g. `action = "warn"` with `destination_content_category_ids` and
+`destination_network_object_ids`).
 
 ## Finding the IDs
 

@@ -4,7 +4,8 @@
 #                     with applications or application categories (accepted by the API), `destination_content_category_list_ids`
 #                     with content categories, and the security settings not supported by `traffic_type`
 #                     (`internet_security_profile_id`, `tenant_control_profile_id`, `private_security_profile_id`,
-#                     `zta_user_reauthentication`, `zta_user_reauthentication_interval`)
+#                     `zta_user_reauthentication`, `zta_user_reauthentication_interval`), and the source and destination
+#                     types not supported by `action` or by each other
 # -> Create(), Update() - POST/PUT are retried 3 times (10s, 20s, 30s) if the API rejects referenced IDs (retryAccessRuleInvalidIds)
 # -> Update() - `rulePriority` is read from the API if `priority` is not configured
 # Manual model
@@ -46,6 +47,18 @@
 # APIBEHAVIOUR: all Application Categories are matched by the category ID 90 in `umbrella.destination.application_category_ids`
 # APIBEHAVIOUR: ZTA enrolled devices use the condition `source.device_identity_types`, without the `umbrella.` prefix
 # APIBEHAVIOUR: the list endpoint returns `ruleConditions: null`, only GET by ID returns the conditions
+# APIBEHAVIOUR: a rule is accepted if at least one of its source types supports at least one of its destination types
+#               (a side without conditions matches all), otherwise the API returns a generic 400 `... not supported by any
+#               of the enforcing engines` (probed 2026-12-18):
+#   - `warn` and `isolate` support identities and identity types as sources (not source network objects, groups and
+#     `composite_inline_ip`), content categories and applications as destinations (not network objects, groups,
+#     service objects, groups and `composite_inline_ip`); `isolate` also supports Destination Lists and all destinations
+#   - `warn` and `isolate` reject source geolocations, even with identities (specific error message)
+#   - `source.device_identity_types` only supports Private Resources, Private Resource Groups, Private Resource types
+#     and all destinations
+#   - Security Group Tag destinations are not supported with source network objects and groups, and are rejected with
+#     source geolocations (specific error message). Only `any_security_group_tag` could be probed (no SGTs in the
+#     test tenants), `security_group_tag_ids` is assumed to behave the same
 # APIBEHAVIOUR: Concurrent changes are not allowed
 ---
 name: Access Rule

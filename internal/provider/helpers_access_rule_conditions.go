@@ -571,6 +571,51 @@ func validateAccessRuleConditions(ctx context.Context, config tfsdk.Config, diag
 	if trafficTypeKnown && actionKnown && trafficType == accessRulePrivateNetwork && (action == "warn" || action == "isolate") {
 		diags.AddAttributeError(path.Root("action"), "Invalid Attribute Combination", fmt.Sprintf("action %q is only supported with traffic_type %q.", action, accessRulePublicInternet))
 	}
+	// Source and destination types not supported by the action or by each other. The API accepts a rule if at least one
+	// of its source types supports at least one of its destination types (a side without conditions matches all), so
+	// these checks only fail if no supported source or destination is configured.
+	sources, destinations := configured[accessRuleSource], configured[accessRuleDestination]
+	onlyOf := func(conditions []accessRuleCondition, names ...string) bool {
+		return !slices.ContainsFunc(conditions, func(c accessRuleCondition) bool { return !slices.Contains(names, c.tfName) })
+	}
+	// Actions `warn` and `isolate` (internet rules) support identities as sources and categories or applications as
+	// destinations, `isolate` also Destination Lists and all destinations
+	if actionKnown && (action == "warn" || action == "isolate") && (!trafficTypeKnown || trafficType == accessRulePublicInternet) {
+		if groups[accessRuleSource][groupGeolocation] {
+			diags.AddAttributeError(path.Root("source_geolocations"), "Invalid Attribute Combination", fmt.Sprintf("source_geolocations is not supported with action %q.", action))
+		}
+		// Source geolocations are reported above
+		if !onlyOf(sources, "source_geolocations") && !groups[accessRuleSource][groupIdentity] && !groups[accessRuleSource][groupIdentityType] {
+			diags.AddAttributeError(path.Root("action"), "Invalid Attribute Combination", fmt.Sprintf("action %q requires source_identity_ids or source_identity_type_ids if other sources are configured.", action))
+		}
+		supported := []string{"destination_content_category_ids", "destination_content_category_list_ids", "destination_application_ids", "destination_application_category_ids", "destination_application_category_all", "destination_application_list_ids"}
+		suffix := ""
+		if action == "isolate" {
+			supported = append(supported, "destination_list_ids")
+			suffix = ", or no destinations"
+		}
+		// Destination geolocations are reported with the action check above
+		if !accessRuleConfigured(destinations, "destination_geolocations") && !accessRuleConfigured(destinations, supported...) && (len(destinations) > 0 || action == "warn") {
+			diags.AddAttributeError(path.Root("action"), "Invalid Attribute Combination", fmt.Sprintf("action %q requires at least one of %s%s.", action, strings.Join(supported, ", "), suffix))
+		}
+	}
+	// ZTA enrolled devices only support Private Resources and all destinations
+	privateResources := []string{"destination_private_resource_ids", "destination_private_resource_group_ids", "destination_private_resource_types"}
+	if len(sources) > 0 && onlyOf(sources, "source_zta_enrolled_device_types") && len(destinations) > 0 && !accessRuleConfigured(destinations, privateResources...) {
+		diags.AddAttributeError(path.Root("source_zta_enrolled_device_types"), "Invalid Attribute Combination", fmt.Sprintf("source_zta_enrolled_device_types as the only source requires at least one of %s, or no destinations.", strings.Join(privateResources, ", ")))
+	}
+	// Security Group Tags are not supported with source geolocations, network objects and network object groups
+	securityGroupTags := []string{"destination_security_group_tag_ids", "destination_security_group_tag_all"}
+	for _, c := range destinations {
+		if !slices.Contains(securityGroupTags, c.tfName) {
+			continue
+		}
+		if groups[accessRuleSource][groupGeolocation] {
+			diags.AddAttributeError(path.Root(c.tfName), "Invalid Attribute Combination", fmt.Sprintf("%s cannot be combined with source_geolocations.", c.tfName))
+		} else if len(sources) > 0 && onlyOf(sources, "source_network_object_ids", "source_network_object_group_ids") && onlyOf(destinations, securityGroupTags...) {
+			diags.AddAttributeError(path.Root(c.tfName), "Invalid Attribute Combination", fmt.Sprintf("%s as the only destination cannot be combined with only source_network_object_ids or source_network_object_group_ids.", c.tfName))
+		}
+	}
 
 	// Security settings available for one rule type only (portal restriction)
 	for name, settingTrafficType := range map[string]string{
@@ -625,13 +670,9 @@ func validateAccessRuleConditions(ctx context.Context, config tfsdk.Config, diag
 	}
 }
 
-func accessRuleConfigured(conditions []accessRuleCondition, tfName string) bool {
-	for _, c := range conditions {
-		if c.tfName == tfName {
-			return true
-		}
-	}
-	return false
+// accessRuleConfigured returns true if one of `conditions` is named in `tfNames`
+func accessRuleConfigured(conditions []accessRuleCondition, tfNames ...string) bool {
+	return slices.ContainsFunc(conditions, func(c accessRuleCondition) bool { return slices.Contains(tfNames, c.tfName) })
 }
 
 // accessRuleInvalidIdsRetries is the number of retries of a rule POST/PUT rejected for referencing IDs unknown to the

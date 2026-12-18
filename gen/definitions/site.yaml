@@ -1,5 +1,6 @@
 # Manual resource
 # APIBEHAVIOUR: siteID is used in API to manage the object, while originID is used when referenced by other resources
+# APIBEHAVIOUR: a created object may not be usable right away (`eventually_consistent` waits until a GET by ID returns it)
 ---
 name: Site
 rest_endpoint: /deployments/v2/sites
@@ -9,7 +10,7 @@ doc_category: Deployments
 skip_minimum_test: true
 resource_id_model_name: siteId
 adjust_body: true
-delay_on_create: 6
+eventually_consistent: true
 attributes:
   - model_name: name
     type: String

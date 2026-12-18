@@ -3,6 +3,7 @@
 # ValidateConfig requires nat_source_csa_to_site_cidr when routing_type is nat
 # APIBEHAVIOUR: the list items have no `hubs[].datacenter.ip`/`ipv6` and no `routing.data.routingRules`, the data source reads
 #               the group by ID after the name lookup (`data_source_query_read_by_id`)
+# APIBEHAVIOUR: a created object may not be usable right away (`eventually_consistent` waits until a GET by ID returns it)
 ---
 name: Network Tunnel Group
 rest_endpoint: /deployments/v2/networktunnelgroups
@@ -15,7 +16,7 @@ doc_category: Connect
 skip_minimum_test: true
 adjust_body: true
 adjust_read: true
-delay_on_create: 6
+eventually_consistent: true
 attributes:
   - model_name: name
     type: String

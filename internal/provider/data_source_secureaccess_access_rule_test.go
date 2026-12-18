@@ -66,6 +66,11 @@ resource "secureaccess_service_object" test {
   protocol = "TCP"
   ports    = ["8080"]
 }
+
+resource "secureaccess_security_profile" private {
+  name = "my_access_rule_private_security_profile"
+  type = "private"
+}
 `
 
 // End of section. //template:end testPrerequisites
@@ -90,6 +95,7 @@ func testAccDataSourceSecureAccessAccessRuleConfig() string {
 	config += `	traffic_type = "PRIVATE_NETWORK"` + "\n"
 	config += `	zta_user_reauthentication = true` + "\n"
 	config += `	zta_user_reauthentication_interval = 485` + "\n"
+	config += `	private_security_profile_id = secureaccess_security_profile.private.id` + "\n"
 	config += `}` + "\n"
 
 	config += `

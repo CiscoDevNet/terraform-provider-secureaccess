@@ -179,8 +179,8 @@ destination_content_category_ids = [data.secureaccess_content_categories.example
 destination_service_object_ids   = [secureaccess_service_object.proxy_port.id]
 destination_operator             = "AND"
 
-# File sharing applications (application group) AND only to the partner networks (network group)
-destination_application_category_ids = [tonumber(data.secureaccess_application_categories.example.items["File Sharing"].id)]
+# Anonymizer applications (application group) AND only to the partner networks (network group)
+destination_application_category_ids = [tonumber(data.secureaccess_application_categories.example.items["Anonymizer"].id)]
 destination_network_object_ids       = [secureaccess_network_object.partners.id]
 destination_operator                 = "AND"
 ```

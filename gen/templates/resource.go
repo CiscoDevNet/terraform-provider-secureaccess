@@ -611,8 +611,12 @@ func (r *{{camelCase .Name}}Resource) Create(ctx context.Context, req resource.C
 	res, err := r.client.Put(ctx, plan.getPath(), body, reqMods...)
 	{{- else if .PutCreate}}
 	res, err := r.client.Put(ctx, plan.getPath()+"/"+url.PathEscape(plan.Id.ValueString()), body, reqMods...)
+	{{- else if .EventuallyConsistent}}
+	res, err := retryNameReserved(ctx, func() (secureaccess.Res, error) {
+		return r.client.Post(ctx, plan.getPath(), body, reqMods...)
+	})
 	{{- else}}
-	res, err := r.client.Post(ctx,plan.getPath(), body, reqMods...)
+	res, err := r.client.Post(ctx, plan.getPath(), body, reqMods...)
 	{{- end}}
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (POST/PUT), got error: %s, %s", err, res.String()))
@@ -625,12 +629,20 @@ func (r *{{camelCase .Name}}Resource) Create(ctx context.Context, req resource.C
 	{{- end}}
 	plan.fromBodyUnknowns(ctx, res.Result)
 
-	{{- if .DelayOnCreate}}
+	{{- if .EventuallyConsistent}}
 
-	time.Sleep({{.DelayOnCreate}} * time.Second)
-	{{- end}}
-
+	// Wait until the API returns the created object, as it may not be usable by other objects before
+	res, err = waitUntilReadable(ctx, func() (secureaccess.Res, error) {
+		return r.client.Get(ctx, plan.getPath()+"/"+url.QueryEscape(plan.Id.ValueString()), reqMods...)
+	})
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve created object (GET), got error: %s, %s", err, res.String()))
+		return
+	}
 	{{- if hasResourceId .Attributes}}
+	plan.fromBodyUnknowns(ctx, res.Result)
+	{{- end}}
+	{{- else if hasResourceId .Attributes}}
 	res, err = r.client.Get(ctx, plan.getPath() + "/" + url.QueryEscape(plan.Id.ValueString()), reqMods...)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object (GET), got error: %s, %s", err, res.String()))
@@ -805,10 +817,6 @@ func (r *{{camelCase .Name}}Resource) Delete(ctx context.Context, req resource.D
 	}
 	{{- end}}
 	{{- end}}
-
-	{{if .DelayOnDelete}}
-	time.Sleep({{.DelayOnDelete}} * time.Second)
-	{{end}}
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Delete finished successfully", state.Id.ValueString()))
 

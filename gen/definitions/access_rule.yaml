@@ -481,7 +481,7 @@ attributes:
     type: Int64
     description: ID of the Security Profile for private access. Only for `PRIVATE_NETWORK` rules.
     example: 15256616
-    exclude_test: true
+    test_value: secureaccess_security_profile.private.id
   - model_name: ruleSettings
     setting_name: sse.tenantControlProfileId
     tf_name: tenant_control_profile_id
@@ -509,4 +509,9 @@ test_prerequisites: |-
     name     = "my_access_rule_service_object"
     protocol = "TCP"
     ports    = ["8080"]
+  }
+
+  resource "secureaccess_security_profile" private {
+    name = "my_access_rule_private_security_profile"
+    type = "private"
   }

@@ -469,7 +469,126 @@ resource "secureaccess_access_rule" "test" {
   traffic_type                          = "PUBLIC_INTERNET"
   destination_content_category_list_ids = [1]
   destination_content_category_ids      = [2]`, `destination_content_category_ids cannot be combined with destination_content_category_list_ids`},
+		{`
+  action               = "warn"
+  traffic_type         = "PUBLIC_INTERNET"
+  destination_list_ids = [1]`, `action "warn" requires at least one of destination_content_category_ids`},
+		{`
+  action                         = "isolate"
+  traffic_type                   = "PUBLIC_INTERNET"
+  destination_network_object_ids = [1]`, `action "isolate" requires at least one of destination_content_category_ids`},
+		{`
+  action                           = "warn"
+  traffic_type                     = "PUBLIC_INTERNET"
+  source_geolocations              = ["DE"]
+  destination_content_category_ids = [72]`, `source_geolocations is not supported with action "warn"`},
+		{`
+  action                           = "isolate"
+  traffic_type                     = "PUBLIC_INTERNET"
+  source_network_object_ids        = [1]
+  destination_content_category_ids = [72]`, `action "isolate" requires source_identity_ids or source_identity_type_ids if other sources are configured`},
+		{`
+  action                           = "allow"
+  traffic_type                     = "PRIVATE_NETWORK"
+  source_zta_enrolled_device_types = ["macos"]
+  destination_network_object_ids   = [1]`, `source_zta_enrolled_device_types as the only source requires at least one of destination_private_resource_ids`},
+		{`
+  action                             = "allow"
+  traffic_type                       = "PRIVATE_NETWORK"
+  source_network_object_ids          = [1]
+  destination_security_group_tag_all = true`, `destination_security_group_tag_all as the only destination cannot be combined with only source_network_object_ids or source_network_object_group_ids`},
+		{`
+  action                             = "allow"
+  traffic_type                       = "PRIVATE_NETWORK"
+  source_geolocations                = ["DE"]
+  destination_security_group_tag_ids = [1]`, `destination_security_group_tag_ids cannot be combined with source_geolocations`},
+		{`
+  action                         = "warn"
+  traffic_type                   = "PUBLIC_INTERNET"
+  destination_network_object_ids = [1]
+  destination_service_object_ids = [2]`, `action "warn" requires at least one of destination_content_category_ids`},
+		{`
+  action               = "warn"
+  traffic_type         = "PUBLIC_INTERNET"
+  destination_literals = [{ ips = ["192.168.1.1"], ports = ["443"], protocol = "TCP" }]`, `action "warn" requires at least one of destination_content_category_ids`},
+		{`
+  action       = "warn"
+  traffic_type = "PUBLIC_INTERNET"`, `action "warn" requires at least one of destination_content_category_ids`},
+		{`
+  action                           = "isolate"
+  traffic_type                     = "PUBLIC_INTERNET"
+  source_identity_type_ids         = [7]
+  source_geolocations              = ["DE"]
+  source_operator                  = "AND"
+  destination_content_category_ids = [72]`, `source_geolocations is not supported with action "isolate"`},
+		{`
+  action                             = "block"
+  traffic_type                       = "PRIVATE_NETWORK"
+  source_zta_enrolled_device_types   = ["macos"]
+  destination_security_group_tag_all = true`, `source_zta_enrolled_device_types as the only source requires at least one of destination_private_resource_ids`},
+		{`
+  action                           = "allow"
+  traffic_type                     = "PRIVATE_NETWORK"
+  source_zta_enrolled_device_types = ["macos"]
+  destination_literals             = [{ ips = ["192.168.1.1"], ports = ["443"], protocol = "TCP" }]`, `source_zta_enrolled_device_types as the only source requires at least one of destination_private_resource_ids`},
+		{`
+  action                             = "allow"
+  traffic_type                       = "PRIVATE_NETWORK"
+  source_network_object_group_ids    = [1]
+  destination_security_group_tag_ids = [2]`, `destination_security_group_tag_ids as the only destination cannot be combined with only source_network_object_ids or source_network_object_group_ids`},
+		{`
+  action                             = "allow"
+  traffic_type                       = "PRIVATE_NETWORK"
+  source_geolocations                = ["DE"]
+  destination_security_group_tag_all = true
+  destination_network_object_ids     = [1]`, `destination_security_group_tag_all cannot be combined with source_geolocations`},
 	}
+	// Combinations accepted by the API, with at least one supported source and destination type
+	valid := []string{`
+  action                           = "warn"
+  traffic_type                     = "PUBLIC_INTERNET"
+  destination_content_category_ids = [72]
+  destination_network_object_ids   = [1]`, `
+  action                           = "warn"
+  traffic_type                     = "PUBLIC_INTERNET"
+  destination_content_category_ids = [72]
+  destination_list_ids             = [1]`, `
+  action                           = "warn"
+  traffic_type                     = "PUBLIC_INTERNET"
+  source_network_object_ids        = [1]
+  source_identity_type_ids         = [7]
+  destination_content_category_ids = [72]`, `
+  action               = "isolate"
+  traffic_type         = "PUBLIC_INTERNET"
+  destination_list_ids = [1]`, `
+  action       = "isolate"
+  traffic_type = "PUBLIC_INTERNET"`, `
+  action                           = "allow"
+  traffic_type                     = "PRIVATE_NETWORK"
+  source_zta_enrolled_device_types = ["macos"]
+  destination_private_resource_ids = [1]
+  destination_network_object_ids   = [2]`, `
+  action                           = "allow"
+  traffic_type                     = "PRIVATE_NETWORK"
+  source_zta_enrolled_device_types = ["macos"]
+  source_identity_type_ids         = [7]
+  destination_network_object_ids   = [1]`, `
+  action                           = "allow"
+  traffic_type                     = "PRIVATE_NETWORK"
+  source_zta_enrolled_device_types = ["macos"]`, `
+  action                             = "allow"
+  traffic_type                       = "PRIVATE_NETWORK"
+  source_identity_type_ids           = [7]
+  destination_security_group_tag_all = true`, `
+  action                             = "allow"
+  traffic_type                       = "PRIVATE_NETWORK"
+  source_private_literals            = ["192.168.0.1"]
+  destination_security_group_tag_all = true`, `
+  action                             = "allow"
+  traffic_type                       = "PRIVATE_NETWORK"
+  source_network_object_ids          = [1]
+  destination_security_group_tag_all = true
+  destination_network_object_ids     = [2]`}
 	var testSteps []resource.TestStep
 	for _, s := range steps {
 		testSteps = append(testSteps, resource.TestStep{
@@ -477,6 +596,13 @@ resource "secureaccess_access_rule" "test" {
 			PlanOnly: true,
 			// Terraform wraps long error messages
 			ExpectError: regexp.MustCompile(strings.ReplaceAll(regexp.QuoteMeta(s.err), " ", `\s+`)),
+		})
+	}
+	for _, attributes := range valid {
+		testSteps = append(testSteps, resource.TestStep{
+			Config:             config(attributes),
+			PlanOnly:           true,
+			ExpectNonEmptyPlan: true,
 		})
 	}
 	resource.Test(t, resource.TestCase{

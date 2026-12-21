@@ -24,7 +24,6 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
@@ -184,7 +183,9 @@ func (r *ServiceObjectGroupResource) Create(ctx context.Context, req resource.Cr
 	// Create object
 	body := plan.toBody(ctx, ServiceObjectGroup{})
 	body = plan.adjustBody(ctx, body)
-	res, err := r.client.Post(ctx, plan.getPath(), body, reqMods...)
+	res, err := retryNameReserved(ctx, func() (secureaccess.Res, error) {
+		return r.client.Post(ctx, plan.getPath(), body, reqMods...)
+	})
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (POST/PUT), got error: %s, %s", err, res.String()))
 		return
@@ -309,8 +310,6 @@ func (r *ServiceObjectGroupResource) Delete(ctx context.Context, req resource.De
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to delete object (DELETE), got error: %s, %s", err, res.String()))
 		return
 	}
-
-	time.Sleep(4 * time.Second)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Delete finished successfully", state.Id.ValueString()))
 

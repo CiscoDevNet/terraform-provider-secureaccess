@@ -25,10 +25,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/netascode/go-secureaccess"
-	"github.com/netascode/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -450,11 +450,24 @@ func (data DLPSaaSAPIRule) toBodyPatchMerge(ctx context.Context, state DLPSaaSAP
 			body, _ = sjson.SetRaw(body, "classifications", `[]`)
 		}
 	}
-	if planValue, stateValue := gjson.Get(planBody, "incrementalConfig.platforms"), gjson.Get(stateBody, "incrementalConfig.platforms"); planValue.Raw != stateValue.Raw {
+	if planValue, stateValue := gjson.Get(planBody, "incrementalConfig"), gjson.Get(stateBody, "incrementalConfig"); planValue.Raw != stateValue.Raw {
 		if planValue.Exists() {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.platforms", planValue.Raw)
-		} else {
+			body, _ = sjson.SetRaw(body, "incrementalConfig", planValue.Raw)
+		}
+		if !gjson.Get(planBody, "incrementalConfig.platforms").Exists() {
 			body, _ = sjson.SetRaw(body, "incrementalConfig.platforms", `[]`)
+		}
+		if !gjson.Get(planBody, "incrementalConfig.domains").Exists() {
+			body, _ = sjson.SetRaw(body, "incrementalConfig.domains", `[]`)
+		}
+		if !gjson.Get(planBody, "incrementalConfig.owners").Exists() {
+			body, _ = sjson.SetRaw(body, "incrementalConfig.owners", `[]`)
+		}
+		if !gjson.Get(planBody, "incrementalConfig.resourceIds").Exists() {
+			body, _ = sjson.SetRaw(body, "incrementalConfig.resourceIds", `[]`)
+		}
+		if !gjson.Get(planBody, "incrementalConfig.exposures").Exists() {
+			body, _ = sjson.SetRaw(body, "incrementalConfig.exposures", `[]`)
 		}
 	}
 	if planValue, stateValue := gjson.Get(planBody, "mipTags"), gjson.Get(stateBody, "mipTags"); planValue.Raw != stateValue.Raw {
@@ -538,34 +551,6 @@ func (data DLPSaaSAPIRule) toBodyPatchMerge(ctx context.Context, state DLPSaaSAP
 			body, _ = sjson.SetRaw(body, "excludedIdentities", planValue.Raw)
 		} else {
 			body, _ = sjson.SetRaw(body, "excludedIdentities", `[]`)
-		}
-	}
-	if planValue, stateValue := gjson.Get(planBody, "incrementalConfig.domains"), gjson.Get(stateBody, "incrementalConfig.domains"); planValue.Raw != stateValue.Raw {
-		if planValue.Exists() {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.domains", planValue.Raw)
-		} else {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.domains", `[]`)
-		}
-	}
-	if planValue, stateValue := gjson.Get(planBody, "incrementalConfig.owners"), gjson.Get(stateBody, "incrementalConfig.owners"); planValue.Raw != stateValue.Raw {
-		if planValue.Exists() {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.owners", planValue.Raw)
-		} else {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.owners", `[]`)
-		}
-	}
-	if planValue, stateValue := gjson.Get(planBody, "incrementalConfig.resourceIds"), gjson.Get(stateBody, "incrementalConfig.resourceIds"); planValue.Raw != stateValue.Raw {
-		if planValue.Exists() {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.resourceIds", planValue.Raw)
-		} else {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.resourceIds", `[]`)
-		}
-	}
-	if planValue, stateValue := gjson.Get(planBody, "incrementalConfig.exposures"), gjson.Get(stateBody, "incrementalConfig.exposures"); planValue.Raw != stateValue.Raw {
-		if planValue.Exists() {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.exposures", planValue.Raw)
-		} else {
-			body, _ = sjson.SetRaw(body, "incrementalConfig.exposures", `[]`)
 		}
 	}
 	if planValue, stateValue := gjson.Get(planBody, "action"), gjson.Get(stateBody, "action"); planValue.Raw != stateValue.Raw {

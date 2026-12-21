@@ -334,7 +334,7 @@ func testAccSecureAccess{{camelCase .Name}}Config_minimum() string {
 func testAccSecureAccess{{camelCase .Name}}Config_all() string {
 	config := `resource "secureaccess_{{snakeCase $name}}" "test" {` + "\n"
 	{{- range  .Attributes}}
-	{{- if .Computed}}{{- continue }}{{- end}}
+	{{- if and .Computed (not .Optional)}}{{- continue }}{{- end}}
 	{{- if and (not .ExcludeTest) (not .Value) (not .ResourceId)}}
 	{{- if isNestedListMapSet .}}
 	{{- if len .TestTags}}

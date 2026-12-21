@@ -5,9 +5,9 @@ no_resource: bool(required=False) # Set to true if no resource should be created
 no_import: bool(required=False) # Set to true if the resource does not support `terraform import` command
 rest_endpoint: str(required=False) # REST endpoint path
 put_create: bool(required=False) # Set to true if the PUT request is used for create. Objects are searched by `name` attiribute, unless overriden by `put_create_data_query`.
-put_delete: bool(required=False) # Set to true if the PUT request is used to delete
+put_delete: bool(required=False) # Set to true if the PUT request is used to delete.
 no_update: bool(required=False) # Set to true if the PUT request is not supported
-patch_update_merge: bool(required=False) # Set to true if Update uses PATCH with the POST body schema, containing only attributes changed between state and plan (removed attributes are sent as an empty value of their type, as null is ignored by the API)
+patch_update_merge: bool(required=False) # Set to true if Update uses PATCH with the POST body schema, containing only attributes changed between state and plan (removed attributes are sent as an empty value of their type, as null is ignored by the API; attributes with `data_path` are compared and sent as their whole top-level object)
 patch_update_json: bool(required=False) # Reserved: Update uses PATCH with JSON Patch operations ([{op, path, value}]). Not yet supported by templates
 no_delete: bool(required=False) # Set to true if the DELETE request is not supported
 ds_description: str(required=False) # Define a data source description
@@ -25,12 +25,11 @@ adjust_read: bool(required=False) # Includes adjustRead function called at the e
 deprecation_message: str(required=False) # Message to be displayed in the documentation and acceptance tests if the resource is deprecated
 no_id: bool(required=False) # Set to true if the resource does not have an ID.
 no_get_by_id: bool(required=False) # Set to true if the API has no route to get one object (GET `rest_endpoint`/{id} does not exist). The data source then finds the object by its `id` in the list of `rest_endpoint`, like it finds it by a `data_source_query` attribute. The object is matched by `resource_id_model_name` (default `id`). Only supported for data sources (`no_resource: true`) that have at least one `data_source_query` attribute. Cannot be combined with `no_id`, `settings_list`, `is_bulk`, `no_data_source` or `data_source_query_read_by_id`.
-delay_on_create: int(required=False) # Number of seconds to wait after a create (POST/PUT) request before considering the resource created
-delay_on_delete: int(required=False) # Number of seconds to wait after a DELETE request before considering the resource deleted
+retry_400_on_create: bool(required=False) # Set to true if the name of a deleted object stays reserved for some seconds: a create (POST) rejected with 400 `unique key constraint violated` is retried. A create with the name of an existing object then fails only after the retries. Not supported with `put_create` or `settings_list`.
 resource_id_model_name: str(required=False) # Name of the model attribute that represents the resource ID
 is_bulk: bool(required=False) # Set to true if the data source reads all objects from `rest_endpoint` in a single GET and exposes them as an `items` map keyed by object `name`. If `items` is empty in the config, all objects are read, otherwise only the listed ones. An optional tf_only `filter` attribute (case-insensitive substring of the name) narrows the result in both cases.
 data_source_query_read_by_id: bool(required=False) # Set to true if the object found by a `data_source_query` attribute is read again by its ID (GET of `rest_endpoint`/ID), as the list response of `rest_endpoint` does not include all attributes.
-settings_list: bool(required=False) # Set to true if the endpoint is a singleton list of `{settingName, settingValue}` pairs. Create and Update send a PUT of the list to `rest_endpoint`, Read does a GET of `rest_endpoint`, Delete only removes the resource from state. Attributes are mapped via `setting_name`.
+settings_list: bool(required=False) # Set to true if the endpoint is a singleton list of `{settingName, settingValue}` pairs. Attributes are mapped via `setting_name`.
 paginator: include('paginator', required=False) # Paginator reading all objects from `rest_endpoint`. No pagination is applied if not specified.
 ---
 paginator:
@@ -81,7 +80,7 @@ attribute:
   case_insensitive: bool(required=False) # Set to true if the API may return the value in different case (e.g. `TCP` instead of `tcp`). The configured and the API response values are compared case-insensitively, and the configured value is kept if they differ only in case. Only relevant if type is "String"
   computed_body_param: bool(required=False) # Set to true if the computed value should be included in the PUT payload
   computed_depends_on: list(str(), required=False) # Only for computed only nested List: names of top level String attributes; the list keeps its state value unless one of them changes, then it becomes `known after apply`
-  default_value: any(str(), int(), bool(), required=False) # Default value for the attribute
+  default_value: any(str(), int(), bool(), required=False) # Default value for the attribute. For a `List` or `Set` of primitives only `[]` (empty) is supported
   value: any(str(), int(), bool(), required=False) # Hardcoded value for the attribute
   test_value: any(str(), bool(), required=False) # Value used for acceptance test
   minimum_test_value: str(required=False) # Value used for "minimum" resource acceptance test

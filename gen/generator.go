@@ -123,8 +123,7 @@ type YamlConfig struct {
 	DeprecationMessage      string                `yaml:"deprecation_message"`
 	NoId                    bool                  `yaml:"no_id"`
 	NoGetById               bool                  `yaml:"no_get_by_id"`
-	DelayOnCreate           int                   `yaml:"delay_on_create"`
-	DelayOnDelete           int                   `yaml:"delay_on_delete"`
+	Retry400OnCreate        bool                  `yaml:"retry_400_on_create"`
 	ResourceIdModelName     string                `yaml:"resource_id_model_name"`
 	SettingsList            bool                  `yaml:"settings_list"`
 	IsBulk                  bool                  `yaml:"is_bulk"`
@@ -538,6 +537,8 @@ func ListEntryValueKey(attr YamlConfigAttribute) string {
 type PatchMergePath struct {
 	Path  string
 	Empty string
+	// Clear lists the paths inside the object at `Path` which are set to `Empty` when the plan has no value
+	Clear []PatchMergePath
 }
 
 // patchMergeEmpty returns the raw JSON value which clears the attribute with a merge PATCH
@@ -562,8 +563,20 @@ func patchMergeEmpty(attr YamlConfigAttribute) string {
 // Attributes with `patch_merge_no_clear` are never cleared, as the API rejects an empty value.
 // A path with an array index (e.g. `platforms.0.name`) is cut before the index, as the API replaces arrays as a whole.
 // The array is cleared with `[]`, unless one of its attributes is never cleared.
+// Attributes with `data_path` share the path of their top-level object, which is compared and sent as a whole,
+// as some endpoints replace nested objects instead of merging them. Their own paths are listed in `Clear`,
+// so a removed attribute is also cleared on endpoints which merge nested objects key by key.
 func PatchMergePaths(attributes []YamlConfigAttribute) []PatchMergePath {
 	var paths []PatchMergePath
+	add := func(paths []PatchMergePath, path, empty string) ([]PatchMergePath, int) {
+		if i := slices.IndexFunc(paths, func(p PatchMergePath) bool { return p.Path == path }); i >= 0 {
+			if empty == "" {
+				paths[i].Empty = ""
+			}
+			return paths, i
+		}
+		return append(paths, PatchMergePath{Path: path, Empty: empty}), len(paths)
+	}
 	for _, attr := range attributes {
 		if (attr.Computed && !attr.ComputedBodyParam) || attr.TfOnly || attr.Value != "" || attr.ResourceId || attr.Reference {
 			continue
@@ -579,14 +592,13 @@ func PatchMergePaths(attributes []YamlConfigAttribute) []PatchMergePath {
 				empty = "[]"
 			}
 		}
-		path := strings.Join(segments, ".")
-		if i := slices.IndexFunc(paths, func(p PatchMergePath) bool { return p.Path == path }); i >= 0 {
-			if empty == "" {
-				paths[i].Empty = ""
-			}
+		if len(segments) == 1 {
+			paths, _ = add(paths, segments[0], empty)
 			continue
 		}
-		paths = append(paths, PatchMergePath{Path: path, Empty: empty})
+		var i int
+		paths, i = add(paths, segments[0], "")
+		paths[i].Clear, _ = add(paths[i].Clear, strings.Join(segments, "."), empty)
 	}
 	return paths
 }
@@ -650,6 +662,9 @@ func (attr *YamlConfigAttribute) init(parentGoTypeName string) error {
 	}
 
 	attr.GoTypeName = parentGoTypeName + ToGoName(attr.TfName)
+	if attr.DefaultValue != "" && (attr.Type == "List" || attr.Type == "Set") && (attr.DefaultValue != "[]" || attr.ElementType == "") {
+		return fmt.Errorf("%q: only `[]` is supported as `default_value` of a List or Set of primitives", attr.TfName)
+	}
 
 	// Validate
 	if len(attr.Attributes) > 0 && attr.Type != "List" && attr.Type != "Map" && attr.Type != "Set" {
@@ -739,8 +754,8 @@ func validateSettingAttribute(attr YamlConfigAttribute) error {
 	if len(attr.Attributes) > 0 || attr.Type == "Map" {
 		return fmt.Errorf("%q: only String, Int64, Float64, Bool and List or Set of primitives are supported with `setting_name`", attr.TfName)
 	}
-	if attr.Id || attr.Reference || attr.ResourceId || attr.Computed || attr.Value != "" || attr.TfOnly {
-		return fmt.Errorf("%q: `id`, `reference`, `resource_id`, `computed`, `value` and `tf_only` are not supported with `setting_name`", attr.TfName)
+	if attr.Id || attr.Reference || attr.ResourceId || (attr.Computed && !attr.Optional) || attr.Value != "" || attr.TfOnly {
+		return fmt.Errorf("%q: `id`, `reference`, `resource_id`, `computed` (without `optional`), `value` and `tf_only` are not supported with `setting_name`", attr.TfName)
 	}
 	return nil
 }

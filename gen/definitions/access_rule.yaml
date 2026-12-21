@@ -4,8 +4,9 @@
 #                     with applications or application categories (accepted by the API), `destination_content_category_list_ids`
 #                     with content categories, and the security settings not supported by `traffic_type`
 #                     (`internet_security_profile_id`, `tenant_control_profile_id`, `private_security_profile_id`,
-#                     `zta_user_reauthentication`, `zta_user_reauthentication_interval`)
-# -> Create(), Update() - POST/PUT are retried 3 times (10s, 20s, 30s) if the API rejects referenced IDs (retryAccessRuleInvalidIds)
+#                     `zta_user_reauthentication`, `zta_user_reauthentication_interval`), and the source and destination
+#                     types not supported by `action` or by each other
+# -> Create(), Update() - POST/PUT are retried 6 times (10s, 20s, ... 60s, 210s in total) if the API rejects referenced IDs (retryAccessRuleInvalidIds)
 # -> Update() - `rulePriority` is read from the API if `priority` is not configured
 # Manual model
 # -> adjustBody() - expands the combined identity types (identityTypesCombined, negative IDs) of `source_identity_type_ids`,
@@ -30,7 +31,8 @@
 # APIBEHAVIOUR: PUT requires `rulePriority`
 # APIBEHAVIOUR: `umbrella.destination.geolocations` is only accepted on internet rules with action `block`, as the only
 #               destination condition, and not together with source geolocations
-# APIBEHAVIOUR: IDs of objects created shortly before may be rejected (400 `the ID's provided for ... are not valid for org`), retry succeeds
+# APIBEHAVIOUR: IDs of objects created shortly before may be rejected (400 `the ID's provided for ... are not valid for org`), retry succeeds.
+#               A new Site's `originId` as a source identity of an internet rule was rejected for 16s to ~150s, objects are accepted at once
 # APIBEHAVIOUR: invalid `private_resource_ids` are accepted
 # APIBEHAVIOUR: `umbrella.source.ip_address` accepts IPs and CIDRs (no ranges) and is rejected in a source AND
 # APIBEHAVIOUR: `umbrella.source.composite_inline_ip` holds at most one `{ip, port}` item (no `protocol`) and is supported
@@ -46,6 +48,18 @@
 # APIBEHAVIOUR: all Application Categories are matched by the category ID 90 in `umbrella.destination.application_category_ids`
 # APIBEHAVIOUR: ZTA enrolled devices use the condition `source.device_identity_types`, without the `umbrella.` prefix
 # APIBEHAVIOUR: the list endpoint returns `ruleConditions: null`, only GET by ID returns the conditions
+# APIBEHAVIOUR: a rule is accepted if at least one of its source types supports at least one of its destination types
+#               (a side without conditions matches all), otherwise the API returns a generic 400 `... not supported by any
+#               of the enforcing engines` (probed 2026-12-18):
+#   - `warn` and `isolate` support identities and identity types as sources (not source network objects, groups and
+#     `composite_inline_ip`), content categories and applications as destinations (not network objects, groups,
+#     service objects, groups and `composite_inline_ip`); `isolate` also supports Destination Lists and all destinations
+#   - `warn` and `isolate` reject source geolocations, even with identities (specific error message)
+#   - `source.device_identity_types` only supports Private Resources, Private Resource Groups, Private Resource types
+#     and all destinations
+#   - Security Group Tag destinations are not supported with source network objects and groups, and are rejected with
+#     source geolocations (specific error message). Only `any_security_group_tag` could be probed (no SGTs in the
+#     test tenants), `security_group_tag_ids` is assumed to behave the same
 # APIBEHAVIOUR: Concurrent changes are not allowed
 ---
 name: Access Rule
@@ -481,7 +495,7 @@ attributes:
     type: Int64
     description: ID of the Security Profile for private access. Only for `PRIVATE_NETWORK` rules.
     example: 15256616
-    exclude_test: true
+    test_value: secureaccess_security_profile.private.id
   - model_name: ruleSettings
     setting_name: sse.tenantControlProfileId
     tf_name: tenant_control_profile_id
@@ -509,4 +523,9 @@ test_prerequisites: |-
     name     = "my_access_rule_service_object"
     protocol = "TCP"
     ports    = ["8080"]
+  }
+
+  resource "secureaccess_security_profile" private {
+    name = "my_access_rule_private_security_profile"
+    type = "private"
   }

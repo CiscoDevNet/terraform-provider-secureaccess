@@ -1,12 +1,18 @@
+# Manual resource
+# -> ModifyPlan() - plans the default profile IDs retrieved from the environment for the profile IDs that are not configured
+# -> Delete() - adds the default profile IDs retrieved from the environment to toBodyPutDelete()
+# Manual test
+# -> TestAccSecureAccessAccessPolicySettings_Defaults() - checks that the Security Profiles are set, and that removing the settings from the configuration and destroy restore the defaults
 ---
 name: Access Policy Settings
 rest_endpoint: /policies/v2/settings
 doc_category: Secure
 settings_list: true
+put_delete: true
 no_import: true
 res_description: >-
   This resource manages Access Policy Rule Defaults and Global Settings.\n
-  On destroy, setting values are preserved.
+  On destroy, the settings are reset to the defaults.
 attributes:
   # Rule Defaults
   # - setting_name: sse.userTrustProfileId
@@ -33,6 +39,7 @@ attributes:
     type: Bool
     description: Specifies whether ZTA users reauthenticate at regular intervals.
     example: true
+    default_value: false
   - setting_name: sse.ztaAuthnTimeoutMinutes
     tf_name: zta_user_reauthentication_interval
     type: Int64
@@ -40,6 +47,7 @@ attributes:
     example: 485
     min_int: 1
     max_int: 43200
+    default_value: 4320
   - setting_name: sse.policyEditSessionTimeoutMinutes
     tf_name: editing_session_duration
     type: Int64
@@ -47,6 +55,7 @@ attributes:
     example: 55
     min_int: 1
     max_int: 60
+    default_value: 30
   - setting_name: sse.policyEditSessionExtensionMinutes
     tf_name: editing_session_extension
     type: Int64
@@ -54,29 +63,37 @@ attributes:
     example: 6
     min_int: 0
     max_int: 15
+    default_value: 5
   - setting_name: umbrella.posture.ipsProfileId
     tf_name: ips_profile_id
     type: Int64
     description: ID of the default IPS profile.
     example: 654321
     exclude_test: true
+    default_value: 0
   - setting_name: umbrella.posture.webProfileId
     tf_name: internet_security_profile_id
     type: Int64
-    description: ID of the default Security Profile for internet access.
+    description: ID of the default Security Profile for internet access. Defaults to the ID of the `Default Web Policy` Security Profile.
     example: 15256616
-    exclude_test: true
+    computed: true
+    optional: true
+    test_value: secureaccess_security_profile.internet.id
   - setting_name: umbrella.posture.privateSecurityProfileId
     tf_name: private_security_profile_id
     type: Int64
-    description: ID of the default Security Profile for private access.
+    description: ID of the default Security Profile for private access. Defaults to the ID of the `System Provided - Private Access` Security Profile.
     example: 15256616
-    exclude_test: true
+    computed: true
+    optional: true
+    test_value: secureaccess_security_profile.private.id
   - setting_name: sse.tenantControlProfileId
     tf_name: tenant_control_profile_id
     type: Int64
-    description: ID of the default Tenant Control profile.
+    description: ID of the default Tenant Control profile. Defaults to the ID of the `Global Tenant Controls` Tenant Control.
     example: 1281818
+    computed: true
+    optional: true
     exclude_test: true
 
   # Global Settings
@@ -91,24 +108,50 @@ attributes:
     type: Bool
     description: Specifies whether Microsoft 365 compatibility is enabled.
     example: true
+    default_value: false
   - setting_name: sse.globalIPSEnabled
     tf_name: decryption_global
     type: Bool
     description: Specifies whether global decryption is enabled.
-    example: true
+    example: false
+    default_value: true
   - setting_name: global.setting.disableDecryptionSource
     tf_name: decryption_disable_for_sources
     type: Set
     element_type: String
     description: List of sources for which decryption is disabled. Accepted formats include IP addresses and CIDR blocks.
     example: "10.10.0.0/24"
+    default_value: "[]"
   - setting_name: sse.decryption.logInternet
     tf_name: log_decrypted_internet_destinations
     type: Bool
     description: Specifies whether decrypted traffic to internet destinations is logged.
     example: true
+    default_value: false
   - setting_name: sse.decryption.logPrivate
     tf_name: log_decrypted_private_resources
     type: Bool
     description: Specifies whether decrypted traffic to private resources is logged.
     example: true
+    default_value: false
+
+test_prerequisites: |-
+  data "secureaccess_threat_category" "test" {
+    name = "Default Web Settings"
+  }
+
+  data "secureaccess_notification_page" "test" {
+    name = "Default Settings"
+  }
+
+  resource "secureaccess_security_profile" "internet" {
+    name                 = "my_access_policy_settings_internet"
+    type                 = "internet"
+    threat_category_id   = data.secureaccess_threat_category.test.id
+    notification_page_id = data.secureaccess_notification_page.test.id
+  }
+
+  resource "secureaccess_security_profile" "private" {
+    name = "my_access_policy_settings_private"
+    type = "private"
+  }

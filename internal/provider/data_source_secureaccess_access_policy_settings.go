@@ -84,15 +84,15 @@ func (d *AccessPolicySettingsDataSource) Schema(ctx context.Context, req datasou
 				Computed:            true,
 			},
 			"internet_security_profile_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Security Profile for internet access.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Security Profile for internet access. Defaults to the ID of the `Default Web Policy` Security Profile.").String,
 				Computed:            true,
 			},
 			"private_security_profile_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Security Profile for private access.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Security Profile for private access. Defaults to the ID of the `System Provided - Private Access` Security Profile.").String,
 				Computed:            true,
 			},
 			"tenant_control_profile_id": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Tenant Control profile.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("ID of the default Tenant Control profile. Defaults to the ID of the `Global Tenant Controls` Tenant Control.").String,
 				Computed:            true,
 			},
 			"microsoft_365_compatibility": schema.BoolAttribute{

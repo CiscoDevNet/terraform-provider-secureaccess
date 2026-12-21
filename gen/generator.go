@@ -558,6 +558,8 @@ func patchMergeEmpty(attr YamlConfigAttribute) string {
 // List entry attributes (`setting_name`, `condition_name`) share the path of their list, which is compared as a whole.
 // Attributes with `computed_body_param` are never cleared, as an unknown plan value is not written to the body.
 // Attributes with `patch_merge_no_clear` are never cleared, as the API rejects an empty value.
+// Attributes with `data_path` share the path of their top-level object, which is compared and sent as a whole,
+// as the API replaces nested objects instead of merging them.
 func PatchMergePaths(attributes []YamlConfigAttribute) []PatchMergePath {
 	var paths []PatchMergePath
 	for _, attr := range attributes {
@@ -565,11 +567,16 @@ func PatchMergePaths(attributes []YamlConfigAttribute) []PatchMergePath {
 			continue
 		}
 		path := strings.Join(append(slices.Clone(attr.DataPath), attr.ModelName), ".")
+		if len(attr.DataPath) > 0 {
+			path = attr.DataPath[0]
+		}
 		if slices.ContainsFunc(paths, func(p PatchMergePath) bool { return p.Path == path }) {
 			continue
 		}
 		p := PatchMergePath{Path: path}
-		if !attr.ComputedBodyParam && !attr.PatchMergeNoClear {
+		if len(attr.DataPath) > 0 {
+			p.Empty = "{}"
+		} else if !attr.ComputedBodyParam && !attr.PatchMergeNoClear {
 			p.Empty = patchMergeEmpty(attr)
 		}
 		paths = append(paths, p)

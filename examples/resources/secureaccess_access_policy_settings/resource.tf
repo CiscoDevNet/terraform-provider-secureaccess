@@ -8,7 +8,7 @@ resource "secureaccess_access_policy_settings" "example" {
   private_security_profile_id         = 15256616
   tenant_control_profile_id           = 1281818
   microsoft_365_compatibility         = true
-  decryption_global                   = true
+  decryption_global                   = false
   decryption_disable_for_sources      = ["10.10.0.0/24"]
   log_decrypted_internet_destinations = true
   log_decrypted_private_resources     = true

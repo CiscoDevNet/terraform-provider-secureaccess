@@ -189,6 +189,10 @@ func (r *{{camelCase .Name}}Resource) Schema(ctx context.Context, req resource.S
 				Default:             booldefault.StaticBool({{.DefaultValue}}),
 				{{- else if and (len .DefaultValue) (eq .Type "String")}}
 				Default:             stringdefault.StaticString("{{.DefaultValue}}"),
+				{{- else if and (len .DefaultValue) (isList .)}}
+				Default:             listdefault.StaticValue(types.ListValueMust(types.{{.ElementType}}Type, []attr.Value{})),
+				{{- else if and (len .DefaultValue) (isSet .)}}
+				Default:             setdefault.StaticValue(types.SetValueMust(types.{{.ElementType}}Type, []attr.Value{})),
 				{{- end}}
 				{{- if or .Id .Reference .RequiresReplace (and .Computed (not .ComputedRefreshValue))}}
 				PlanModifiers: []planmodifier.{{.Type}}{
@@ -779,7 +783,7 @@ func (r *{{camelCase .Name}}Resource) Delete(ctx context.Context, req resource.D
 		return
 	}
 
-	{{- if not (or .NoDelete .SettingsList)}}
+	{{- if or (and .SettingsList .PutDelete) (not (or .NoDelete .SettingsList))}}
 
 	// Set request modifiers
 	reqMods := [](func(*secureaccess.Req)){}
@@ -787,7 +791,15 @@ func (r *{{camelCase .Name}}Resource) Delete(ctx context.Context, req resource.D
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Beginning Delete", state.Id.ValueString()))
 
-	{{- if .SettingsList}}
+	{{- if and .SettingsList .PutDelete}}
+	// Settings cannot be deleted, they are reset to their defaults
+	body := state.toBodyPutDelete(ctx)
+	res, err := r.client.Put(ctx, state.getPath(), body, reqMods...)
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to reset object (PUT), got error: %s, %s", err, res.String()))
+		return
+	}
+	{{- else if .SettingsList}}
 	// Settings cannot be deleted, the resource is only removed from the state
 	{{- else if not .NoDelete}}
 	{{- if .PutDelete}}

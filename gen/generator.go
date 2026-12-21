@@ -644,6 +644,9 @@ func (attr *YamlConfigAttribute) init(parentGoTypeName string) error {
 	}
 
 	attr.GoTypeName = parentGoTypeName + ToGoName(attr.TfName)
+	if attr.DefaultValue != "" && (attr.Type == "List" || attr.Type == "Set") && (attr.DefaultValue != "[]" || attr.ElementType == "") {
+		return fmt.Errorf("%q: only `[]` is supported as `default_value` of a List or Set of primitives", attr.TfName)
+	}
 
 	// Validate
 	if len(attr.Attributes) > 0 && attr.Type != "List" && attr.Type != "Map" && attr.Type != "Set" {
@@ -733,8 +736,8 @@ func validateSettingAttribute(attr YamlConfigAttribute) error {
 	if len(attr.Attributes) > 0 || attr.Type == "Map" {
 		return fmt.Errorf("%q: only String, Int64, Float64, Bool and List or Set of primitives are supported with `setting_name`", attr.TfName)
 	}
-	if attr.Id || attr.Reference || attr.ResourceId || attr.Computed || attr.Value != "" || attr.TfOnly {
-		return fmt.Errorf("%q: `id`, `reference`, `resource_id`, `computed`, `value` and `tf_only` are not supported with `setting_name`", attr.TfName)
+	if attr.Id || attr.Reference || attr.ResourceId || (attr.Computed && !attr.Optional) || attr.Value != "" || attr.TfOnly {
+		return fmt.Errorf("%q: `id`, `reference`, `resource_id`, `computed` (without `optional`), `value` and `tf_only` are not supported with `setting_name`", attr.TfName)
 	}
 	return nil
 }

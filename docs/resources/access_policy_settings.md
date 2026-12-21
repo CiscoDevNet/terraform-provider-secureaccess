@@ -4,13 +4,13 @@ page_title: "secureaccess_access_policy_settings Resource - terraform-provider-s
 subcategory: "Secure"
 description: |-
   This resource manages Access Policy Rule Defaults and Global Settings.
-  On destroy, setting values are preserved.
+  On destroy, the settings are reset to the defaults.
 ---
 
 # secureaccess_access_policy_settings (Resource)
 
 This resource manages Access Policy Rule Defaults and Global Settings.
- On destroy, setting values are preserved.
+ On destroy, the settings are reset to the defaults.
 
 ## Example Usage
 
@@ -25,7 +25,7 @@ resource "secureaccess_access_policy_settings" "example" {
   private_security_profile_id         = 15256616
   tenant_control_profile_id           = 1281818
   microsoft_365_compatibility         = true
-  decryption_global                   = true
+  decryption_global                   = false
   decryption_disable_for_sources      = ["10.10.0.0/24"]
   log_decrypted_internet_destinations = true
   log_decrypted_private_resources     = true
@@ -38,21 +38,31 @@ resource "secureaccess_access_policy_settings" "example" {
 ### Optional
 
 - `decryption_disable_for_sources` (Set of String) List of sources for which decryption is disabled. Accepted formats include IP addresses and CIDR blocks.
+  - Default value: `[]`
 - `decryption_global` (Boolean) Specifies whether global decryption is enabled.
+  - Default value: `true`
 - `editing_session_duration` (Number) How long an editing session lasts before it automatically expires.
   - Range: `1`-`60`
+  - Default value: `30`
 - `editing_session_extension` (Number) Allow admins to extend their editing session once it's close to expiring (minutes per extension).
   - Range: `0`-`15`
-- `internet_security_profile_id` (Number) ID of the default Security Profile for internet access.
+  - Default value: `5`
+- `internet_security_profile_id` (Number) ID of the default Security Profile for internet access. Defaults to the ID of the `Default Web Policy` Security Profile.
 - `ips_profile_id` (Number) ID of the default IPS profile.
+  - Default value: `0`
 - `log_decrypted_internet_destinations` (Boolean) Specifies whether decrypted traffic to internet destinations is logged.
+  - Default value: `false`
 - `log_decrypted_private_resources` (Boolean) Specifies whether decrypted traffic to private resources is logged.
+  - Default value: `false`
 - `microsoft_365_compatibility` (Boolean) Specifies whether Microsoft 365 compatibility is enabled.
-- `private_security_profile_id` (Number) ID of the default Security Profile for private access.
-- `tenant_control_profile_id` (Number) ID of the default Tenant Control profile.
+  - Default value: `false`
+- `private_security_profile_id` (Number) ID of the default Security Profile for private access. Defaults to the ID of the `System Provided - Private Access` Security Profile.
+- `tenant_control_profile_id` (Number) ID of the default Tenant Control profile. Defaults to the ID of the `Global Tenant Controls` Tenant Control.
 - `zta_user_reauthentication` (Boolean) Specifies whether ZTA users reauthenticate at regular intervals.
+  - Default value: `false`
 - `zta_user_reauthentication_interval` (Number) Frequency in minutes with which ZTA users verify their identity.
   - Range: `1`-`43200`
+  - Default value: `4320`
 
 ### Read-Only
 

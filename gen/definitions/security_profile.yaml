@@ -31,6 +31,8 @@
 ---
 name: Security Profile
 rest_endpoint: /policies/v2/securityProfiles
+paginator:
+  type: PageLimitListPagination
 doc_category: Secure
 no_data_source: true
 # The minimum configuration is not valid: `internet` needs `threat_category_id` and `notification_page_id`, validated by the type

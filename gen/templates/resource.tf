@@ -1,6 +1,6 @@
 resource "secureaccess_{{snakeCase .Name}}" "example" {
 {{- range  .Attributes}}
-{{- if and (not .ExcludeExample) (not .Value) (not .ResourceId) (not .Computed)}}
+{{- if and (not .ExcludeExample) (not .Value) (not .ResourceId) (or (not .Computed) .Optional)}}
 {{- if isNestedListMapSet .}}
   {{.TfName}} =
   {{- if isNestedListSet . -}}

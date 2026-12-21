@@ -263,11 +263,48 @@ func (data *AccessPolicySettings) fromBodyPartial(ctx context.Context, res gjson
 // fromBodyUnknowns updates the Unknown Computed tfstate values from a JSON.
 // Known values are not changed (usual for Computed attributes with UseStateForUnknown or with Default).
 func (data *AccessPolicySettings) fromBodyUnknowns(ctx context.Context, res gjson.Result) {
+	if data.InternetSecurityProfileId.IsUnknown() {
+		if value := res.Get(""); value.Exists() {
+			data.InternetSecurityProfileId = types.Int64Value(value.Int())
+		} else {
+			data.InternetSecurityProfileId = types.Int64Null()
+		}
+	}
+	if data.PrivateSecurityProfileId.IsUnknown() {
+		if value := res.Get(""); value.Exists() {
+			data.PrivateSecurityProfileId = types.Int64Value(value.Int())
+		} else {
+			data.PrivateSecurityProfileId = types.Int64Null()
+		}
+	}
+	if data.TenantControlProfileId.IsUnknown() {
+		if value := res.Get(""); value.Exists() {
+			data.TenantControlProfileId = types.Int64Value(value.Int())
+		} else {
+			data.TenantControlProfileId = types.Int64Null()
+		}
+	}
 }
 
 // End of section. //template:end fromBodyUnknowns
 
 // Section below is generated&owned by "gen/generator.go". //template:begin toBodyPutDelete
+
+// toBodyPutDelete is used to create the body for PUT requests to clear the resource state
+func (data AccessPolicySettings) toBodyPutDelete(ctx context.Context) string {
+	body := "[]"
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.ztaAuthnTimeoutEnabled", "settingValue": false})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.ztaAuthnTimeoutMinutes", "settingValue": 4320})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.policyEditSessionTimeoutMinutes", "settingValue": 30})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.policyEditSessionExtensionMinutes", "settingValue": 5})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "umbrella.posture.ipsProfileId", "settingValue": 0})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "umbrella.m365Compatibility", "settingValue": false})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.globalIPSEnabled", "settingValue": true})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "global.setting.disableDecryptionSource", "settingValue": []any{}})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.decryption.logInternet", "settingValue": false})
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "sse.decryption.logPrivate", "settingValue": false})
+	return body
+}
 
 // End of section. //template:end toBodyPutDelete
 

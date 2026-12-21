@@ -1,0 +1,57 @@
+# Manual resource
+# -> ValidateConfig() (exactly one of `realtime_dlp` and `saas_api_dlp` must be `true`)
+# APIBEHAVIOUR: the ID is in `uuid`, the list response has the full details (`items`)
+# APIBEHAVIOUR: there is no PUT route, PATCH replaces the nested objects `content` and `supportedFeatures` as a whole,
+#               and `content` requires both `body.html` and `subject` (400 otherwise), see `PatchMergePaths()` in gen/generator.go
+# APIBEHAVIOUR: exactly one of `supportedFeatures.realtimeDlp` and `supportedFeatures.saasApiDlp` must be `true` (400 otherwise)
+---
+name: DLP Email Notification Template
+rest_endpoint: /policies/v2/dlpNotification/templates
+paginator:
+  type: KeyedNoPagination
+  items_path: items
+resource_id_model_name: uuid
+doc_category: Secure
+patch_update_merge: true
+skip_minimum_test: true
+res_description: >-
+  This resource manages a DLP Email Notification Template, used by DLP rules to notify users by email.
+ds_description: This data source reads a DLP Email Notification Template, found by its `id` or by its `name`.
+attributes:
+  - model_name: name
+    type: String
+    mandatory: true
+    data_source_query: true
+    description: Name of the DLP Email Notification Template.
+    example: my_dlp_email_notification_template
+  - model_name: subject
+    data_path: [content]
+    type: String
+    mandatory: true
+    description: Subject of the emails sent with the DLP Email Notification Template.
+    example: "ATTENTION REQUIRED: Data security violation"
+  - model_name: html
+    data_path: [content, body]
+    tf_name: body_html
+    type: String
+    mandatory: true
+    description: >-
+      HTML body of the emails sent with the DLP Email Notification Template. May contain placeholders
+      such as `{detectedTimestamp}`, `{fileName}`, `{actorName}`, `{fileOwnerName}` and `{eventId}`.
+    example: "<p>Data security violation detected on {detectedTimestamp}, violation ID: {eventId}.</p>"
+  - model_name: realtimeDlp
+    data_path: [supportedFeatures]
+    tf_name: realtime_dlp
+    type: Bool
+    description: >-
+      Specifies whether the DLP Email Notification Template is used by Real-Time DLP rules.
+      Exactly one of `realtime_dlp` and `saas_api_dlp` must be `true`.
+    example: true
+  - model_name: saasApiDlp
+    data_path: [supportedFeatures]
+    tf_name: saas_api_dlp
+    type: Bool
+    description: >-
+      Specifies whether the DLP Email Notification Template is used by SaaS API DLP rules.
+      Exactly one of `realtime_dlp` and `saas_api_dlp` must be `true`.
+    example: false

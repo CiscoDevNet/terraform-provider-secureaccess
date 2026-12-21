@@ -177,6 +177,10 @@ func TestRetryAccessRuleInvalidIds(t *testing.T) {
 		return secureaccess.Res{Result: gjson.Parse(`{"msg":"` + msg + `"}`), StatusCode: status}
 	}
 	invalidIds := response(400, "invalid data passed. the ID's provided for umbrella.source.identity_ids are not valid for org 1. received [1]")
+	exhausted := make([]secureaccess.Res, accessRuleInvalidIdsRetries+2)
+	for i := range exhausted {
+		exhausted[i] = invalidIds
+	}
 	cases := []struct {
 		name     string
 		failures []secureaccess.Res
@@ -185,7 +189,7 @@ func TestRetryAccessRuleInvalidIds(t *testing.T) {
 	}{
 		{"success", nil, 1, false},
 		{"invalid ids then success", []secureaccess.Res{invalidIds, invalidIds}, 3, false},
-		{"invalid ids exhausted", []secureaccess.Res{invalidIds, invalidIds, invalidIds, invalidIds, invalidIds}, 4, true},
+		{"invalid ids exhausted", exhausted, accessRuleInvalidIdsRetries + 1, true},
 		{"other 400 not retried", []secureaccess.Res{response(400, "invalid data passed. Protocol must be one of TCP, UDP, ICMP, ANY")}, 1, true},
 	}
 	for _, c := range cases {

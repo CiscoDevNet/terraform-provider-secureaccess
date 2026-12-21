@@ -179,8 +179,8 @@ destination_content_category_ids = [data.secureaccess_content_categories.example
 destination_service_object_ids   = [secureaccess_service_object.proxy_port.id]
 destination_operator             = "AND"
 
-# File sharing applications (application group) AND only to the partner networks (network group)
-destination_application_category_ids = [tonumber(data.secureaccess_application_categories.example.items["File Sharing"].id)]
+# Anonymizer applications (application group) AND only to the partner networks (network group)
+destination_application_category_ids = [tonumber(data.secureaccess_application_categories.example.items["Anonymizer"].id)]
 destination_network_object_ids       = [secureaccess_network_object.partners.id]
 destination_operator                 = "AND"
 ```
@@ -373,7 +373,9 @@ data "secureaccess_identities" "finance" {
 ```
 
 Objects created in the same `terraform apply` are sometimes not yet known to the rules API, which then rejects their IDs.
-The provider retries such requests up to 3 times before failing.
+The provider retries such requests for up to about 3.5 minutes before failing. A new Site, for example, can take
+over 2 minutes before a rule accepts its `origin_id`. A rule referencing an ID that does not exist therefore also fails
+only after these retries.
 
 ### Combined identity types
 

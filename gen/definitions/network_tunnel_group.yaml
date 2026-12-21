@@ -15,7 +15,6 @@ doc_category: Connect
 skip_minimum_test: true
 adjust_body: true
 adjust_read: true
-delay_on_create: 6
 attributes:
   - model_name: name
     type: String

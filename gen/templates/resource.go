@@ -611,6 +611,10 @@ func (r *{{camelCase .Name}}Resource) Create(ctx context.Context, req resource.C
 	res, err := r.client.Put(ctx, plan.getPath(), body, reqMods...)
 	{{- else if .PutCreate}}
 	res, err := r.client.Put(ctx, plan.getPath()+"/"+url.PathEscape(plan.Id.ValueString()), body, reqMods...)
+	{{- else if .Retry400OnCreate}}
+	res, err := retryNameReserved(ctx, func() (secureaccess.Res, error) {
+		return r.client.Post(ctx, plan.getPath(), body, reqMods...)
+	})
 	{{- else}}
 	res, err := r.client.Post(ctx,plan.getPath(), body, reqMods...)
 	{{- end}}
@@ -624,11 +628,6 @@ func (r *{{camelCase .Name}}Resource) Create(ctx context.Context, req resource.C
 	plan.Id = types.StringValue(res.Get("{{.ResourceIdModelName}}").String())
 	{{- end}}
 	plan.fromBodyUnknowns(ctx, res.Result)
-
-	{{- if .DelayOnCreate}}
-
-	time.Sleep({{.DelayOnCreate}} * time.Second)
-	{{- end}}
 
 	{{- if hasResourceId .Attributes}}
 	res, err = r.client.Get(ctx, plan.getPath() + "/" + url.QueryEscape(plan.Id.ValueString()), reqMods...)
@@ -805,10 +804,6 @@ func (r *{{camelCase .Name}}Resource) Delete(ctx context.Context, req resource.D
 	}
 	{{- end}}
 	{{- end}}
-
-	{{if .DelayOnDelete}}
-	time.Sleep({{.DelayOnDelete}} * time.Second)
-	{{end}}
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Delete finished successfully", state.Id.ValueString()))
 

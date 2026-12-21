@@ -122,8 +122,7 @@ type YamlConfig struct {
 	DeprecationMessage      string                `yaml:"deprecation_message"`
 	NoId                    bool                  `yaml:"no_id"`
 	NoGetById               bool                  `yaml:"no_get_by_id"`
-	DelayOnCreate           int                   `yaml:"delay_on_create"`
-	DelayOnDelete           int                   `yaml:"delay_on_delete"`
+	Retry400OnCreate        bool                  `yaml:"retry_400_on_create"`
 	ResourceIdModelName     string                `yaml:"resource_id_model_name"`
 	SettingsList            bool                  `yaml:"settings_list"`
 	IsBulk                  bool                  `yaml:"is_bulk"`

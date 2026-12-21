@@ -24,7 +24,6 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/helpers"
 	"github.com/CiscoDevNet/terraform-provider-secureaccess/internal/provider/planmodifiers"
@@ -362,8 +361,6 @@ func (r *NetworkTunnelGroupResource) Create(ctx context.Context, req resource.Cr
 	}
 	plan.Id = types.StringValue(res.Get("id").String())
 	plan.fromBodyUnknowns(ctx, res.Result)
-
-	time.Sleep(6 * time.Second)
 
 	tflog.Debug(ctx, fmt.Sprintf("%s: Create finished successfully", plan.Id.ValueString()))
 

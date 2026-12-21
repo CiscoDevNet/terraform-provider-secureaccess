@@ -17,19 +17,17 @@
 
 package provider
 
-// Section below is generated&owned by "gen/generator.go". //template:begin imports
 import (
 	"context"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/tidwall/gjson"
 )
-
-// End of section. //template:end imports
 
 // Section below is generated&owned by "gen/generator.go". //template:begin types
 
@@ -41,9 +39,10 @@ type Identities struct {
 }
 
 type IdentitiesItems struct {
-	Id      types.Int64 `tfsdk:"id"`
-	TypeId  types.Int64 `tfsdk:"type_id"`
-	Deleted types.Bool  `tfsdk:"deleted"`
+	Id      types.Int64  `tfsdk:"id"`
+	Label   types.String `tfsdk:"label"`
+	TypeId  types.Int64  `tfsdk:"type_id"`
+	Deleted types.Bool   `tfsdk:"deleted"`
 }
 
 // End of section. //template:end types
@@ -64,23 +63,60 @@ func (data Identities) getPath() string {
 
 // End of section. //template:end toBodyPatchMerge
 
-// Section below is generated&owned by "gen/generator.go". //template:begin fromBody
+// identityUserEmailRegex matches a trailing `(<email>)` of a user label, e.g.
+// `Jane Smith (jsmith) (jane.smith@example.com)` or `Jane Smith (jane.smith@example.com)`.
+var identityUserEmailRegex = regexp.MustCompile(`\(([^()\s]+@[^()\s]+)\)\s*$`)
 
+// identityADGroupRegex matches a trailing `(<domain>\<name>)` of an Active Directory group
+// label, e.g. `MyGroup (corp\MyGroup)`.
+var identityADGroupRegex = regexp.MustCompile(`\(([^()\\\s]+\\[^()\\]+)\)\s*$`)
+
+// identityKey returns the `items` key of an identity: the email address of a
+// `directory_user`, `<domain>\<name>` of an Active Directory `directory_group`,
+// otherwise (and if these cannot be determined) the label itself.
+func identityKey(identityType, label string) string {
+	switch identityType {
+	case "directory_user":
+		if m := identityUserEmailRegex.FindStringSubmatch(label); m != nil {
+			return m[1]
+		}
+	case "directory_group":
+		if m := identityADGroupRegex.FindStringSubmatch(label); m != nil {
+			return m[1]
+		}
+	}
+	return label
+}
+
+// fromBody fills the configured `items`. Keys are matched case-insensitively
+// against the identity key (see identityKey), then against the label.
+// Items not found are removed.
 func (data *Identities) fromBody(ctx context.Context, res gjson.Result) {
 	data.IncludeDeleted = types.BoolValue(false)
-	// Build lookup map for O(1) access
-	itemsByName := make(map[string]gjson.Result)
+	identityType := data.IdentityType.ValueString()
+	// Build lookup maps for O(1) access, the first identity is kept
+	itemsByKey := make(map[string]gjson.Result)
+	itemsByLabel := make(map[string]gjson.Result)
 	res.ForEach(func(_, v gjson.Result) bool {
-		if name := v.Get("label").String(); name != "" {
-			// Item names are matched case-insensitively
-			itemsByName[strings.ToLower(name)] = v
+		label := v.Get("label").String()
+		if label == "" {
+			return true
+		}
+		if key := strings.ToLower(identityKey(identityType, label)); !itemsByKey[key].Exists() {
+			itemsByKey[key] = v
+		}
+		if key := strings.ToLower(label); !itemsByLabel[key].Exists() {
+			itemsByLabel[key] = v
 		}
 		return true
 	})
 	for k := range data.Items {
 		parent := &data
 		data := (*parent).Items[k]
-		res, found := itemsByName[strings.ToLower(k)]
+		res, found := itemsByKey[strings.ToLower(k)]
+		if !found {
+			res, found = itemsByLabel[strings.ToLower(k)]
+		}
 		if !found {
 			tflog.Debug(ctx, fmt.Sprintf("subresource not found, removing: name=%v", k))
 			delete((*parent).Items, k)
@@ -90,6 +126,11 @@ func (data *Identities) fromBody(ctx context.Context, res gjson.Result) {
 			data.Id = types.Int64Value(value.Int())
 		} else {
 			data.Id = types.Int64Null()
+		}
+		if value := res.Get("label"); value.Exists() {
+			data.Label = types.StringValue(value.String())
+		} else {
+			data.Label = types.StringNull()
 		}
 		if value := res.Get("type.id"); value.Exists() {
 			data.TypeId = types.Int64Value(value.Int())
@@ -104,8 +145,6 @@ func (data *Identities) fromBody(ctx context.Context, res gjson.Result) {
 		(*parent).Items[k] = data
 	}
 }
-
-// End of section. //template:end fromBody
 
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBodyPartial
 

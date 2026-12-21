@@ -62,7 +62,7 @@ func (d *IdentitiesDataSource) Metadata(_ context.Context, req datasource.Metada
 func (d *IdentitiesDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This is Early Access and may be subject to changes. This resource reads Identities of a single identity type.\n If `items` is empty, all Identities of `identity_type` are returned, otherwise only the listed ones.\n If `search` is provided, only Identities matching the search string are returned.\n").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This data source is Early Access and may change in future releases. This data source reads Identities of a single identity type.\n If `items` is empty, all Identities of `identity_type` are returned, otherwise only the listed ones.\n See the [Retrieving Identities guide](../guides/retrieving_identities) for the keys of `items` and for examples.\n").String,
 
 		Attributes: map[string]schema.Attribute{
 			"identity_type": schema.StringAttribute{
@@ -83,13 +83,17 @@ func (d *IdentitiesDataSource) Schema(ctx context.Context, req datasource.Schema
 				Computed:            true,
 			},
 			"items": schema.MapNestedAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Map of Identities. The key of the map is the name of the individual Identity.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Map of Identities. The key of the map is the label of the individual Identity.").String,
 				Optional:            true,
 				Computed:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.Int64Attribute{
 							MarkdownDescription: "ID of the Identity.",
+							Computed:            true,
+						},
+						"label": schema.StringAttribute{
+							MarkdownDescription: "Label of the Identity.",
 							Computed:            true,
 						},
 						"type_id": schema.Int64Attribute{
@@ -177,13 +181,14 @@ func (d *IdentitiesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 			if !includeDeleted.ValueBool() && (v.Get("deleted").Bool() || strings.Contains(name, "(deleted)")) {
 				return true
 			}
-			// Names are matched case-insensitively, the first identity is kept
-			if id, ok := seen[strings.ToLower(name)]; ok {
-				resp.Diagnostics.AddWarning("Duplicate identity name",
-					fmt.Sprintf("Multiple identities of type %q are named %q, keeping id %d and skipping id %d.", config.IdentityType.ValueString(), name, id, v.Get("id").Int()))
+			// Keys are matched case-insensitively, the first identity is kept
+			key := strings.ToLower(identityKey(config.IdentityType.ValueString(), name))
+			if id, ok := seen[key]; ok {
+				resp.Diagnostics.AddWarning("Duplicate identity key",
+					fmt.Sprintf("Multiple identities of type %q have the key %q, keeping id %d and skipping id %d (%q).", config.IdentityType.ValueString(), identityKey(config.IdentityType.ValueString(), name), id, v.Get("id").Int(), name))
 				return true
 			}
-			seen[strings.ToLower(name)] = v.Get("id").Int()
+			seen[key] = v.Get("id").Int()
 			if len(seen) > 1 {
 				sb.WriteByte(',')
 			}
@@ -209,7 +214,7 @@ func (d *IdentitiesDataSource) Read(ctx context.Context, req datasource.ReadRequ
 		config.Items = map[string]IdentitiesItems{}
 		res.ForEach(func(_, v gjson.Result) bool {
 			if name := v.Get("label").String(); name != "" {
-				config.Items[name] = IdentitiesItems{}
+				config.Items[identityKey(config.IdentityType.ValueString(), name)] = IdentitiesItems{}
 			}
 			return true
 		})

@@ -29,6 +29,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"text/template"
 	"unicode"
@@ -536,6 +537,8 @@ func ListEntryValueKey(attr YamlConfigAttribute) string {
 type PatchMergePath struct {
 	Path  string
 	Empty string
+	// Clear lists the paths inside the object at `Path` which are set to `Empty` when the plan has no value
+	Clear []PatchMergePath
 }
 
 // patchMergeEmpty returns the raw JSON value which clears the attribute with a merge PATCH
@@ -558,28 +561,44 @@ func patchMergeEmpty(attr YamlConfigAttribute) string {
 // List entry attributes (`setting_name`, `condition_name`) share the path of their list, which is compared as a whole.
 // Attributes with `computed_body_param` are never cleared, as an unknown plan value is not written to the body.
 // Attributes with `patch_merge_no_clear` are never cleared, as the API rejects an empty value.
+// A path with an array index (e.g. `platforms.0.name`) is cut before the index, as the API replaces arrays as a whole.
+// The array is cleared with `[]`, unless one of its attributes is never cleared.
 // Attributes with `data_path` share the path of their top-level object, which is compared and sent as a whole,
-// as the API replaces nested objects instead of merging them.
+// as some endpoints replace nested objects instead of merging them. Their own paths are listed in `Clear`,
+// so a removed attribute is also cleared on endpoints which merge nested objects key by key.
 func PatchMergePaths(attributes []YamlConfigAttribute) []PatchMergePath {
 	var paths []PatchMergePath
+	add := func(paths []PatchMergePath, path, empty string) ([]PatchMergePath, int) {
+		if i := slices.IndexFunc(paths, func(p PatchMergePath) bool { return p.Path == path }); i >= 0 {
+			if empty == "" {
+				paths[i].Empty = ""
+			}
+			return paths, i
+		}
+		return append(paths, PatchMergePath{Path: path, Empty: empty}), len(paths)
+	}
 	for _, attr := range attributes {
 		if (attr.Computed && !attr.ComputedBodyParam) || attr.TfOnly || attr.Value != "" || attr.ResourceId || attr.Reference {
 			continue
 		}
-		path := strings.Join(append(slices.Clone(attr.DataPath), attr.ModelName), ".")
-		if len(attr.DataPath) > 0 {
-			path = attr.DataPath[0]
+		segments := strings.Split(strings.Join(append(slices.Clone(attr.DataPath), attr.ModelName), "."), ".")
+		empty := ""
+		if !attr.ComputedBodyParam && !attr.PatchMergeNoClear {
+			empty = patchMergeEmpty(attr)
 		}
-		if slices.ContainsFunc(paths, func(p PatchMergePath) bool { return p.Path == path }) {
+		if i := slices.IndexFunc(segments, func(s string) bool { _, err := strconv.Atoi(s); return err == nil }); i > 0 {
+			segments = segments[:i]
+			if empty != "" {
+				empty = "[]"
+			}
+		}
+		if len(segments) == 1 {
+			paths, _ = add(paths, segments[0], empty)
 			continue
 		}
-		p := PatchMergePath{Path: path}
-		if len(attr.DataPath) > 0 {
-			p.Empty = "{}"
-		} else if !attr.ComputedBodyParam && !attr.PatchMergeNoClear {
-			p.Empty = patchMergeEmpty(attr)
-		}
-		paths = append(paths, p)
+		var i int
+		paths, i = add(paths, segments[0], "")
+		paths[i].Clear, _ = add(paths[i].Clear, strings.Join(segments, "."), empty)
 	}
 	return paths
 }

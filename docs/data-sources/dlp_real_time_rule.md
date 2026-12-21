@@ -34,7 +34,7 @@ data "secureaccess_dlp_real_time_rule" "example" {
 - `application_categories_included` (Attributes Set) Application categories included for scanning. (see [below for nested schema](#nestedatt--application_categories_included))
 - `applications_excluded` (Set of String) Applications excluded from scanning.
 - `applications_included` (Attributes Set) Applications included for scanning. (see [below for nested schema](#nestedatt--applications_included))
-- `data_classification_scannable_contexts` (Set of String) Select where to search for the selected data classifications.
+- `data_classification_scannable_contexts` (Set of String) Places to search for the data classifications.
 - `data_classifications` (Attributes Set) Classifications to scan using OR boolean logic. (see [below for nested schema](#nestedatt--data_classifications))
 - `description` (String) Description of the DLP Real Time Rule.
 - `destination_list_excluded_ids` (Set of String) IDs of the Destination Lists excluded from scanning.
@@ -42,7 +42,7 @@ data "secureaccess_dlp_real_time_rule" "example" {
 - `email_notification_template_id` (String) ID of the email notification template.
 - `email_notify_actor` (Boolean) Specifies whether email notifications are sent to the actor.
 - `email_notify_actors_manager` (Boolean) Specifies whether email notifications are sent to the actor's manager.
-- `email_notify_custom_recipients` (Set of String) Sends email notifications to custom email addresses.
+- `email_notify_custom_recipients` (Set of String) Email addresses of custom recipients of email notifications.
 - `enabled` (Boolean) Specifies whether the DLP Real Time Rule is enabled.
 - `file_labels` (Set of String) Up to 10 labels that the DLP Real Time Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
 - `file_size_configuration_type` (String) Configuration type for file size control. With `RANGE`, all `file_size_*` attributes are required. With `ALL`, none of them can be set.

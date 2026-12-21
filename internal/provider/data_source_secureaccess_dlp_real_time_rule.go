@@ -85,7 +85,7 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"data_classification_scannable_contexts": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Select where to search for the selected data classifications.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Places to search for the data classifications.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
@@ -375,7 +375,7 @@ func (d *DLPRealTimeRuleDataSource) Schema(ctx context.Context, req datasource.S
 				Computed:            true,
 			},
 			"email_notify_custom_recipients": schema.SetAttribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Sends email notifications to custom email addresses.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Email addresses of custom recipients of email notifications.").String,
 				ElementType:         types.StringType,
 				Computed:            true,
 			},

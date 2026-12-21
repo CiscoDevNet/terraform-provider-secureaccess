@@ -104,15 +104,23 @@ func (data DLPEmailNotificationTemplate) toBodyPatchMerge(ctx context.Context, s
 	if planValue, stateValue := gjson.Get(planBody, "content"), gjson.Get(stateBody, "content"); planValue.Raw != stateValue.Raw {
 		if planValue.Exists() {
 			body, _ = sjson.SetRaw(body, "content", planValue.Raw)
-		} else {
-			body, _ = sjson.SetRaw(body, "content", `{}`)
+		}
+		if !gjson.Get(planBody, "content.subject").Exists() {
+			body, _ = sjson.SetRaw(body, "content.subject", `""`)
+		}
+		if !gjson.Get(planBody, "content.body.html").Exists() {
+			body, _ = sjson.SetRaw(body, "content.body.html", `""`)
 		}
 	}
 	if planValue, stateValue := gjson.Get(planBody, "supportedFeatures"), gjson.Get(stateBody, "supportedFeatures"); planValue.Raw != stateValue.Raw {
 		if planValue.Exists() {
 			body, _ = sjson.SetRaw(body, "supportedFeatures", planValue.Raw)
-		} else {
-			body, _ = sjson.SetRaw(body, "supportedFeatures", `{}`)
+		}
+		if !gjson.Get(planBody, "supportedFeatures.realtimeDlp").Exists() {
+			body, _ = sjson.SetRaw(body, "supportedFeatures.realtimeDlp", `false`)
+		}
+		if !gjson.Get(planBody, "supportedFeatures.saasApiDlp").Exists() {
+			body, _ = sjson.SetRaw(body, "supportedFeatures.saasApiDlp", `false`)
 		}
 	}
 	return body

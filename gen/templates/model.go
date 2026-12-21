@@ -147,7 +147,7 @@ type {{.GoTypeName}} struct {
 
 func (data {{camelCase .Name}}) getPath() string {
 	{{- if hasReference .Attributes}}
-		return fmt.Sprintf("{{.RestEndpoint}}"{{range .Attributes}}{{if .Reference}}, url.QueryEscape(data.{{toGoName .TfName}}.Value{{.Type}}()){{end}}{{end}})
+		return fmt.Sprintf("{{.RestEndpoint}}"{{range .Attributes}}{{if .Reference}}, {{if eq .Type "Int64"}}data.{{toGoName .TfName}}.ValueInt64(){{else}}url.QueryEscape(data.{{toGoName .TfName}}.Value{{.Type}}()){{end}}{{end}}{{end}})
 	{{- else}}
 		return "{{.RestEndpoint}}"
 	{{- end}}
@@ -363,7 +363,18 @@ func (data {{camelCase .Name}}) toBodyPatchMerge(ctx context.Context, state {{ca
 	body := ""
 	{{- range patchMergePaths .Attributes}}
 	if planValue, stateValue := gjson.Get(planBody, "{{.Path}}"), gjson.Get(stateBody, "{{.Path}}"); planValue.Raw != stateValue.Raw {
+		{{- if .Clear}}
+		if planValue.Exists() {
+			body, _ = sjson.SetRaw(body, "{{.Path}}", planValue.Raw)
+		}
+		{{- range .Clear}}
 		{{- if .Empty}}
+		if !gjson.Get(planBody, "{{.Path}}").Exists() {
+			body, _ = sjson.SetRaw(body, "{{.Path}}", `{{.Empty}}`)
+		}
+		{{- end}}
+		{{- end}}
+		{{- else if .Empty}}
 		if planValue.Exists() {
 			body, _ = sjson.SetRaw(body, "{{.Path}}", planValue.Raw)
 		} else {

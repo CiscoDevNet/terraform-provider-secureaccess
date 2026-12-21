@@ -1,0 +1,406 @@
+# Manual resource
+# APIBEHAVIOUR: the list of rules has no details, the data source reads the rule by ID after the name lookup (`data_source_query_read_by_id`)
+# adjustBody sends empty file type (group) sets as [] instead of null, as null is ignored by PATCH
+# ValidateConfig requires all file_size_* with RANGE and none with ALL
+# adjustRead reads file_size_* as null with ALL, as CSA returns its defaults then
+# Tests need an existing SaaS API platform instance, set $TF_VAR_saas_api_platform_and_instance_name
+# ValidateConfig checks platform_instance_application_labels against platform (map from dlp_platform_application_mapping.json)
+# adjustBody sends identities as whole identity types: `originId` 0 and the type `details` JSON string (map in model_secureaccess_dlp_saas_api_rule.go)
+# ValidateConfig allows only identity `type_id` 3 (AD Groups) and 7 (AD Users)
+# adjustBody adds the default notification template with email_notify_actor or email_notify_owner, as the API requires one
+---
+name: DLP SaaS API Rule
+rest_endpoint: /policies/v2/dlp/saasApi/rules
+paginator:
+  type: OffsetLimitListPagination
+data_source_query_read_by_id: true
+adjust_body: true
+adjust_read: true
+patch_update_merge: true
+test_tags: ["TF_VAR_saas_api_platform_and_instance_name"]
+doc_category: Secure
+attributes:
+  - model_name: name
+    type: String
+    mandatory: true
+    description: Name of the DLP SaaS API Rule.
+    example: my_dlp_saas_api_rule
+    data_source_query: true
+  - model_name: description
+    empty_as_null: true
+    type: String
+    description: Description of the DLP SaaS API Rule.
+    example: My SaaS API rule
+  - model_name: severity
+    type: String
+    description: Severity of the DLP SaaS API Rule.
+    mandatory: true
+    example: CRITICAL
+    enum_values: ["CRITICAL", "ALERT", "WARNING", "INFO"]
+  # - model_name: type
+  #   type: String
+  #   description: Description of the DLP SaaS API Rule.
+  #   example: My SaaS API rule.
+  - model_name: enabled
+    type: Bool
+    mandatory: true
+    description: Specifies whether the DLP SaaS API Rule is enabled.
+    example: true
+
+  # Data Classification
+  - model_name: scannableContexts
+    tf_name: data_classification_scannable_contexts
+    type: Set
+    element_type: String
+    mandatory: true
+    description: Places to search for the data classifications.
+    example: "CONTENT"
+    enum_values: ["CONTENT", "FILENAME"]
+  - model_name: classifications
+    tf_name: data_classifications
+    mandatory: true
+    type: Set
+    description: Classifications to scan using OR boolean logic.
+    attributes:
+      - model_name: id
+        id: true
+        mandatory: true
+        type: String
+        description: ID of the classification.
+        example: 39b3b945-2e21-4831-bbbc-86fc5200ddf7
+        test_value: data.secureaccess_dlp_builtin_classification.test.id
+      - model_name: name
+        type: String
+        description: Name of the classification.
+        example: Built-in PCI Classification
+        test_value: data.secureaccess_dlp_builtin_classification.test.name
+        minimum_test_value: data.secureaccess_dlp_builtin_classification.test.name
+  
+  # Platform
+  - model_name: name
+    data_path: ["incrementalConfig", "platforms.0"]
+    tf_name: platform
+    mandatory: true
+    type: String
+    description: Platform of the platform instance, see `platform` of the items of the `secureaccess_platform_instances` data source. `spark` is Webex and `gcs` is Google Cloud Storage.
+    enum_values: ["office365", "google", "dropbox", "box", "microsoft_teams", "spark", "slack", "servicenow", "salesforce", "salesforce_commerce", "confluence", "jira", "github", "aws_s3", "azure_storage", "gcs"]
+    example: spark
+    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_instance_name].platform
+  - model_name: id
+    data_path: ["incrementalConfig", "platforms.0", "instances.0"]
+    tf_name: platform_instance_id
+    type: Int64
+    mandatory: true
+    description: ID of the platform instance, see `id` of the items of the `secureaccess_platform_instances` data source.
+    example: 12345
+    test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_instance_name].id
+    minimum_test_value: data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_instance_name].id
+  - model_name: applicationLabels
+    data_path: ["incrementalConfig", "platforms.0", "instances.0"]
+    tf_name: platform_instance_application_labels
+    type: Set
+    mandatory: true
+    element_type: String
+    description: >-
+      Application labels of the platform instance. Allowed labels depend on `platform`:
+      `office365`: `onedrive`, `sharepoint`, `outlook`;
+      `google`: `drive`;
+      any other platform: the platform name itself (e.g. `spark` for `spark`).
+    enum_values:
+      - onedrive
+      - sharepoint
+      - outlook
+      - drive
+      - dropbox
+      - box
+      - microsoft_teams
+      - spark
+      - slack
+      - servicenow
+      - salesforce
+      - salesforce_commerce
+      - confluence
+      - jira
+      - github
+      - aws_s3
+      - azure_storage
+      - gcs
+    example: spark
+    test_value: "[data.secureaccess_platform_instances.test.items[var.saas_api_platform_and_instance_name].platform]"
+
+  # Files Control
+  - model_name: mipTags
+    empty_as_null: true
+    tf_name: file_labels
+    type: Set
+    element_type: String
+    description: Up to 10 labels that the DLP SaaS API Rule will search for when inspecting document properties. Applicable only when `unclassified_files_scan` is not set to `true`.
+    example: "Confidential"
+    max_list: 10
+  - model_name: fileSizeConfigType
+    default_value: ALL
+    tf_name: file_size_configuration_type
+    type: String
+    description: Configuration type for file size control. With `RANGE`, all `file_size_*` attributes are required. With `ALL`, none of them can be set.
+    example: "RANGE"
+    enum_values: ["ALL", "RANGE"]
+  - model_name: fileSizeFrom
+    patch_merge_no_clear: true
+    tf_name: file_size_from
+    type: Int64
+    description: Minimum file size for file control. Required with `file_size_configuration_type` `RANGE`.
+    example: 1024
+  - model_name: fileSizeFromUnit
+    patch_merge_no_clear: true
+    tf_name: file_size_from_unit
+    type: String
+    description: Unit of the minimum file size for file control. Required with `file_size_configuration_type` `RANGE`.
+    example: "KB"
+    enum_values: ["KB", "MB"]
+  - model_name: fileSizeTo
+    patch_merge_no_clear: true
+    tf_name: file_size_to
+    type: Int64
+    description: Maximum file size for file control. Required with `file_size_configuration_type` `RANGE`.
+    example: 10240
+  - model_name: fileSizeToUnit
+    patch_merge_no_clear: true
+    tf_name: file_size_to_unit
+    type: String
+    description: Unit of the maximum file size for file control. Required with `file_size_configuration_type` `RANGE`.
+    example: "KB"
+    enum_values: ["KB", "MB"]
+  - model_name: fileTypesIncluded
+    empty_as_null: true
+    tf_name: file_types_included
+    type: Set
+    description: File types included for file control.
+    attributes:
+      - model_name: id
+        id: true
+        mandatory: true
+        type: Int64
+        description: ID of the file type.
+        example: 250
+        test_value: data.secureaccess_dlp_file_types.all.items["cdr"].id
+      - model_name: name
+        type: String
+        description: Name of the file type.
+        example: cdr
+  - model_name: fileTypeGroupsIncluded
+    empty_as_null: true
+    tf_name: file_type_groups_included
+    type: Set
+    description: File type groups included for file control.
+    attributes:
+      - model_name: id
+        id: true
+        mandatory: true
+        type: Int64
+        description: ID of the file type group.
+        example: 6
+        test_value: data.secureaccess_dlp_file_type_groups.all.items["Documents"].id
+      - model_name: name
+        type: String
+        description: Name of the file type group.
+        example: Documents
+        exclude_test: true
+  - model_name: fileTypesExcluded
+    empty_as_null: true
+    tf_name: file_types_excluded
+    type: Set
+    description: File types excluded from file control.
+    attributes:
+      - model_name: id
+        id: true
+        mandatory: true
+        type: Int64
+        description: ID of the file type.
+        example: 156
+        test_value: data.secureaccess_dlp_file_types.all.items["dbf"].id
+      - model_name: name
+        type: String
+        description: Name of the file type.
+        example: dbf
+  - model_name: fileTypeGroupsExcluded
+    empty_as_null: true
+    tf_name: file_type_groups_excluded
+    type: Set
+    description: File type groups excluded from file control.
+    attributes:
+      - model_name: id
+        id: true
+        mandatory: true
+        type: Int64
+        description: ID of the file type group.
+        example: 2
+        test_value: data.secureaccess_dlp_file_type_groups.all.items["Compressed files"].id
+      - model_name: name
+        type: String
+        description: Name of the file type group.
+        example: Compressed files
+  - model_name: detectUnclassifiedFiles
+    default_value: false
+    tf_name: unclassified_files_scan
+    type: Bool
+    description: Specifies whether files with no labels are scanned and logged. Applicable only when `file_labels` is unset.
+    example: false
+  
+  # Identities
+  - model_name: identities
+    exclude_test: true # API rejects whole identity types (originTypeId only) with 400
+    empty_as_null: true
+    tf_name: identities_included
+    type: Set
+    description: Identities included for scanning. # Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.
+    attributes:
+      # - model_name: originId
+      #   empty_as_null: true
+      #   tf_name: id
+      #   type: Int64
+      #   description: ID of the identity.
+      #   example: 1442790899
+      #   exclude_test: true
+      - model_name: originTypeId
+        tf_name: type_id
+        mandatory: true
+        id: true
+        type: Int64
+        description: Type ID of the identity, `3` for AD Groups or `7` for AD Users.
+        example: 3
+  - model_name: excludedIdentities
+    exclude_test: true # API rejects whole identity types (originTypeId only) with 400
+    empty_as_null: true
+    tf_name: identities_excluded
+    type: Set
+    description: Identities excluded from scanning. # Use `type_id` to specify whole types of identities (i.a. AD Groups). Add `id` to specify individual identities within `type_id`.
+    attributes:
+      # - model_name: originId
+      #   empty_as_null: true
+      #   tf_name: id
+      #   type: Int64
+      #   description: ID of the identity.
+      #   exclude_example: true
+      #   exclude_test: true
+      - model_name: originTypeId
+        tf_name: type_id
+        mandatory: true
+        id: true
+        type: Int64
+        description: Type ID of the identity, `3` for AD Groups or `7` for AD Users.
+        example: 7
+  - model_name: domains
+    empty_as_null: true
+    data_path: ["incrementalConfig"]
+    tf_name: user_domain_destinations
+    type: Set
+    element_type: String
+    description: User domain destinations to scan.
+    example: example.com
+  - model_name: owners
+    empty_as_null: true
+    data_path: ["incrementalConfig"]
+    tf_name: file_owner_email_addresses
+    type: Set
+    element_type: String
+    description: Email addresses of the file owners to scan.
+    example: owner@example.com
+
+  # Resources
+  - model_name: resourceIds
+    empty_as_null: true
+    exclude_test: true # Test platform instances have no resources
+    data_path: ["incrementalConfig"]
+    tf_name: platform_instance_resource_ids
+    type: Set
+    element_type: String
+    description: IDs of the resources to scan.
+    example: "arn:aws:s3:::my-bucket"
+
+  # Exposure
+  - model_name: exposure
+    empty_as_null: true
+    tf_name: exposures_included
+    data_path: ["incrementalConfig", "exposures.0"]
+    type: List
+    description: File sharing exposures to consider in addition to the other settings of the DLP SaaS API Rule.
+    attributes:
+      - model_name: type
+        type: String
+        mandatory: true
+        enum_values: ["EXTERNAL", "INTERNAL", "SPECIFIC", "PUBLIC", "DOMAIN"]
+        description: Type of the exposure.
+        example: INTERNAL
+      - model_name: users
+        empty_as_null: true
+        exclude_test: true
+        type: Set
+        element_type: String
+        description: Users to consider for the exposure.
+      - model_name: domains
+        empty_as_null: true
+        exclude_test: true
+        type: Set
+        element_type: String
+        description: Domains to consider for the exposure.
+
+  # Action
+  - model_name: action
+    type: String
+    mandatory: true
+    description: Action of the DLP SaaS API Rule.
+    example: MONITOR
+    enum_values: ["DELETE", "MONITOR"]
+
+  # User Notifications
+  - model_name: notifyOwner
+    empty_as_null: true
+    tf_name: email_notify_owner
+    type: Bool
+    description: Specifies whether email notifications are sent to the file owner.
+    example: true
+  - model_name: notifyActor
+    empty_as_null: true
+    tf_name: email_notify_actor
+    type: Bool
+    description: Specifies whether email notifications are sent to the actor.
+    example: true
+  - model_name: notifyManager
+    empty_as_null: true
+    tf_name: email_notify_actors_manager
+    type: Bool
+    description: Specifies whether email notifications are sent to the actor's manager.
+    example: true
+  - model_name: customEmailsNotification
+    empty_as_null: true
+    tf_name: email_notify_custom_recipients
+    type: Set
+    element_type: String
+    description: Email addresses of custom recipients of email notifications.
+    example: user1@example.com
+    exclude_test: true # This is failing on PATCH
+  # notificationTemplateUuid conditionally added in model_secureaccess_dlp_saas_api_rule.go
+  - model_name: notificationTemplateUuid
+    patch_merge_no_clear: true
+    empty_as_null: true
+    tf_name: email_notification_template_id
+    type: String
+    description: ID of the email notification template.
+    example: 00000000-0000-0000-0000-000000000000
+    exclude_example: true
+    exclude_test: true
+
+test_prerequisites: |-
+  variable "saas_api_platform_and_instance_name" { default = null } // tests will set $TF_VAR_saas_api_platform_and_instance_name
+
+  data "secureaccess_dlp_builtin_classification" "test" {
+    name = "Built-in PCI Classification"
+  }
+  data "secureaccess_dlp_file_types" "all" {}
+  data "secureaccess_dlp_file_type_groups" "all" {}
+
+  data "secureaccess_platform_instances" "test" {
+    items = {
+      (var.saas_api_platform_and_instance_name) = {}
+    }
+  }

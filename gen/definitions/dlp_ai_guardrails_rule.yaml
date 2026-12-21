@@ -47,7 +47,7 @@ attributes:
     type: Set
     element_type: String
     mandatory: true
-    description: Select where to search for the selected data classifications.
+    description: Places to search for the data classifications.
     example: "CONTENT"
     enum_values: ["CONTENT", "FILENAME"]
   - model_name: classifications
@@ -315,7 +315,7 @@ attributes:
     tf_name: email_notify_custom_recipients
     type: Set
     element_type: String
-    description: Sends email notifications to custom email addresses.
+    description: Email addresses of custom recipients of email notifications.
     example: user1@example.com
     exclude_test: true # This is failing on PATCH
   # notificationTemplateUuid conditionally added in model_secureaccess_dlp_ai_guardrails_rule.go

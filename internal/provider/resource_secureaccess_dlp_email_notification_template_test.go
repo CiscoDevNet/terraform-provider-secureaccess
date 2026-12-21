@@ -75,3 +75,39 @@ func testAccSecureAccessDLPEmailNotificationTemplateConfig_all() string {
 }
 
 // End of section. //template:end testAccConfigAll
+
+// TestAccSecureAccessDLPEmailNotificationTemplateUpdate changes all attributes in place, including switching
+// between `realtime_dlp` and `saas_api_dlp`, and verifies the result with an import read from the API.
+func TestAccSecureAccessDLPEmailNotificationTemplateUpdate(t *testing.T) {
+	const name = "secureaccess_dlp_email_notification_template.test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccSecureAccessDLPEmailNotificationTemplateConfig_all(),
+			},
+			{
+				Config: `resource "secureaccess_dlp_email_notification_template" "test" {
+	name         = "my_dlp_email_notification_template_updated"
+	subject      = "Updated subject"
+	body_html    = "<p>Updated body, violation ID: {eventId}.</p>"
+	saas_api_dlp = true
+}
+`,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "name", "my_dlp_email_notification_template_updated"),
+					resource.TestCheckResourceAttr(name, "subject", "Updated subject"),
+					resource.TestCheckResourceAttr(name, "body_html", "<p>Updated body, violation ID: {eventId}.</p>"),
+					resource.TestCheckNoResourceAttr(name, "realtime_dlp"),
+					resource.TestCheckResourceAttr(name, "saas_api_dlp", "true"),
+				),
+			},
+			{
+				ResourceName:      name,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}

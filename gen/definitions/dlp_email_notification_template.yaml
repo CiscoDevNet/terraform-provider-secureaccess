@@ -1,5 +1,6 @@
 # Manual resource
 # -> ValidateConfig() (exactly one of `realtime_dlp` and `saas_api_dlp` must be `true`)
+# -> TestAccSecureAccessDLPEmailNotificationTemplateUpdate() (update of all attributes, verified with an import)
 # APIBEHAVIOUR: the ID is in `uuid`, the list response has the full details (`items`)
 # APIBEHAVIOUR: there is no PUT route, PATCH replaces the nested objects `content` and `supportedFeatures` as a whole,
 #               and `content` requires both `body.html` and `subject` (400 otherwise), see `PatchMergePaths()` in gen/generator.go

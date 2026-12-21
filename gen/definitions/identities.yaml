@@ -1,13 +1,12 @@
-# Manual data source
-# Read() - own offset/limit pagination with single Get() calls, items read from `data`
-#        - `search` sent as `search` query parameter
-#        - deleted identities (`deleted` true or `(deleted)` in the name) skipped unless `include_deleted` is true
-#        - duplicate names (case-insensitive) raise a warning, first identity is kept
-#        - warns about names in `items` not found, as fromBody() drops them silently
+# Manual data source, see the "Retrieving Identities" guide for the user-facing behaviour
+# Read() - own offset/limit pagination, `search` as query parameter, deleted identities skipped unless `include_deleted`
+#        - `items` keys from identityKey(), duplicate keys warned (first kept), keys not found warned
+# fromBody() - manual, keys matched case-insensitively against identityKey(), then against `label`
+# model imports - manual, `regexp` used by identityKey()
 # `identity_type` is a `reference` sent as `identitytypes` query parameter of `rest_endpoint`, to make it required
 # APIBEHAVIOUR: offset/limit pagination without count, `limit` (max 5000) must always be set
-# APIBEHAVIOUR: no API parameter for deleted identities, filtered on `deleted` field and `(deleted)` in the name
-# APIBEHAVIOUR: some deleted identities have `deleted` false, only the name is suffixed with `(deleted)`
+# APIBEHAVIOUR: identities only have `id`, `type`, `label` and `deleted`; `label` format depends on the directory source
+# APIBEHAVIOUR: no API parameter for deleted identities; some have `deleted` false and only `(deleted)` in the label
 ---
 name: Identities
 rest_endpoint: /reports/v2/identities?identitytypes=%v
@@ -18,10 +17,10 @@ no_id: true
 is_bulk: true
 skip_test: true
 ds_description: >-
-  This is Early Access and may be subject to changes.
-  This resource reads Identities of a single identity type.\n
+  This data source is Early Access and may change in future releases.
+  This data source reads Identities of a single identity type.\n
   If `items` is empty, all Identities of `identity_type` are returned, otherwise only the listed ones.\n
-  If `search` is provided, only Identities matching the search string are returned.\n
+  See the [Retrieving Identities guide](../guides/retrieving_identities) for the keys of `items` and for examples.\n
 attributes:
   - model_name: identitytypes
     tf_name: identity_type
@@ -87,7 +86,7 @@ attributes:
   - tf_name: items
     type: Map
     description: >-
-      Map of Identities. The key of the map is the name of the individual Identity.
+      Map of Identities. The key of the map is the label of the individual Identity.
     map_key_example: Finance
     map_key_model_name: label
     attributes:
@@ -97,6 +96,10 @@ attributes:
         description: ID of the Identity.
         exclude_example: true
         exclude_test: true
+      - model_name: label
+        type: String
+        description: Label of the Identity.
+        exclude_example: true
       - model_name: id
         data_path: ["type"]
         tf_name: type_id

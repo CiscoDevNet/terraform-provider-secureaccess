@@ -3,16 +3,16 @@
 page_title: "secureaccess_identities Data Source - terraform-provider-secureaccess"
 subcategory: "Resources"
 description: |-
-  This is Early Access and may be subject to changes. This resource reads Identities of a single identity type.
+  This data source is Early Access and may change in future releases. This data source reads Identities of a single identity type.
   If items is empty, all Identities of identity_type are returned, otherwise only the listed ones.
-  If search is provided, only Identities matching the search string are returned.
+  See the Retrieving Identities guide ../guides/retrieving_identities for the keys of items and for examples.
 ---
 
 # secureaccess_identities (Data Source)
 
-This is Early Access and may be subject to changes. This resource reads Identities of a single identity type.
+This data source is Early Access and may change in future releases. This data source reads Identities of a single identity type.
  If `items` is empty, all Identities of `identity_type` are returned, otherwise only the listed ones.
- If `search` is provided, only Identities matching the search string are returned.
+ See the [Retrieving Identities guide](../guides/retrieving_identities) for the keys of `items` and for examples.
 
 ## Example Usage
 
@@ -38,7 +38,7 @@ data "secureaccess_identities" "example" {
 
 - `include_deleted` (Boolean) Specifies whether to include deleted identities, i.e. marked as deleted or with `(deleted)` in the name.
   - Default value: `false`
-- `items` (Attributes Map) Map of Identities. The key of the map is the name of the individual Identity. (see [below for nested schema](#nestedatt--items))
+- `items` (Attributes Map) Map of Identities. The key of the map is the label of the individual Identity. (see [below for nested schema](#nestedatt--items))
 - `search` (String) Search string, only Identities where it appears in the Identity data are returned.
 
 <a id="nestedatt--items"></a>
@@ -48,4 +48,5 @@ Read-Only:
 
 - `deleted` (Boolean) Specifies whether the Identity is deleted.
 - `id` (Number) ID of the Identity.
+- `label` (String) Label of the Identity.
 - `type_id` (Number) Type ID of the Identity.

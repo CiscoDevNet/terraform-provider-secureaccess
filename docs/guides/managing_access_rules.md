@@ -358,6 +358,8 @@ Most attributes take IDs. They can come from resources managed in the same confi
 Using `secureaccess_site.example.id` or `secureaccess_roaming_computer.example.id` fails at apply, use
 `secureaccess_site.example.origin_id` or `secureaccess_roaming_computer.example.origin_id` instead.
 
+See the [Retrieving Identities guide](retrieving_identities) for the keys to use in `secureaccess_identities` `items`.
+
 ```terraform
 data "secureaccess_content_categories" "example" {
   items = {

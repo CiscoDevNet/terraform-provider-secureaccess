@@ -809,6 +809,14 @@ func (data *{{camelCase .Name}}) fromBodyUnknowns(ctx context.Context, res gjson
 {{if .PutDelete}}
 // toBodyPutDelete is used to create the body for PUT requests to clear the resource state
 func (data {{camelCase .Name}}) toBodyPutDelete(ctx context.Context) string {
+	{{- if .SettingsList}}
+	body := "[]"
+	{{- range .Attributes}}
+	{{- if .DefaultValue}}
+	body, _ = sjson.Set(body, "-1", map[string]any{"settingName": "{{.SettingName}}", "settingValue": {{if isListSet .}}[]any{}{{else if eq .Type "String"}}{{printf "%q" .DefaultValue}}{{else}}{{.DefaultValue}}{{end}}})
+	{{- end}}
+	{{- end}}
+	{{- else}}
 	body := ""
 	if data.Id.ValueString() != "" {
 		body, _ = sjson.Set(body, "id", data.Id.ValueString())
@@ -816,6 +824,7 @@ func (data {{camelCase .Name}}) toBodyPutDelete(ctx context.Context) string {
 	if data.Type.ValueString() != "" {
 		body, _ = sjson.Set(body, "type", data.Type.ValueString())
 	}
+	{{- end}}
 	return body
 }
 {{- end}}

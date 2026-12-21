@@ -34,8 +34,10 @@ func TestAccDataSourceSecureAccessAccessPolicySettings(t *testing.T) {
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "zta_user_reauthentication_interval", "485"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "editing_session_duration", "55"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "editing_session_extension", "6"))
+	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_access_policy_settings.test", "internet_security_profile_id"))
+	checks = append(checks, resource.TestCheckResourceAttrSet("data.secureaccess_access_policy_settings.test", "private_security_profile_id"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "microsoft_365_compatibility", "true"))
-	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "decryption_global", "true"))
+	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "decryption_global", "false"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "log_decrypted_internet_destinations", "true"))
 	checks = append(checks, resource.TestCheckResourceAttr("data.secureaccess_access_policy_settings.test", "log_decrypted_private_resources", "true"))
 	resource.Test(t, resource.TestCase{
@@ -43,7 +45,7 @@ func TestAccDataSourceSecureAccessAccessPolicySettings(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccDataSourceSecureAccessAccessPolicySettingsConfig(),
+				Config: testAccDataSourceSecureAccessAccessPolicySettingsPrerequisitesConfig + testAccDataSourceSecureAccessAccessPolicySettingsConfig(),
 				Check:  resource.ComposeTestCheckFunc(checks...),
 			},
 		},
@@ -53,6 +55,29 @@ func TestAccDataSourceSecureAccessAccessPolicySettings(t *testing.T) {
 // End of section. //template:end testAccDataSource
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testPrerequisites
+
+const testAccDataSourceSecureAccessAccessPolicySettingsPrerequisitesConfig = `
+data "secureaccess_threat_category" "test" {
+  name = "Default Web Settings"
+}
+
+data "secureaccess_notification_page" "test" {
+  name = "Default Settings"
+}
+
+resource "secureaccess_security_profile" "internet" {
+  name                 = "my_access_policy_settings_internet"
+  type                 = "internet"
+  threat_category_id   = data.secureaccess_threat_category.test.id
+  notification_page_id = data.secureaccess_notification_page.test.id
+}
+
+resource "secureaccess_security_profile" "private" {
+  name = "my_access_policy_settings_private"
+  type = "private"
+}
+`
+
 // End of section. //template:end testPrerequisites
 
 // Section below is generated&owned by "gen/generator.go". //template:begin testAccDataSourceConfig
@@ -64,7 +89,7 @@ func testAccDataSourceSecureAccessAccessPolicySettingsConfig() string {
 	config += `	editing_session_duration = 55` + "\n"
 	config += `	editing_session_extension = 6` + "\n"
 	config += `	microsoft_365_compatibility = true` + "\n"
-	config += `	decryption_global = true` + "\n"
+	config += `	decryption_global = false` + "\n"
 	config += `	decryption_disable_for_sources = ["10.10.0.0/24"]` + "\n"
 	config += `	log_decrypted_internet_destinations = true` + "\n"
 	config += `	log_decrypted_private_resources = true` + "\n"

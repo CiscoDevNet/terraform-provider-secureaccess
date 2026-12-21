@@ -30,12 +30,12 @@ data "secureaccess_access_policy_settings" "example" {
 - `decryption_global` (Boolean) Specifies whether global decryption is enabled.
 - `editing_session_duration` (Number) How long an editing session lasts before it automatically expires.
 - `editing_session_extension` (Number) Allow admins to extend their editing session once it's close to expiring (minutes per extension).
-- `internet_security_profile_id` (Number) ID of the default Security Profile for internet access.
+- `internet_security_profile_id` (Number) ID of the default Security Profile for internet access. Defaults to the ID of the `Default Web Policy` Security Profile.
 - `ips_profile_id` (Number) ID of the default IPS profile.
 - `log_decrypted_internet_destinations` (Boolean) Specifies whether decrypted traffic to internet destinations is logged.
 - `log_decrypted_private_resources` (Boolean) Specifies whether decrypted traffic to private resources is logged.
 - `microsoft_365_compatibility` (Boolean) Specifies whether Microsoft 365 compatibility is enabled.
-- `private_security_profile_id` (Number) ID of the default Security Profile for private access.
-- `tenant_control_profile_id` (Number) ID of the default Tenant Control profile.
+- `private_security_profile_id` (Number) ID of the default Security Profile for private access. Defaults to the ID of the `System Provided - Private Access` Security Profile.
+- `tenant_control_profile_id` (Number) ID of the default Tenant Control profile. Defaults to the ID of the `Global Tenant Controls` Tenant Control.
 - `zta_user_reauthentication` (Boolean) Specifies whether ZTA users reauthenticate at regular intervals.
 - `zta_user_reauthentication_interval` (Number) Frequency in minutes with which ZTA users verify their identity.

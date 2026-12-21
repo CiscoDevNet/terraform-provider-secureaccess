@@ -361,7 +361,9 @@ data "secureaccess_identities" "finance" {
 ```
 
 Objects created in the same `terraform apply` are sometimes not yet known to the rules API, which then rejects their IDs.
-The provider retries such requests up to 3 times before failing.
+The provider retries such requests for up to about 3.5 minutes before failing. A new Site, for example, can take
+over 2 minutes before a rule accepts its `origin_id`. A rule referencing an ID that does not exist therefore also fails
+only after these retries.
 
 ### Combined identity types
 

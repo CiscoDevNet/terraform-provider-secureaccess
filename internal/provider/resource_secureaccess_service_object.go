@@ -172,15 +172,6 @@ func (r *ServiceObjectResource) Create(ctx context.Context, req resource.CreateR
 	plan.Id = types.StringValue(res.Get("id").String())
 	plan.fromBodyUnknowns(ctx, res.Result)
 
-	// Wait until the API returns the created object, as it may not be usable by other objects before
-	res, err = waitUntilReadable(ctx, func() (secureaccess.Res, error) {
-		return r.client.Get(ctx, plan.getPath()+"/"+url.QueryEscape(plan.Id.ValueString()), reqMods...)
-	})
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve created object (GET), got error: %s, %s", err, res.String()))
-		return
-	}
-
 	tflog.Debug(ctx, fmt.Sprintf("%s: Create finished successfully", plan.Id.ValueString()))
 
 	diags = resp.State.Set(ctx, &plan)

@@ -1,5 +1,5 @@
 # APIBEHAVIOUR: the name of a deleted object stays reserved for some seconds, a create with it is rejected with 400
-#               `unique key constraint violated` (`eventually_consistent` retries it)
+#               `unique key constraint violated` (`retry_400_on_create` retries it)
 ---
 name: Network Object
 rest_endpoint: /policies/v2/objects/networkObjects
@@ -8,7 +8,7 @@ paginator:
   items_path: results
   total_path: count
 doc_category: Resources
-eventually_consistent: true
+retry_400_on_create: true
 attributes:
   - model_name: name
     type: String

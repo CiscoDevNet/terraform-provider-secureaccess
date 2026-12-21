@@ -329,3 +329,30 @@ resource "secureaccess_access_rule" "test" {
 		},
 	})
 }
+
+// Internet rule with a Site created in the same apply: the API accepts a new Site's `origin_id` only after up to ~2.5
+// minutes, the rule POST is retried meanwhile (retryAccessRuleInvalidIds)
+func TestAccSecureAccessAccessRuleNewSite(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+resource "secureaccess_site" "test" {
+  name = "my_access_rule_new_site"
+}
+
+resource "secureaccess_access_rule" "test" {
+  name                = "my_access_rule_new_site"
+  action              = "block"
+  log_level           = "LOG_ALL"
+  traffic_type        = "PUBLIC_INTERNET"
+  source_identity_ids = [secureaccess_site.test.origin_id]
+}
+`,
+				Check: resource.TestCheckTypeSetElemAttrPair("secureaccess_access_rule.test", "source_identity_ids.*", "secureaccess_site.test", "origin_id"),
+			},
+		},
+	})
+}

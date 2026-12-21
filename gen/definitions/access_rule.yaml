@@ -5,7 +5,7 @@
 #                     with content categories, and the security settings not supported by `traffic_type`
 #                     (`internet_security_profile_id`, `tenant_control_profile_id`, `private_security_profile_id`,
 #                     `zta_user_reauthentication`, `zta_user_reauthentication_interval`)
-# -> Create(), Update() - POST/PUT are retried 3 times (10s, 20s, 30s) if the API rejects referenced IDs (retryAccessRuleInvalidIds)
+# -> Create(), Update() - POST/PUT are retried 6 times (10s, 20s, ... 60s, 210s in total) if the API rejects referenced IDs (retryAccessRuleInvalidIds)
 # -> Update() - `rulePriority` is read from the API if `priority` is not configured
 # Manual model
 # -> adjustBody() - expands the combined identity types (identityTypesCombined, negative IDs) of `source_identity_type_ids`,
@@ -30,7 +30,8 @@
 # APIBEHAVIOUR: PUT requires `rulePriority`
 # APIBEHAVIOUR: `umbrella.destination.geolocations` is only accepted on internet rules with action `block`, as the only
 #               destination condition, and not together with source geolocations
-# APIBEHAVIOUR: IDs of objects created shortly before may be rejected (400 `the ID's provided for ... are not valid for org`), retry succeeds
+# APIBEHAVIOUR: IDs of objects created shortly before may be rejected (400 `the ID's provided for ... are not valid for org`), retry succeeds.
+#               A new Site's `originId` as a source identity of an internet rule was rejected for 16s to ~150s, objects are accepted at once
 # APIBEHAVIOUR: invalid `private_resource_ids` are accepted
 # APIBEHAVIOUR: `umbrella.source.ip_address` accepts IPs and CIDRs (no ranges) and is rejected in a source AND
 # APIBEHAVIOUR: `umbrella.source.composite_inline_ip` holds at most one `{ip, port}` item (no `protocol`) and is supported

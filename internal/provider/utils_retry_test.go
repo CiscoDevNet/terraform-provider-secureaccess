@@ -69,44 +69,6 @@ func TestRetryNameReserved(t *testing.T) {
 	}
 }
 
-func TestWaitUntilReadable(t *testing.T) {
-	defer func(d time.Duration) { readableDelay = d }(readableDelay)
-	readableDelay = time.Millisecond
-	response := func(status int) secureaccess.Res {
-		return secureaccess.Res{Result: gjson.Parse(`{"id":1}`), StatusCode: status}
-	}
-	notFound := make([]secureaccess.Res, readableRetries+2)
-	for i := range notFound {
-		notFound[i] = response(404)
-	}
-	cases := []struct {
-		name     string
-		failures []secureaccess.Res
-		calls    int
-		fails    bool
-	}{
-		{"found", nil, 1, false},
-		{"not found then found", notFound[:3], 4, false},
-		{"not found exhausted", notFound, readableRetries + 1, true},
-		{"other error not retried", []secureaccess.Res{response(500)}, 1, true},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			calls := 0
-			_, err := waitUntilReadable(context.Background(), func() (secureaccess.Res, error) {
-				calls++
-				if calls <= len(c.failures) {
-					return c.failures[calls-1], errors.New("HTTP Request failed")
-				}
-				return response(200), nil
-			})
-			if calls != c.calls || (err != nil) != c.fails {
-				t.Errorf("got %d calls, error %v, expected %d calls, error %v", calls, err, c.calls, c.fails)
-			}
-		})
-	}
-}
-
 // TestAccRetryNameReserved creates a Service Object, deletes it and creates it again with the same name at once,
 // which the API rejects until the name is released. Run with TF_ACC set.
 func TestAccRetryNameReserved(t *testing.T) {

@@ -635,8 +635,9 @@ func accessRuleConfigured(conditions []accessRuleCondition, tfName string) bool 
 }
 
 // accessRuleInvalidIdsRetries is the number of retries of a rule POST/PUT rejected for referencing IDs unknown to the
-// policy service, which happens for objects created shortly before (e.g. in the same apply)
-const accessRuleInvalidIdsRetries = 3
+// policy service, which happens for objects created shortly before (e.g. in the same apply). With
+// accessRuleInvalidIdsDelay they wait up to 210s, a new Site is accepted as a source identity only after up to ~150s
+const accessRuleInvalidIdsRetries = 6
 
 // accessRuleInvalidIdsDelay is multiplied by the attempt number to get the delay before a retry
 var accessRuleInvalidIdsDelay = 10 * time.Second

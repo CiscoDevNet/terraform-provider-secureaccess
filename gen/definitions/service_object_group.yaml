@@ -2,7 +2,7 @@
 # -> adjustBody() APIBEHAVIOUR: Service Object & Service Object Group req & resp JSON do not match
 # -> ConfigValidators() (At least one of `service_objects`, `service_object_groups`, `literals` needs to be specified)
 # APIBEHAVIOUR: the name of a deleted object stays reserved for some seconds, a create with it is rejected with 400
-#               `unique key constraint violated` (`eventually_consistent` retries it)
+#               `unique key constraint violated` (`retry_400_on_create` retries it)
 ---
 name: Service Object Group
 rest_endpoint: /policies/v2/objects/serviceObjectGroups
@@ -12,7 +12,7 @@ paginator:
   total_path: count
 adjust_body: true
 doc_category: Resources
-eventually_consistent: true
+retry_400_on_create: true
 attributes:
   - model_name: name
     type: String

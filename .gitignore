@@ -44,3 +44,6 @@ CLAUDE.md
 
 # Locally built provider binary
 /terraform-provider-secureaccess
+
+# SBOM files generated during release
+*_sbom.*.json

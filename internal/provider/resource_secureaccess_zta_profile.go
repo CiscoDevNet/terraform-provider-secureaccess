@@ -70,7 +70,7 @@ func (r *ZTAProfileResource) Metadata(ctx context.Context, req resource.Metadata
 func (r *ZTAProfileResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		// This description is used by the documentation generator and the language server.
-		MarkdownDescription: helpers.NewAttributeDescription("This resource manages ZTA Profile. The order of created profiles is determined by order they are created by Terraform and `priority`, hence they may not be created in the order `priority` suggests. Subsequent update will fix ordering.").String,
+		MarkdownDescription: helpers.NewAttributeDescription("This resource manages ZTA Profile. The API renumbers the priorities of all ZTA Profiles to contiguous values starting from `1`. Terraform creates independent profiles in no particular order, so their priorities may not follow the configured `priority` values, unless the creation order is enforced, e.g. with `depends_on`. Configure contiguous priorities starting from `1` across all ZTA Profiles of the organization, otherwise the renumbered priorities returned by the API show as changes on every plan.").String,
 
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
@@ -96,7 +96,7 @@ func (r *ZTAProfileResource) Schema(ctx context.Context, req resource.SchemaRequ
 				},
 			},
 			"priority": schema.Int64Attribute{
-				MarkdownDescription: helpers.NewAttributeDescription("Priority of the ZTA Profile. Profiles should have contiguous priority values starting from 1. The default profile, named `Default ZTA Profile`, always has priority `0`.").String,
+				MarkdownDescription: helpers.NewAttributeDescription("Priority of the ZTA Profile. The default profile, named `Default ZTA Profile`, always has priority `0`.").String,
 				Required:            true,
 			},
 			"operating_system_macos": schema.BoolAttribute{

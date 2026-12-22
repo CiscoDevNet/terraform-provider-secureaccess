@@ -560,6 +560,26 @@ func PatchMergePaths(attributes []YamlConfigAttribute) []PatchMergePath {
 	return paths
 }
 
+// Templating helper function to return the unique top-level body paths replaced by `toBodyPatch` (`patch_update_json`).
+// The paths are those of PatchMergePaths, without attributes with `requires_replace`, as a change of those replaces the object.
+// Attributes with `data_path` share the path of their top-level object, which is replaced as a whole.
+func PatchJsonPaths(attributes []YamlConfigAttribute) []string {
+	var paths []string
+	for _, attr := range attributes {
+		if (attr.Computed && !attr.ComputedBodyParam) || attr.TfOnly || attr.Value != "" || attr.ResourceId || attr.Reference || attr.RequiresReplace {
+			continue
+		}
+		path := attr.ModelName
+		if len(attr.DataPath) > 0 {
+			path = attr.DataPath[0]
+		}
+		if !slices.Contains(paths, path) {
+			paths = append(paths, path)
+		}
+	}
+	return paths
+}
+
 // Map of templating functions
 var functions = template.FuncMap{
 	"toGoName":                     ToGoName,
@@ -599,6 +619,7 @@ var functions = template.FuncMap{
 	"listEntryJson":                ListEntryJson,
 	"listEntryValueKey":            ListEntryValueKey,
 	"patchMergePaths":              PatchMergePaths,
+	"patchJsonPaths":               PatchJsonPaths,
 }
 
 func (attr *YamlConfigAttribute) init(parentGoTypeName string) error {
@@ -741,7 +762,13 @@ func validateConditionAttribute(attr YamlConfigAttribute) error {
 // validatePatchUpdate checks that the `patch_update_*` flags are only used with supported features
 func validatePatchUpdate(config YamlConfig) error {
 	if config.PatchUpdateJson {
-		return fmt.Errorf("`patch_update_json: true` is not yet supported by templates")
+		if config.PatchUpdateMerge || config.SettingsList {
+			return fmt.Errorf("`patch_update_json: true` cannot be combined with `patch_update_merge: true` or `settings_list: true`")
+		}
+		if config.NoId {
+			return fmt.Errorf("`patch_update_json: true` cannot be combined with `no_id: true`, the PATCH is sent to `rest_endpoint`/ID")
+		}
+		return nil
 	}
 	if !config.PatchUpdateMerge {
 		return nil

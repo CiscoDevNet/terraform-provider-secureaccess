@@ -1,11 +1,14 @@
 # adjustBody appends the nat_source_csa_to_site_cidr source rule (sourceTranslation) to routing.data.routingRules
 # adjustRead reads nat_source_csa_to_site_cidr from that rule
 # ValidateConfig requires nat_source_csa_to_site_cidr when routing_type is nat
+# Update() is manual: after the PATCH (`patch_update_json`, see toBodyPatch) the group is read again if the hubs recomputed by a
+#   region change are not in the response
 # APIBEHAVIOUR: the list items have no `hubs[].datacenter.ip`/`ipv6` and no `routing.data.routingRules`, the data source reads
 #               the group by ID after the name lookup (`data_source_query_read_by_id`)
 ---
 name: Network Tunnel Group
 rest_endpoint: /deployments/v2/networktunnelgroups
+patch_update_json: true
 paginator:
   type: OffsetLimitKeyedPagination
   items_path: data

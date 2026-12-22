@@ -695,6 +695,27 @@ func (r *{{camelCase .Name}}Resource) Update(ctx context.Context, req resource.U
 	} else {
 		tflog.Debug(ctx, fmt.Sprintf("%s: No changes to PATCH", plan.Id.ValueString()))
 	}
+	{{- else if .PatchUpdateJson}}
+
+	var res secureaccess.Res
+	var err error
+	body := plan.toBodyPatch(ctx, state)
+	if body != "" {
+		res, err = r.client.Patch(ctx, plan.getPath()+"/"+url.QueryEscape(plan.Id.ValueString()), body, reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to configure object (PATCH), got error: %s, %s", err, res.String()))
+			return
+		}
+	} else {
+		// Nothing to PATCH (e.g. an attribute was only removed from configuration), the object is read to resolve unknown computed values
+		tflog.Debug(ctx, fmt.Sprintf("%s: No changes to PATCH", plan.Id.ValueString()))
+		res, err = r.client.Get(ctx, plan.getPath()+"/"+url.QueryEscape(plan.Id.ValueString()), reqMods...)
+		if err != nil {
+			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Failed to retrieve object (GET), got error: %s, %s", err, res.String()))
+			return
+		}
+	}
+	plan.fromBodyUnknowns(ctx, res.Result)
 	{{- else}}
 
 	body := plan.toBody(ctx, state)

@@ -381,6 +381,45 @@ func (data {{camelCase .Name}}) toBodyPatchMerge(ctx context.Context, state {{ca
 {{end}}
 // End of section. //template:end toBodyPatchMerge
 
+// Section below is generated&owned by "gen/generator.go". //template:begin toBodyPatch
+{{if and (not .NoResource) .PatchUpdateJson}}
+// toBodyPatch returns a JSON Patch body with a `replace` operation for each top-level attribute which differs between data and state.
+// Attributes not set in data are left unchanged, as they cannot be unset with PATCH.
+// Returns an empty string if there is nothing to update.
+func (data {{camelCase .Name}}) toBodyPatch(ctx context.Context, state {{camelCase .Name}}) string {
+	planBody := data.toBody(ctx, {{camelCase .Name}}{})
+	stateBody := state.toBody(ctx, {{camelCase .Name}}{})
+	{{- if .AdjustBody}}
+	planBody = data.adjustBody(ctx, planBody)
+	stateBody = state.adjustBody(ctx, stateBody)
+	{{- end}}
+	ops := "[]"
+	for _, p := range []string{ {{- range $i, $p := patchJsonPaths .Attributes}}{{if $i}}, {{end}}"{{$p}}"{{end -}} } {
+		planValue := gjson.Get(planBody, p)
+		stateValue := gjson.Get(stateBody, p)
+		if !planValue.Exists() {
+			if stateValue.Exists() {
+				tflog.Warn(ctx, fmt.Sprintf("%s: %s is not configured, it is left unchanged as it cannot be unset with PATCH", data.Id.ValueString(), p))
+			}
+			continue
+		}
+		if stateValue.Exists() && planValue.Raw == stateValue.Raw {
+			continue
+		}
+		op := ""
+		op, _ = sjson.Set(op, "op", "replace")
+		op, _ = sjson.Set(op, "path", "/"+p)
+		op, _ = sjson.SetRaw(op, "value", planValue.Raw)
+		ops, _ = sjson.SetRaw(ops, "-1", op)
+	}
+	if !gjson.Get(ops, "0").Exists() {
+		return ""
+	}
+	return ops
+}
+{{end}}
+// End of section. //template:end toBodyPatch
+
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBody
 
 func (data *{{camelCase .Name}}) fromBody(ctx context.Context, res gjson.Result) {

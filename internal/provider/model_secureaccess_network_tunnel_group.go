@@ -193,21 +193,23 @@ func (data NetworkTunnelGroup) toBody(ctx context.Context, state NetworkTunnelGr
 
 // End of section. //template:end toBody
 
-// networkTunnelGroupPatchPaths lists top level body keys that can be updated with PATCH
-var networkTunnelGroupPatchPaths = []string{"name", "authIdPrefix", "passphrase", "region", "backupRegion", "routing", "resourceAttributes"}
+// Section below is generated&owned by "gen/generator.go". //template:begin toBodyPatch
 
-// toBodyPatch builds JSON Patch "replace" operations for the paths which differ between data and state.
+// toBodyPatch returns a JSON Patch body with a `replace` operation for each top-level attribute which differs between data and state.
+// Attributes not set in data are left unchanged, as they cannot be unset with PATCH.
 // Returns an empty string if there is nothing to update.
 func (data NetworkTunnelGroup) toBodyPatch(ctx context.Context, state NetworkTunnelGroup) string {
-	planBody := data.adjustBody(ctx, data.toBody(ctx, NetworkTunnelGroup{}))
-	stateBody := state.adjustBody(ctx, state.toBody(ctx, NetworkTunnelGroup{}))
+	planBody := data.toBody(ctx, NetworkTunnelGroup{})
+	stateBody := state.toBody(ctx, NetworkTunnelGroup{})
+	planBody = data.adjustBody(ctx, planBody)
+	stateBody = state.adjustBody(ctx, stateBody)
 	ops := "[]"
-	for _, p := range networkTunnelGroupPatchPaths {
+	for _, p := range []string{"name", "region", "backupRegion", "authIdPrefix", "passphrase", "routing", "resourceAttributes"} {
 		planValue := gjson.Get(planBody, p)
 		stateValue := gjson.Get(stateBody, p)
 		if !planValue.Exists() {
 			if stateValue.Exists() {
-				tflog.Warn(ctx, fmt.Sprintf("%s: %s removed from configuration, it cannot be unset with PATCH", data.Id.ValueString(), p))
+				tflog.Warn(ctx, fmt.Sprintf("%s: %s is not configured, it is left unchanged as it cannot be unset with PATCH", data.Id.ValueString(), p))
 			}
 			continue
 		}
@@ -225,6 +227,8 @@ func (data NetworkTunnelGroup) toBodyPatch(ctx context.Context, state NetworkTun
 	}
 	return ops
 }
+
+// End of section. //template:end toBodyPatch
 
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBody
 

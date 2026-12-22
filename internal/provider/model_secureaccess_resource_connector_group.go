@@ -124,21 +124,21 @@ func (data ResourceConnectorGroup) toBody(ctx context.Context, state ResourceCon
 
 // End of section. //template:end toBody
 
-// resourceConnectorGroupPatchPaths lists top level body keys that can be updated with PATCH
-var resourceConnectorGroupPatchPaths = []string{"name", "forwardDNS", "resourceIds"}
+// Section below is generated&owned by "gen/generator.go". //template:begin toBodyPatch
 
-// toBodyPatch builds JSON Patch "replace" operations for the paths which differ between data and state.
+// toBodyPatch returns a JSON Patch body with a `replace` operation for each top-level attribute which differs between data and state.
+// Attributes not set in data are left unchanged, as they cannot be unset with PATCH.
 // Returns an empty string if there is nothing to update.
 func (data ResourceConnectorGroup) toBodyPatch(ctx context.Context, state ResourceConnectorGroup) string {
 	planBody := data.toBody(ctx, ResourceConnectorGroup{})
 	stateBody := state.toBody(ctx, ResourceConnectorGroup{})
 	ops := "[]"
-	for _, p := range resourceConnectorGroupPatchPaths {
+	for _, p := range []string{"name", "forwardDNS", "resourceIds"} {
 		planValue := gjson.Get(planBody, p)
 		stateValue := gjson.Get(stateBody, p)
 		if !planValue.Exists() {
 			if stateValue.Exists() {
-				tflog.Warn(ctx, fmt.Sprintf("%s: %s removed from configuration, it cannot be unset with PATCH", data.Id.ValueString(), p))
+				tflog.Warn(ctx, fmt.Sprintf("%s: %s is not configured, it is left unchanged as it cannot be unset with PATCH", data.Id.ValueString(), p))
 			}
 			continue
 		}
@@ -156,6 +156,8 @@ func (data ResourceConnectorGroup) toBodyPatch(ctx context.Context, state Resour
 	}
 	return ops
 }
+
+// End of section. //template:end toBodyPatch
 
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBody
 

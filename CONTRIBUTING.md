@@ -45,12 +45,12 @@ go install
 
 ### Acceptance Tests
 
-In order to run the full suite of Acceptance tests, run `make testacc`. Make sure the respective environment variables are set (e.g., `SECUREACCESS_APIKEY`, `SECUREACCESS_APIKEYSECRET`, `SECUREACCESS_URL`).
+In order to run the full suite of Acceptance tests, run `make test`. Make sure the respective environment variables are set (e.g., `SECUREACCESS_API_KEY`, `SECUREACCESS_API_KEY_SECRET`), for example in a `.env` file created from `.env.sample`. Use `make test NAME="Network Object"` to run the tests of a single definition.
 
 Note: Acceptance tests create real resources.
 
 ```shell
-make testacc
+make test
 ```
 
 ## Sending Pull Requests

@@ -53,11 +53,14 @@ To generate or update documentation, run `go generate`.
 
 ## Acceptance tests
 
-Note: Acceptance tests create real resources. You'd need an Secure Access instance with an administrative user on the default global domain.
+In order to run the full suite of acceptance tests, run `make test`. Make sure the respective environment variables are set (`SECUREACCESS_API_KEY` and `SECUREACCESS_API_KEY_SECRET`), e.g. in a `.env` file created from [.env.sample](.env.sample).
 
-Depending on whether the environment is full or partial, the suite of Acceptance tests will
-execute all/partial tests:
+Note: Acceptance tests create real resources in the Secure Access organization of the API key.
 
 ```shell
-make testacc
+make test
 ```
+
+To run only the tests of one definition, pass its name, e.g. `make test NAME="Network Object"`. Add `DEBUG=1` to write a trace log to `test-output.log`, and `HIGH_VOLUME=1` to also run the tests creating hundreds of objects.
+
+To regenerate the code, examples and documentation, run `make gen` (or `make gen NAME="Network Object"` for a single definition).

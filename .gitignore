@@ -47,3 +47,7 @@ CLAUDE.md
 
 # SBOM files generated during release
 *_sbom.*.json
+
+# Local test environment and logs (see GNUmakefile)
+.env
+test-output.log

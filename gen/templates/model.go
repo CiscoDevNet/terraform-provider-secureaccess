@@ -431,16 +431,12 @@ func (data *{{camelCase .Name}}) fromBody(ctx context.Context, res gjson.Result)
 	}
 	{{- else if isNestedMap .}}
 	// Build lookup map for O(1) access
-	{{- if or $.ImportNameQuery $.IsBulk}}
+	{{- if $.IsBulk}}
 	itemsByName := make(map[string]gjson.Result)
 	res.{{if .ModelName}}Get("{{range .DataPath}}{{.}}.{{end}}{{.ModelName}}").{{end}}ForEach(func(_, v gjson.Result) bool {
 		if name := v.Get("{{.MapKeyModelName}}").String(); name != "" {
-			{{- if $.IsBulk}}
 			// Item names are matched case-insensitively
 			itemsByName[strings.ToLower(name)] = v
-			{{- else}}
-			itemsByName[name] = v
-			{{- end}}
 		}
 		return true
 	})
@@ -459,14 +455,11 @@ func (data *{{camelCase .Name}}) fromBody(ctx context.Context, res gjson.Result)
 		{{- if $.IsBulk}}
 		res, found := itemsByName[strings.ToLower(k)]
 		if !found {
-		{{- else if $.ImportNameQuery}}
-		res, found := itemsByName[k]
-		if !found {
 		{{- else}}
 		res, found := itemsById[data.Id.ValueString()]
 		if !found || data.Id.ValueString() == "" {
 		{{- end}}
-			{{- if or $.ImportNameQuery $.IsBulk -}}
+			{{- if $.IsBulk -}}
 			tflog.Debug(ctx, fmt.Sprintf("subresource not found, removing: name=%v", k))
 			{{- else -}}
 			tflog.Debug(ctx, fmt.Sprintf("subresource not found, removing: uuid=%s, key=%v", data.Id, k))

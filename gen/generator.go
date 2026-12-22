@@ -101,9 +101,7 @@ type YamlConfig struct {
 	NoImport                bool                  `yaml:"no_import"`
 	TfName                  string                `yaml:"tf_name"`
 	RestEndpoint            string                `yaml:"rest_endpoint"`
-	PutCreate               bool                  `yaml:"put_create"`
 	PutDelete               bool                  `yaml:"put_delete"`
-	NoUpdate                bool                  `yaml:"no_update"`
 	PatchUpdateMerge        bool                  `yaml:"patch_update_merge"`
 	PatchUpdateJson         bool                  `yaml:"patch_update_json"`
 	NoDelete                bool                  `yaml:"no_delete"`
@@ -116,7 +114,6 @@ type YamlConfig struct {
 	Attributes              []YamlConfigAttribute `yaml:"attributes"`
 	TestTags                []string              `yaml:"test_tags"`
 	TestPrerequisites       string                `yaml:"test_prerequisites"`
-	ImportNameQuery         bool                  `yaml:"import_name_query"`
 	AdjustBody              bool                  `yaml:"adjust_body"`
 	AdjustRead              bool                  `yaml:"adjust_read"`
 	DeprecationMessage      string                `yaml:"deprecation_message"`
@@ -186,7 +183,6 @@ type YamlConfigAttribute struct {
 	TestValue                   string                `yaml:"test_value"`
 	MinimumTestValue            string                `yaml:"minimum_test_value"`
 	TestTags                    []string              `yaml:"test_tags"`
-	PutCreateDataQuery          bool                  `yaml:"put_create_data_query"`
 	DataSourceQuery             bool                  `yaml:"data_source_query"`
 	DataSourceOptionalParameter bool                  `yaml:"data_source_optional_parameter"`
 	Sensitive                   bool                  `yaml:"sensitive"`
@@ -267,26 +263,6 @@ func GetDataSourceQueryAttributes(config YamlConfig) []YamlConfigAttribute {
 		}
 	}
 	return result
-}
-
-// Templating helper function to check if any of the attributes is a put create data query
-func HasPutCreateDataQuery(attributes []YamlConfigAttribute) bool {
-	for _, attr := range attributes {
-		if attr.PutCreateDataQuery {
-			return true
-		}
-	}
-	return false
-}
-
-// Templating helper function to return Put Create Data Query Attribute
-func GetPutCreateDataQueryAttribute(config YamlConfig) YamlConfigAttribute {
-	for _, attr := range config.Attributes {
-		if attr.PutCreateDataQuery {
-			return attr
-		}
-	}
-	return YamlConfigAttribute{}
 }
 
 // Templating helper function to return Attribute by TfName
@@ -586,45 +562,43 @@ func PatchMergePaths(attributes []YamlConfigAttribute) []PatchMergePath {
 
 // Map of templating functions
 var functions = template.FuncMap{
-	"toGoName":                       ToGoName,
-	"camelCase":                      CamelCase,
-	"snakeCase":                      SnakeCase,
-	"lowerFirst":                     LowerFirst,
-	"sprintf":                        fmt.Sprintf,
-	"errorf":                         Errorf,
-	"toLower":                        strings.ToLower,
-	"path":                           BuildPath,
-	"hasDataSourceQuery":             HasDataSourceQuery,
-	"getDataSourceQueryAttributes":   GetDataSourceQueryAttributes,
-	"hasPutCreateDataQuery":          HasPutCreateDataQuery,
-	"getPutCreateDataQueryAttribute": GetPutCreateDataQueryAttribute,
-	"getAttributeByTfName":           GetAttributeByTfName,
-	"hasId":                          HasId,
-	"hasComputed":                    HasComputed,
-	"hasComputedRefreshValue":        HasComputedRefreshValue,
-	"hasReference":                   HasReference,
-	"hasResourceId":                  HasResourceId,
-	"hasRequiresReplace":             HasRequiresReplace,
-	"isListSet":                      IsListSet,
-	"isList":                         IsList,
-	"isSet":                          IsSet,
-	"isStringListSet":                IsStringListSet,
-	"isInt64ListSet":                 IsInt64ListSet,
-	"isNestedListMapSet":             IsNestedListMapSet,
-	"isNestedListSet":                IsNestedListSet,
-	"isNestedList":                   IsNestedList,
-	"isComputedNestedList":           IsComputedNestedList,
-	"hasComputedDependsOn":           HasComputedDependsOn,
-	"isNestedMap":                    IsNestedMap,
-	"isNestedSet":                    IsNestedSet,
-	"importParts":                    ImportParts,
-	"subtract":                       Subtract,
-	"isListEntry":                    IsListEntry,
-	"listEntryPath":                  ListEntryPath,
-	"listEntryMap":                   ListEntryMap,
-	"listEntryJson":                  ListEntryJson,
-	"listEntryValueKey":              ListEntryValueKey,
-	"patchMergePaths":                PatchMergePaths,
+	"toGoName":                     ToGoName,
+	"camelCase":                    CamelCase,
+	"snakeCase":                    SnakeCase,
+	"lowerFirst":                   LowerFirst,
+	"sprintf":                      fmt.Sprintf,
+	"errorf":                       Errorf,
+	"toLower":                      strings.ToLower,
+	"path":                         BuildPath,
+	"hasDataSourceQuery":           HasDataSourceQuery,
+	"getDataSourceQueryAttributes": GetDataSourceQueryAttributes,
+	"getAttributeByTfName":         GetAttributeByTfName,
+	"hasId":                        HasId,
+	"hasComputed":                  HasComputed,
+	"hasComputedRefreshValue":      HasComputedRefreshValue,
+	"hasReference":                 HasReference,
+	"hasResourceId":                HasResourceId,
+	"hasRequiresReplace":           HasRequiresReplace,
+	"isListSet":                    IsListSet,
+	"isList":                       IsList,
+	"isSet":                        IsSet,
+	"isStringListSet":              IsStringListSet,
+	"isInt64ListSet":               IsInt64ListSet,
+	"isNestedListMapSet":           IsNestedListMapSet,
+	"isNestedListSet":              IsNestedListSet,
+	"isNestedList":                 IsNestedList,
+	"isComputedNestedList":         IsComputedNestedList,
+	"hasComputedDependsOn":         HasComputedDependsOn,
+	"isNestedMap":                  IsNestedMap,
+	"isNestedSet":                  IsNestedSet,
+	"importParts":                  ImportParts,
+	"subtract":                     Subtract,
+	"isListEntry":                  IsListEntry,
+	"listEntryPath":                ListEntryPath,
+	"listEntryMap":                 ListEntryMap,
+	"listEntryJson":                ListEntryJson,
+	"listEntryValueKey":            ListEntryValueKey,
+	"patchMergePaths":              PatchMergePaths,
 }
 
 func (attr *YamlConfigAttribute) init(parentGoTypeName string) error {
@@ -772,8 +746,8 @@ func validatePatchUpdate(config YamlConfig) error {
 	if !config.PatchUpdateMerge {
 		return nil
 	}
-	if config.NoUpdate || config.SettingsList {
-		return fmt.Errorf("`patch_update_merge: true` cannot be combined with `no_update: true` or `settings_list: true`")
+	if config.SettingsList {
+		return fmt.Errorf("`patch_update_merge: true` cannot be combined with `settings_list: true`")
 	}
 	if HasComputedRefreshValue(config.Attributes) || HasComputedDependsOn(config.Attributes) {
 		return fmt.Errorf("`patch_update_merge: true` cannot be combined with `computed_refresh_value` or `computed_depends_on` attributes")
@@ -873,7 +847,6 @@ func validateNoGetById(config YamlConfig) error {
 
 func NewYamlConfig(bytes []byte) (YamlConfig, error) {
 	var config YamlConfig
-	var hasPutCreateDataQuery bool = false
 
 	if err := yaml.Unmarshal(bytes, &config); err != nil {
 		return config, err
@@ -894,12 +867,6 @@ func NewYamlConfig(bytes []byte) (YamlConfig, error) {
 	for i := range config.Attributes {
 		if err := config.Attributes[i].init(CamelCase(config.Name)); err != nil {
 			return YamlConfig{}, err
-		}
-		if config.Attributes[i].PutCreateDataQuery {
-			if hasPutCreateDataQuery {
-				return YamlConfig{}, fmt.Errorf("Multiple `put_create_data_query` attributes found. Only one is allowed.")
-			}
-			hasPutCreateDataQuery = true
 		}
 	}
 	if config.IsBulk {

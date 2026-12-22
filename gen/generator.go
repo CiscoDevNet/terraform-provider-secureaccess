@@ -1,4 +1,4 @@
-// Copyright © 2023 Cisco Systems, Inc. and its affiliates.
+// Copyright © 2026 Cisco Systems, Inc. and its affiliates.
 // All rights reserved.
 //
 // Licensed under the Mozilla Public License, Version 2.0 (the "License");
@@ -1025,6 +1025,12 @@ func renderTemplate(templatePath, outputPath string, config any) {
 }
 
 func main() {
+	// Optional definition name: only render the files of this definition (provider.go and the changelog are always rendered)
+	resourceName := ""
+	if len(os.Args) == 2 {
+		resourceName = os.Args[1]
+	}
+
 	// Load configs
 	var configs []YamlConfig
 	files, _ := os.ReadDir(definitionsPath)
@@ -1043,7 +1049,15 @@ func main() {
 		configs = append(configs, config)
 	}
 
+	if resourceName != "" && !slices.ContainsFunc(configs, func(c YamlConfig) bool { return strings.EqualFold(c.Name, resourceName) }) {
+		log.Fatalf("No definition found with name %q in %s", resourceName, definitionsPath)
+	}
+
 	for i := range configs {
+		if resourceName != "" && !strings.EqualFold(configs[i].Name, resourceName) {
+			continue
+		}
+
 		// Iterate over templates and render files
 		for _, t := range templates {
 			if configs[i].NoImport && t.path == "./gen/templates/import.sh" ||

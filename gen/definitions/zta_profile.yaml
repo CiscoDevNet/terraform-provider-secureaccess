@@ -3,9 +3,9 @@
 # -> Create() (name `Default ZTA Profile` uses the fixed ID `default-profile`, reads the current revision, and updates it with PUT instead of POST)
 # -> ValidateConfig() (operating systems and network locations of the default profile cannot be changed)
 # -> Delete() (the default profile cannot be deleted, it is reset with PUT of the required fields only, see toBodyPutDelete())
-# Priority of the ZTA profile does not have to be continous and will work
-#  correctly updates position, but at creation does not guarantee order
-#  after creation the priority numbers are contiguous
+# Priority: the API renumbers all profiles to contiguous priorities starting from 1, and profiles
+#  created in parallel may not get the configured order (unless ordered with depends_on). Non-contiguous
+#  configured priorities drift on every plan (issue #52), documented only, not validated.
 ---
 name: ZTA Profile
 rest_endpoint: /deployments/v2/ztna/profiles
@@ -15,7 +15,7 @@ paginator:
 doc_category: Connect
 adjust_body: true
 resource_id_model_name: profileId
-res_description: This resource manages ZTA Profile. The order of created profiles is determined by order they are created by Terraform and `priority`, hence they may not be created in the order `priority` suggests. Subsequent update will fix ordering.
+res_description: This resource manages ZTA Profile. The API renumbers the priorities of all ZTA Profiles to contiguous values starting from `1`. Terraform creates independent profiles in no particular order, so their priorities may not follow the configured `priority` values, unless the creation order is enforced, e.g. with `depends_on`. Configure contiguous priorities starting from `1` across all ZTA Profiles of the organization, otherwise the renumbered priorities returned by the API show as changes on every plan.
 attributes:
   - model_name: profileName
     tf_name: name
@@ -34,7 +34,7 @@ attributes:
   - model_name: priority
     type: Int64
     mandatory: true
-    description: Priority of the ZTA Profile. Profiles should have contiguous priority values starting from 1. The default profile, named `Default ZTA Profile`, always has priority `0`.
+    description: Priority of the ZTA Profile. The default profile, named `Default ZTA Profile`, always has priority `0`.
     example: 1
 
   # Sources - Operating Systems

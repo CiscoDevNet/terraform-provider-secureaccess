@@ -41,7 +41,7 @@ data "secureaccess_zta_profile" "example" {
 - `operating_system_linux` (Boolean) Specifies whether the ZTA Profile is enabled for Linux clients.
 - `operating_system_macos` (Boolean) Specifies whether the ZTA Profile is enabled for macOS clients.
 - `operating_system_windows` (Boolean) Specifies whether the ZTA Profile is enabled for Windows clients.
-- `priority` (Number) Priority of the ZTA Profile. Profiles should have contiguous priority values starting from 1. The default profile, named `Default ZTA Profile`, always has priority `0`.
+- `priority` (Number) Priority of the ZTA Profile. The default profile, named `Default ZTA Profile`, always has priority `0`.
 - `private_access_dns_steering_destinations` (Attributes Set) DNS steering destinations for secure private access. (see [below for nested schema](#nestedatt--private_access_dns_steering_destinations))
 - `private_access_end_user_pause` (Boolean) Specifies whether ZTA enforcement pause is enabled for secure private access.
 - `private_access_end_user_pause_duration` (Number) Enforcement pause duration in minutes for secure private access. When not set while the pause is enabled, the pause is indefinite.

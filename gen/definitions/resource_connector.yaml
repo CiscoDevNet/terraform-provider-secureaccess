@@ -1,5 +1,5 @@
 # Manual resource
-# Create(), Update(), Delete()
+# Create(), Update(), Delete() - Create adopts the existing connector, Create and Update PATCH it (see toBodyPatch)
 # Manual data source
 # Read() - lookup by `instance_id` with the server-side `filters={"InstanceId": ...}` query of getResourceConnectorByInstanceId(),
 #          exactly one match required, as the Resource Connector list cannot be searched by a generated `data_source_query`
@@ -7,6 +7,7 @@
 ---
 name: Resource Connector
 rest_endpoint: /deployments/v2/connectorAgents
+patch_update_json: true
 # paginator:
 #   type: OffsetLimitKeyedPagination
 #   items_path: data

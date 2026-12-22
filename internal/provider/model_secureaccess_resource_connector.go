@@ -75,26 +75,25 @@ func (data ResourceConnector) toBody(ctx context.Context, state ResourceConnecto
 
 // End of section. //template:end toBody
 
-// resourceConnectorPatchPaths lists top level body keys that can be updated with PATCH
-var resourceConnectorPatchPaths = []string{"enabled", "confirmed"}
+// Section below is generated&owned by "gen/generator.go". //template:begin toBodyPatch
 
-// toBodyPatch builds JSON Patch "replace" operations for the paths which differ between data and current.
-// current is either the prior state (Update) or the object as retrieved from the backend (Create).
+// toBodyPatch returns a JSON Patch body with a `replace` operation for each top-level attribute which differs between data and state.
+// Attributes not set in data are left unchanged, as they cannot be unset with PATCH.
 // Returns an empty string if there is nothing to update.
-func (data ResourceConnector) toBodyPatch(ctx context.Context, current ResourceConnector) string {
+func (data ResourceConnector) toBodyPatch(ctx context.Context, state ResourceConnector) string {
 	planBody := data.toBody(ctx, ResourceConnector{})
-	currentBody := current.toBody(ctx, ResourceConnector{})
+	stateBody := state.toBody(ctx, ResourceConnector{})
 	ops := "[]"
-	for _, p := range resourceConnectorPatchPaths {
+	for _, p := range []string{"enabled", "confirmed"} {
 		planValue := gjson.Get(planBody, p)
-		currentValue := gjson.Get(currentBody, p)
+		stateValue := gjson.Get(stateBody, p)
 		if !planValue.Exists() {
-			if currentValue.Exists() {
-				tflog.Debug(ctx, fmt.Sprintf("%s: %s not configured, leaving it unchanged", data.Id.ValueString(), p))
+			if stateValue.Exists() {
+				tflog.Warn(ctx, fmt.Sprintf("%s: %s is not configured, it is left unchanged as it cannot be unset with PATCH", data.Id.ValueString(), p))
 			}
 			continue
 		}
-		if currentValue.Exists() && planValue.Raw == currentValue.Raw {
+		if stateValue.Exists() && planValue.Raw == stateValue.Raw {
 			continue
 		}
 		op := ""
@@ -108,6 +107,8 @@ func (data ResourceConnector) toBodyPatch(ctx context.Context, current ResourceC
 	}
 	return ops
 }
+
+// End of section. //template:end toBodyPatch
 
 // Section below is generated&owned by "gen/generator.go". //template:begin fromBody
 

@@ -1,9 +1,9 @@
 ---
 # Manual changes:
-# - Update uses PATCH (JSON Patch "replace" ops) for name, forwardDNS and resourceIds instead of PUT, see toBodyPatch.
-# - Create sends an immediate PATCH for resourceIds, as the field is ignored by POST.
+# - Create sends an immediate PATCH (see toBodyPatch) for resourceIds, as the field is ignored by POST.
 name: Resource Connector Group
 rest_endpoint: /deployments/v2/connectorGroups
+patch_update_json: true
 paginator:
   type: OffsetLimitKeyedPagination
   items_path: data
